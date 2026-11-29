@@ -14,6 +14,20 @@ import { decryptSecret, encryptSecret } from './secretVault'
 
 export const TRIAL_DAYS = 30
 export const PROMO_CYCLES = 12
+// Códigos promocionais do cadastro: quem digita o código ganha mais dias de teste grátis (depois segue o plano normal).
+// BLACK: 90 dias grátis (Black Friday 2026). Validade opcional pela variável TRIAL_CODE_BLACK_UNTIL (ex.: 2026-12-31T23:59:59-03:00).
+export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string }> = {
+  BLACK: { trialDays: 90, untilEnv: 'TRIAL_CODE_BLACK_UNTIL' },
+}
+export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number } | null {
+  const code = String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (!code) return null
+  const found = TRIAL_CODES[code]
+  if (!found) throw new SubscriptionError('Código inválido. Confira o código ou deixe o campo em branco para o teste de 30 dias.')
+  const until = found.untilEnv ? new Date(String(process.env[found.untilEnv] || '')) : null
+  if (until && !Number.isNaN(until.getTime()) && now > until) throw new SubscriptionError('Este código já expirou. Deixe o campo em branco para o teste de 30 dias.')
+  return { code, trialDays: found.trialDays }
+}
 export const PROMO_PERCENT = 50
 export const TERMS_VERSION = '2026-10-31'
 const DAY_MS = 86_400_000
@@ -136,7 +150,7 @@ export interface TrialSignupInput {
   clinicName?: unknown; firstName?: unknown; lastName?: unknown; phone?: unknown; email?: unknown
   password?: unknown; cro?: unknown; specialty?: unknown; plan?: unknown; cpfCnpj?: unknown
   postalCode?: unknown; addressNumber?: unknown; acceptTerms?: unknown
-  birthDate?: unknown; street?: unknown; city?: unknown; state?: unknown; croState?: unknown
+  birthDate?: unknown; street?: unknown; city?: unknown; state?: unknown; croState?: unknown; promoCode?: unknown
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
@@ -196,7 +210,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const promo = promoActive(now)
   const promoPrice = promo ? round2(plan.price * (1 - PROMO_PERCENT / 100)) : plan.price
   const promoCycles = promo ? PROMO_CYCLES : 0
-  const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * DAY_MS)
+  const trialCode = resolveTrialCode(input.promoCode, now)
+  const trialDays = trialCode?.trialDays ?? TRIAL_DAYS
+  const trialEndsAt = new Date(now.getTime() + trialDays * DAY_MS)
   const tenantId = `clinic-${randomUUID()}`
   const passwordHash = await hashPassword(password)
   const subscriptionId = randomUUID()
@@ -212,7 +228,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     await tx.platformSubscription.create({
       data: {
         id: subscriptionId, clinicId: starter.clinicId, tenantId, plan: plan.key, status: hasCard ? 'PENDENTE' : 'TESTE', lastEvent: hasCard ? null : 'TESTE_SEM_CARTAO',
-        fullPrice: plan.price, promoPrice, promoCycles, trialDays: TRIAL_DAYS, trialEndsAt, accessUntil: trialEndsAt,
+        fullPrice: plan.price, promoPrice, promoCycles, trialDays, trialEndsAt, accessUntil: trialEndsAt,
         fullPriceAppliedAt: promoCycles === 0 ? now : null, termsAcceptedAt: now, termsVersion: TERMS_VERSION,
       },
     })
@@ -223,11 +239,11 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!hasCard) {
     await sendMailWithSubject(
       email,
-      'Seu teste grátis de 30 dias do DentalPos começou',
+      `Seu teste grátis de ${trialDays} dias do DentalPos começou`,
       [
         `Olá ${firstName},`,
         '',
-        `O teste grátis de 30 dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado, sem precisar de cartão.`,
+        `O teste grátis de ${trialDays} dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado, sem precisar de cartão.`,
         '',
         'Acesse: https://app.dentalpos.com.br/',
         `E-mail de login: ${email}`,
@@ -239,11 +255,11 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
         SIGN,
       ].join('\n'),
     )
-    await sendMailWithSubject('contato@dentalpos.com.br', `Novo teste de 30 dias (sem cartão) — ${clinicName}`, [`Clínica: ${clinicName}`, `Responsável: ${firstName} ${lastName}`, `CRO: ${cro}`, `Telefone: ${phone}`, `E-mail: ${email}`, `Cidade: ${city}/${state}`, `Plano: ${plan.name}`, `Fim do teste: ${brDate(trialEndsAt)}`].join('\n'))
+    await sendMailWithSubject('contato@dentalpos.com.br', `Novo teste de ${trialDays} dias (sem cartão) — ${clinicName}`, [`Clínica: ${clinicName}`, `Responsável: ${firstName} ${lastName}`, `CRO: ${cro}`, `Telefone: ${phone}`, `E-mail: ${email}`, `Cidade: ${city}/${state}`, `Plano: ${plan.name}`, `Fim do teste: ${brDate(trialEndsAt)}`, `Código: ${trialCode?.code || '(nenhum)'}`].join('\n'))
     return {
       clinicId: created.clinicId, email, plan: plan.key, cardRegistered: false,
       trialEndsAt: trialEndsAt.toISOString(), firstChargeDate: trialEndsAt.toISOString(),
-      firstChargeAmount: promoPrice, fullPrice: plan.price, promoCycles,
+      firstChargeAmount: promoPrice, fullPrice: plan.price, promoCycles, trialDays, promoCode: trialCode?.code || null,
     }
   }
 
@@ -293,23 +309,23 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
 
   await sendMailWithSubject(
     email,
-    'Seu teste grátis de 30 dias do DentalPos começou',
+    `Seu teste grátis de ${trialDays} dias do DentalPos começou`,
     [
       `Olá ${firstName},`,
       '',
-      `O teste grátis de 30 dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado.`,
+      `O teste grátis de ${trialDays} dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado.`,
       '',
       'Acesse: https://app.dentalpos.com.br/',
       `E-mail de login: ${email}`,
       'Senha: a que você cadastrou agora',
       '',
-      `Cobrança: nada é cobrado nos 30 dias de teste. A primeira cobrança será em ${brDate(trialEndsAt)}, no cartão final ${cardNumber.slice(-4)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
+      `Cobrança: nada é cobrado nos ${trialDays} dias de teste. A primeira cobrança será em ${brDate(trialEndsAt)}, no cartão final ${cardNumber.slice(-4)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
       `Sem fidelidade: você pode cancelar a qualquer momento em Configurações > Minha assinatura. Se cancelar até ${brDate(trialEndsAt)}, nada será cobrado.`,
       'Avisaremos por e-mail alguns dias antes da primeira cobrança.',
       SIGN,
     ].join('\n'),
   )
-  await sendMailWithSubject('contato@dentalpos.com.br', `Novo teste de 30 dias — ${clinicName}`, [`Clínica: ${clinicName}`, `Responsável: ${firstName} ${lastName}`, `Telefone: ${phone}`, `E-mail: ${email}`, `Plano: ${plan.name}`, `Primeira cobrança: ${brDate(trialEndsAt)}`].join('\n'))
+  await sendMailWithSubject('contato@dentalpos.com.br', `Novo teste de ${trialDays} dias — ${clinicName}`, [`Clínica: ${clinicName}`, `Responsável: ${firstName} ${lastName}`, `Telefone: ${phone}`, `E-mail: ${email}`, `Plano: ${plan.name}`, `Primeira cobrança: ${brDate(trialEndsAt)}`, `Código: ${trialCode?.code || '(nenhum)'}`].join('\n'))
 
   return {
     clinicId: created.clinicId,
@@ -321,6 +337,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     firstChargeAmount: promoPrice,
     fullPrice: plan.price,
     promoCycles,
+    trialDays,
+    promoCode: trialCode?.code || null,
   }
 }
 
@@ -724,10 +742,10 @@ export async function processSubscriptionJobs() {
 // Cada aviso sai uma unica vez (trialNotices). Se a rotina atrasar, sai so o mais recente e os anteriores contam como enviados.
 const NOTICE_ORDER = ['D7', 'D15', 'D27', 'LAST', 'ENDED'] as const
 
-export function noticesDue(trialEndsAt: Date, now = new Date()): string[] {
+export function noticesDue(trialEndsAt: Date, now = new Date(), trialDays = TRIAL_DAYS): string[] {
   const left = trialEndsAt.getTime() - now.getTime()
   const daysLeft = Math.ceil(left / DAY_MS)
-  const daysUsed = TRIAL_DAYS - daysLeft
+  const daysUsed = trialDays - daysLeft
   if (left < 0) return now.getTime() - trialEndsAt.getTime() > 30 * DAY_MS ? [] : ['D7', 'D15', 'D27', 'LAST', 'ENDED']
   const due: string[] = []
   if (daysUsed >= 7) due.push('D7')
@@ -743,7 +761,7 @@ async function processNoCardTrialNotices() {
   let sent = 0
   for (const sub of subs) {
     const done = Array.isArray(sub.trialNotices) ? (sub.trialNotices as string[]) : []
-    const due = noticesDue(sub.trialEndsAt, now)
+    const due = noticesDue(sub.trialEndsAt, now, Number(sub.trialDays) || TRIAL_DAYS)
     const pending = due.filter(k => !done.includes(k))
     if (!pending.length) continue
     const key = pending[pending.length - 1]
@@ -774,4 +792,10 @@ async function processNoCardTrialNotices() {
     await prisma.platformSubscription.update({ where: { id: sub.id }, data: { trialNotices: [...new Set([...done, ...due])] as Prisma.InputJsonValue, updatedAt: new Date() } })
   }
   return sent
+}
+
+// Confere o código na tela de cadastro, antes de enviar o formulário.
+export function previewTrialCode(raw: unknown) {
+  const r = resolveTrialCode(raw)
+  return r ? { valid: true, code: r.code, trialDays: r.trialDays } : { valid: false, code: '', trialDays: TRIAL_DAYS }
 }

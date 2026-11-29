@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
-import { SubscriptionError, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
+import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
 // Erro de preenchimento (campo faltando, data invalida...) NAO conta: so contam contas criadas e cartoes recusados.
@@ -20,6 +20,17 @@ function tooMany(ip: string) { countAttempt(ip); return recent(ip).length > MAX_
 
 export async function offer(_req: Request, res: Response) {
   return res.json(publicOffer())
+}
+
+export async function trialCode(req: Request, res: Response) {
+  try {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown'
+    if (tooMany(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    return res.json(previewTrialCode(req.query.code))
+  } catch (error) {
+    if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
+    return res.status(500).json({ error: 'Não foi possível conferir o código.' })
+  }
 }
 
 export async function signup(req: Request, res: Response) {

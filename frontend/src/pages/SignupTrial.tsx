@@ -3,7 +3,7 @@ import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuI
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-import { brDate, brl, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
+import { brDate, brl, checkTrialCode, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
 
 function useCountdown(untilIso?: string) {
   const [now, setNow] = useState(Date.now());
@@ -25,18 +25,35 @@ export default function SignupTrial() {
   const [plan, setPlan] = useState("BASIC");
   const [form, setForm] = useState({ clinicName: "", firstName: "", lastName: "", phone: "", email: "", password: "", cro: "", specialty: "", cpfCnpj: "", postalCode: "", addressNumber: "", birthDate: "", street: "", city: "", state: "", acceptTerms: false });
   const [password2, setPassword2] = useState("");
+  const [code, setCode] = useState("");
+  const [codeInfo, setCodeInfo] = useState<{ ok: boolean; text: string; days?: number } | null>(null);
 
   useEffect(() => {
     getOffer().then(setOffer).catch((e) => setError(e instanceof Error ? e.message : "Não foi possível abrir o cadastro.")).finally(() => setLoading(false));
-    try { const p = new URLSearchParams(window.location.search).get("plano"); if (p) setPlan(p.toUpperCase()); } catch { /* sem parâmetro */ }
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const p = q.get("plano"); if (p) setPlan(p.toUpperCase());
+      // Link com o código já preenchido: /cadastro?codigo=BLACK
+      const c = q.get("codigo") || q.get("code"); if (c) { setCode(c.toUpperCase()); void verifyCode(c); }
+    } catch { /* sem parâmetro */ }
   }, []);
+
+  async function verifyCode(value: string) {
+    const c = value.trim();
+    if (!c) { setCodeInfo(null); return; }
+    try {
+      const r = await checkTrialCode(c);
+      setCodeInfo(r.valid ? { ok: true, days: r.trialDays, text: `Código ${r.code} aplicado: ${r.trialDays} dias grátis.` } : null);
+    } catch (e) { setCodeInfo({ ok: false, text: e instanceof Error ? e.message : "Código inválido." }); }
+  }
+  const trialDays = codeInfo?.ok && codeInfo.days ? codeInfo.days : (offer?.trialDays ?? 30);
 
   const countdown = useCountdown(offer?.promoActive ? offer.promoUntil : undefined);
   const chosen = useMemo(() => offer?.plans.find((p) => p.key === plan) || offer?.plans[0], [offer, plan]);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const terms = offer && chosen
-    ? `Entendi que o teste é grátis por ${offer.trialDays} dias, sem cartão. Para continuar depois do teste, preciso cadastrar o cartão no sistema (plano ${chosen.name}: ${brl(chosen.promoPrice)} por mês${offer.promoActive ? `, com ${offer.promoPercent}% de desconto nos primeiros ${offer.promoCycles} meses, depois ${brl(chosen.price)}` : ""}). Sem o cartão, ao fim do teste a conta fica somente para leitura e meus dados continuam guardados. Não há fidelidade e nada é cobrado sem eu cadastrar o cartão.`
+    ? `Entendi que o teste é grátis por ${trialDays} dias, sem cartão. Para continuar depois do teste, preciso cadastrar o cartão no sistema (plano ${chosen.name}: ${brl(chosen.promoPrice)} por mês${offer.promoActive ? `, com ${offer.promoPercent}% de desconto nos primeiros ${offer.promoCycles} meses, depois ${brl(chosen.price)}` : ""}). Sem o cartão, ao fim do teste a conta fica somente para leitura e meus dados continuam guardados. Não há fidelidade e nada é cobrado sem eu cadastrar o cartão.`
     : "";
 
   // Depois de criar a conta, entra direto no sistema com o e-mail e a senha que a pessoa acabou de criar.
@@ -58,7 +75,7 @@ export default function SignupTrial() {
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     setBusy(true);
     try {
-      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral" });
+      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
@@ -75,7 +92,7 @@ export default function SignupTrial() {
     return (
       <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", p: 2 }}>
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: "min(620px,100%)" }}>
-          <Alert severity="success" sx={{ mb: 2 }}>Seu teste grátis de 30 dias começou.</Alert>
+          <Alert severity="success" sx={{ mb: 2 }}>Seu teste grátis de {result.trialDays ?? 30} dias começou.</Alert>
           <Typography variant="h5" sx={{ fontWeight: 900 }}>Tudo pronto, {form.firstName}!</Typography>
           <Typography sx={{ mt: 1 }}>Você não precisa de cartão agora. Seu teste grátis vai até <b>{brDate(result.trialEndsAt)}</b>. Durante o teste vamos avisar, dentro do sistema e por e-mail, para você cadastrar o cartão em Configurações &gt; Minha assinatura e continuar sem interrupção ({brl(result.firstChargeAmount)} por mês no plano escolhido). Sem fidelidade.</Typography>
           <Button fullWidth variant="contained" sx={{ mt: 3 }} onClick={() => { window.location.href = appRootUrl(); }}>Entrar no DentalPos</Button>
@@ -87,7 +104,7 @@ export default function SignupTrial() {
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", p: 2, bgcolor: "background.default" }}>
       <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 4 }, borderRadius: 4, width: "min(760px,100%)" }}>
-        <Typography variant="h4" sx={{ fontWeight: 950 }}>Teste o DentalPos por {offer?.trialDays ?? 30} dias grátis</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 950 }}>Teste o DentalPos por {trialDays} dias grátis</Typography>
         <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
           {offer?.promoActive ? `Depois, ${offer.promoPercent}% de desconto nos ${offer.promoCycles} meses seguintes. ` : ""}Sem cartão para começar. Sem fidelidade, cancele quando quiser.
         </Typography>
@@ -124,10 +141,14 @@ export default function SignupTrial() {
           <TextField label="Rua / logradouro" value={form.street} onChange={set("street")} autoComplete="street-address" sx={{ gridColumn: { md: "1 / -1" } }} />
           <TextField label="Cidade" value={form.city} onChange={set("city")} />
           <TextField label="Estado (UF)" value={form.state} onChange={set("state")} slotProps={{ htmlInput: { maxLength: 2 } }} />
+          <TextField label="Código promocional (se tiver)" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setCodeInfo(null); }} onBlur={() => void verifyCode(code)}
+            error={codeInfo?.ok === false} color={codeInfo?.ok ? "success" : undefined} focused={codeInfo?.ok ? true : undefined}
+            helperText={codeInfo?.text || "Tem um código, como o da Black Friday? Digite aqui para ganhar mais dias grátis."} sx={{ gridColumn: { md: "1 / -1" } }}
+            slotProps={{ htmlInput: { autoCapitalize: "characters", maxLength: 20 } }} />
         </Box>
         <FormControlLabel sx={{ mt: 2, alignItems: "flex-start" }} control={<Checkbox checked={form.acceptTerms} onChange={(e) => setForm((f) => ({ ...f, acceptTerms: e.target.checked }))} />} label={<Typography variant="body2">{terms}</Typography>} />
         <Button fullWidth size="large" variant="contained" sx={{ mt: 2 }} disabled={busy || !form.acceptTerms} onClick={submit}>
-          {busy ? "Criando sua conta e entrando..." : `Criar minha conta e entrar (${offer?.trialDays ?? 30} dias grátis)`}
+          {busy ? "Criando sua conta e entrando..." : `Criar minha conta e entrar (${trialDays} dias grátis)`}
         </Button>
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Veja nossa <a href="/privacidade" target="_blank" rel="noreferrer">política de privacidade</a>.</Typography>
       </Paper>
