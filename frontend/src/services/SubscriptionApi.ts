@@ -28,11 +28,12 @@ export interface Offer {
 export interface SignupPayload {
   plan: string; clinicName: string; firstName: string; lastName: string; phone: string; email: string; password: string;
   cro: string; specialty: string; cpfCnpj: string; postalCode: string; addressNumber: string; acceptTerms: boolean;
-  birthDate: string; street: string; city: string; state: string;
+  birthDate: string; street: string; city: string; state: string; promoCode?: string;
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
 }
 
-export interface SignupResult { cardRegistered?: boolean; clinicId: string; email: string; trialEndsAt: string; firstChargeAmount: number; fullPrice: number; promoCycles: number }
+export interface SignupResult { cardRegistered?: boolean; clinicId: string; email: string; trialEndsAt: string; firstChargeAmount: number; fullPrice: number; promoCycles: number; trialDays?: number; promoCode?: string | null }
+export interface CodeCheck { valid: boolean; code: string; trialDays: number }
 
 export interface SubscriptionView {
   exists: boolean; status?: string; planName?: string; trialEndsAt?: string; trialDaysLeft?: number; nextChargeAmount?: number;
@@ -58,3 +59,5 @@ export const addMyCard = (body: AddCardPayload) => call<SubscriptionView>("/bill
 
 export const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const brDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+
+export const checkTrialCode = (code: string) => call<CodeCheck>(`/billing/code?code=${encodeURIComponent(code)}`);
