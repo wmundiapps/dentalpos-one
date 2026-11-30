@@ -51,7 +51,7 @@ export async function createDefaultProfiles(clinicId: string, tenantId: string) 
   const definitions: Record<string, string[]> = {
     ADMIN: permissions.map(p => p.code),
     GESTOR: permissions.map(p => p.code),
-    RECEPCAO: ['dashboard.view','agenda.view','agenda.create','agenda.edit','agenda.cancel','patients.view','patients.create','patients.edit','clinical.view','finance.view','finance.values','marketing.view'], // vê só o a receber
+    RECEPCAO: ['dashboard.view','agenda.view','agenda.create','agenda.edit','agenda.cancel','patients.view','patients.create','patients.edit','clinical.view','laboratory.view','laboratory.create','laboratory.edit','laboratory.receive','finance.view','finance.values','marketing.view'], // vê só o a receber; a recepção também lança e confirma ordens de serviço do laboratório
     DENTISTA: ['dashboard.view','agenda.view','patients.view','clinical.view','clinical.edit','laboratory.view','laboratory.create','design.view','design.edit'],
     LABORATORIO: ['dashboard.view','laboratory.view','laboratory.create','laboratory.edit','laboratory.receive','design.view','design.edit'],
     FINANCEIRO: ['dashboard.view','patients.view','finance.view','finance.payables','finance.create','finance.edit','finance.approve','finance.values','accounting.view','accounting.edit','hr.view','hr.create','hr.edit','hr.sensitive'],
