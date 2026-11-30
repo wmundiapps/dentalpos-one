@@ -35,9 +35,9 @@ export function agendaPrintItems(items: IntegratedAppointment[], days: string[],
     .sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time) || a.patientName.localeCompare(b.patientName));
 }
 
-export function printAgenda(opts: { items: IntegratedAppointment[]; view: AgendaPrintView; dateISO: string; endISO?: string; professional: string }) {
+export function printAgenda(opts: { items: IntegratedAppointment[]; view: AgendaPrintView; dateISO: string; endISO?: string; professional: string; markerName?: string; onlyBackendIds?: Set<string> }) {
   const days = agendaRange(opts.view, opts.dateISO, opts.endISO);
-  const list = agendaPrintItems(opts.items, days, opts.professional);
+  const list = agendaPrintItems(opts.items, days, opts.professional).filter((a) => !opts.onlyBackendIds || opts.onlyBackendIds.has(String((a as { backendId?: string }).backendId || "")));
   const all = opts.professional === "Todos";
   let clinic = "";
   try { clinic = (JSON.parse(localStorage.getItem("dentalpos.clinic.identity.v1") || "{}") as { name?: string }).name || ""; } catch { /* sem identidade salva */ }
@@ -52,7 +52,7 @@ export function printAgenda(opts: { items: IntegratedAppointment[]; view: Agenda
         .map((a) => {
           const start = minutes(a.time);
           const end = clock(start + Math.max(10, a.durationMinutes || 30));
-          return `<tr><td class="h">${esc(a.time)} – ${esc(end)}</td><td><b>${esc(a.patientName)}</b></td><td>${esc(a.procedure || "—")}</td>${all ? `<td>${esc(a.professionalName)}</td>` : ""}</tr>`;
+          return `<tr><td class="h">${esc(a.time)} – ${esc(end)}</td><td><b>${esc(a.patientName)}</b>${opts.markerName && a.patientPhone ? `<br><small>${esc(a.patientPhone)}</small>` : ""}</td><td>${esc(a.procedure || "—")}</td>${all ? `<td>${esc(a.professionalName)}</td>` : ""}</tr>`;
         })
         .join("");
       return `<h2>${esc(weekday(day))}, ${dmy(day)} <span>${rows.length} paciente(s)</span></h2><table><thead><tr><th class="h">Horário</th><th>Paciente</th><th>Procedimento</th>${all ? "<th>Profissional</th>" : ""}</tr></thead><tbody>${body}</tbody></table>`;
@@ -69,7 +69,7 @@ table{border-collapse:collapse;width:100%;margin-bottom:4px}th,td{border:1px sol
 tr{page-break-inside:avoid}.vazio{margin-top:24px;font-size:14px}.f{margin-top:18px;font-size:10px;color:#666}.noprint{margin-bottom:10px}
 @media print{.noprint{display:none}}</style></head><body>
 <div class="noprint"><button onclick="window.print()" style="font-size:14px;padding:6px 14px">Imprimir</button></div>
-<div class="top">${clinic ? `<b>${esc(clinic)}</b>` : ""}<h1>Agenda — ${esc(label)}: ${esc(period)}</h1><div>Profissional: ${esc(opts.professional === "Todos" ? "Todos" : opts.professional)} • ${list.length} agendamento(s)</div></div>
+<div class="top">${clinic ? `<b>${esc(clinic)}</b>` : ""}<h1>${opts.markerName ? `Pacientes com o marcador "${esc(opts.markerName)}"` : "Agenda"} — ${esc(label)}: ${esc(period)}</h1><div>Profissional: ${esc(opts.professional === "Todos" ? "Todos" : opts.professional)} • ${list.length} agendamento(s)</div></div>
 ${sections || `<p class="vazio">Nenhum agendamento neste período.</p>`}
 <p class="f">Emitido em ${new Date().toLocaleString("pt-BR")}. Não inclui cancelados nem desmarcados.</p>
 <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
