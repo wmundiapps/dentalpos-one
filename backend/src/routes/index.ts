@@ -189,6 +189,7 @@ router.get('/permissions', requirePermission('users.manage'), accessController.c
 router.get('/access-profiles', requirePermission('users.view'), accessController.profiles)
 router.put('/access-profiles/:id/permissions', requirePermission('users.manage'), accessController.setProfilePermissions)
 router.get('/users-access', requirePermission('users.view'), accessController.usersAccess)
+router.post('/users-access', requirePermission('users.manage'), accessController.createAccess)
 router.post('/access-profiles/bootstrap', requirePermission('users.manage'), accessController.bootstrapProfiles)
 router.get('/me/permissions', accessController.myPermissions)
 router.get('/me/menu-access', accessController.myMenuAccess)
