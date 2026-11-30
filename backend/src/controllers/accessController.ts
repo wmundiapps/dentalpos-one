@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma'
 import { AuthRequest } from '../middleware/auth'
 import { createDefaultProfiles, getUserPermissionCodes, seedPermissionCatalog } from '../services/permissionService'
 import { writeAudit } from '../services/auditService'
+import { hashPassword } from '../services/userService'
 
 export async function catalog(_req: AuthRequest, res: Response) {
   await seedPermissionCatalog()
@@ -105,4 +106,31 @@ export async function setProfilePermissions(req: AuthRequest, res: Response) {
   ])
   await writeAudit({ clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, actorId: req.user!.id, module: 'settings', action: 'set_profile_permissions', entityType: 'AccessProfile', entityId: id, beforeData: { codes: currentCodes }, afterData: { codes: all.map(p => p.code) }, summary: `Permissões do perfil ${profile.code} atualizadas.` })
   return res.json({ ok: true, codes: all.map(p => p.code) })
+}
+
+// Cria o acesso (login) de uma pessoa já ligado a um setor (perfil), para cada setor ter o seu login em vez de todos usarem o do gestor.
+export async function createAccess(req: AuthRequest, res: Response) {
+  try {
+    const b = req.body || {}
+    const firstName = String(b.firstName || '').trim()
+    const lastName = String(b.lastName || '').trim()
+    const email = String(b.email || '').trim().toLowerCase()
+    const password = String(b.password || '')
+    const profileId = String(b.profileId || '')
+    if (firstName.length < 2) return res.status(400).json({ error: 'Informe o nome.' })
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'Informe um e-mail válido: ele é o login da pessoa.' })
+    if (password.length < 8) return res.status(400).json({ error: 'A senha provisória precisa ter pelo menos 8 caracteres.' })
+    const profile = await prisma.accessProfile.findFirst({ where: { id: profileId, clinicId: req.user!.clinicId, isActive: true } })
+    if (!profile) return res.status(404).json({ error: 'Escolha o setor (perfil de acesso).' })
+    if (profile.code === 'ADMIN' && req.user!.role !== 'ADMIN') return res.status(403).json({ error: 'Somente o Administrador (Master) pode criar outro Administrador.' })
+    const dup = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } })
+    if (dup) return res.status(409).json({ error: 'Já existe um acesso com este e-mail.' })
+    const user = await prisma.user.create({ data: { clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, email, firstName, lastName: lastName || '-', password: await hashPassword(password), role: 'STAFF', isActive: true } })
+    await prisma.userAccessProfile.create({ data: { userId: user.id, profileId } })
+    await writeAudit({ clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, actorId: req.user!.id, module: 'users', action: 'create_access', entityType: 'User', entityId: user.id, afterData: { email, profile: profile.code } })
+    return res.status(201).json({ id: user.id, email, firstName, lastName, profile: profile.code })
+  } catch (error) {
+    console.error('Erro ao criar acesso:', error)
+    return res.status(500).json({ error: 'Erro ao criar o acesso.' })
+  }
 }

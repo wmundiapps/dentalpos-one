@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel, List, ListItemButton, ListItemText, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, List, ListItemButton, ListItemText, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import PageHeader from "../components/PageHeader";
 import { navigationGroups } from "../config/navigation";
@@ -42,6 +42,20 @@ export default function Permissions() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [nf, setNf] = useState({ firstName: "", lastName: "", email: "", password: "", profileId: "" });
+  const genPassword = () => { const c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const a = new Uint32Array(10); crypto.getRandomValues(a); return Array.from(a, (n) => c[n % c.length]).join(""); };
+  const createAccess = async () => {
+    setBusy(true); setError("");
+    try {
+      const r = await AccessApi.createAccess(nf);
+      setNewOpen(false);
+      setNotice(`Acesso criado: ${r.email}. Passe o login e a senha provisória para a pessoa e peça para ela trocar a senha no primeiro acesso.`);
+      setUsers(await AccessApi.users());
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar o acesso."); }
+    finally { setBusy(false); }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -117,7 +131,24 @@ export default function Permissions() {
 
   return (
     <Box>
-      <PageHeader title="Permissões de acesso" description="Escolha o departamento e marque o que ele pode abrir no sistema. O Administrador (Master) sempre tem acesso total." />
+      <PageHeader title="Permissões de acesso" description="Escolha o departamento e marque o que ele pode abrir no sistema. O Administrador (Master) sempre tem acesso total." actionLabel="Novo acesso (login de um setor)" onAction={() => { setNf({ firstName: "", lastName: "", email: "", password: genPassword(), profileId: profileId }); setNewOpen(true); }} />
+      <Dialog open={newOpen} onClose={() => !busy && setNewOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ fontWeight: 800 }}>Novo acesso</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px!important" }}>
+          <Typography variant="body2" color="text.secondary">Cada pessoa ou setor entra com o próprio e-mail e senha, e só vê o que o setor escolhido permite. Assim ninguém precisa usar o acesso do gestor.</Typography>
+          <TextField select label="Setor (departamento)" value={nf.profileId} onChange={(e) => setNf({ ...nf, profileId: e.target.value })}>{profiles.filter((p) => p.code !== "ADMIN").map((p) => <MenuItem key={p.id} value={p.id}>{profileName(p)}</MenuItem>)}</TextField>
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
+            <TextField label="Nome" value={nf.firstName} onChange={(e) => setNf({ ...nf, firstName: e.target.value })} />
+            <TextField label="Sobrenome" value={nf.lastName} onChange={(e) => setNf({ ...nf, lastName: e.target.value })} />
+          </Box>
+          <TextField label="E-mail (será o login)" type="email" value={nf.email} onChange={(e) => setNf({ ...nf, email: e.target.value })} />
+          <TextField label="Senha provisória" value={nf.password} onChange={(e) => setNf({ ...nf, password: e.target.value })} helperText="Já vem uma senha gerada. Anote e passe para a pessoa; peça para trocar no primeiro acesso." />
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={busy} onClick={() => setNewOpen(false)}>Cancelar</Button>
+          <Button variant="contained" disabled={busy || !nf.profileId || nf.firstName.trim().length < 2 || !nf.email.includes("@") || nf.password.length < 8} onClick={() => void createAccess()}>{busy ? "Criando…" : "Criar acesso"}</Button>
+        </DialogActions>
+      </Dialog>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
 

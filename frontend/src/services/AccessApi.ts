@@ -33,6 +33,8 @@ export const AccessApi = {
   catalog: async () => parse<PermissionItem[]>(await fetch(`${API}/permissions`, { headers: headers() })),
   profiles: async () => parse<AccessProfile[]>(await fetch(`${API}/access-profiles`, { headers: headers() })),
   users: async () => parse<AccessUser[]>(await fetch(`${API}/users-access`, { headers: headers() })),
+  createAccess: async (input: { firstName: string; lastName: string; email: string; password: string; profileId: string }) =>
+    parse<{ id: string; email: string }>(await fetch(`${API}/users-access`, { method: "POST", headers: headers(true), body: JSON.stringify(input) })),
   bootstrap: async () => parse<{ ok: boolean }>(await fetch(`${API}/access-profiles/bootstrap`, { method: "POST", headers: headers(true), body: "{}" })),
   setPermissions: async (profileId: string, codes: string[]) =>
     parse<{ ok: boolean }>(await fetch(`${API}/access-profiles/${profileId}/permissions`, { method: "PUT", headers: headers(true), body: JSON.stringify({ codes }) })),
