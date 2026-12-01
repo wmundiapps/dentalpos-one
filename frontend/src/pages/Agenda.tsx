@@ -322,7 +322,8 @@ function initialForm(dateISO: string, professionalName = ""): AppointmentForm {
 export default function Agenda() {
   const navigate = useNavigate();
   const [items, setItems] = useState<IntegratedAppointment[]>(getAppointments);
-  const [view, setView] = useState<View>("week");
+  // No celular a agenda abre só com o dia (a tela toda); no computador, a semana.
+  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && window.matchMedia("(max-width: 899.95px)").matches ? "day" : "week"));
   const [date, setDate] = useState(today());
   const [professional, setProfessional] = useState("Todos");
   // Por padrão a agenda abre sozinha, grande; busca, filtros, atalhos e pendências ficam em "Mais opções".

@@ -936,50 +936,69 @@ function TimeGridView({
   );
 }
 
-// Dia no celular: uma linha por atendimento, com horário, nome do paciente, pendência e procedimento (a cor da barra é a do dentista).
+// Dia no celular: a tela toda para o dia. Cada atendimento mostra só o horário, o nome do paciente e se o financeiro está em dia.
+// Procedimento, dentista, sala, laboratório e o resto aparecem ao tocar no nome.
 function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = [], onAppointmentClick, onNew, materialAlerts, financialAlerts }: Omit<Props, "onDateChange" | "view" | "professional">) {
   const colors = professionalColorMap([...professionalNames, ...items.map((item) => item.professionalName)]);
   const colorOf = (name: string) => colors.get(name.trim()) || "#1976d2";
+  const [openId, setOpenId] = useState<string | number | null>(null);
   const day = items.filter((a) => a.dateISO === dateISO).sort((a, b) => a.time.localeCompare(b.time));
   const blocks = agendaBlocks.filter((b) => b.startAt.slice(0, 10) === dateISO || new Date(b.startAt).toLocaleDateString("sv-SE") === dateISO);
   type Row = { key: string; time: string; node: React.ReactNode };
   const rows: Row[] = [];
+  const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   blocks.forEach((b) => {
     const start = new Date(b.startAt), end = new Date(b.endAt);
-    const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     rows.push({ key: `b-${b.id}`, time: hm(start), node: (
-      <Box sx={{ px: 1.2, py: 0.8, borderRadius: 2, bgcolor: "action.hover", display: "flex", gap: 1, alignItems: "center" }}>
-        <Typography variant="body2" sx={{ fontWeight: 700, color: "text.secondary", minWidth: 44 }}>{hm(start).replace(":00", "h")}</Typography>
-        <Typography variant="body2" color="text.secondary" noWrap>{`${b.reason} • ${hm(start)}–${hm(end)}`}</Typography>
+      <Box sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: "action.hover", display: "flex", gap: 1.2, alignItems: "center" }}>
+        <Typography sx={{ fontWeight: 800, color: "text.secondary", minWidth: 48 }}>{hm(start).replace(":00", "h")}</Typography>
+        <Typography color="text.secondary" noWrap>{`${b.reason} • ${hm(start)}–${hm(end)}`}</Typography>
       </Box>) });
   });
   day.forEach((a) => {
     const off = a.status === "Desmarcado" || a.status === "Cancelado";
-    const badges = operationalBadges(a, materialAlerts, financialAlerts).filter((x) => x.label !== "Financeiro OK");
+    const all = operationalBadges(a, materialAlerts, financialAlerts);
+    const fin = all[0];
+    const finOk = fin?.label === "Financeiro OK";
+    const finText = finOk ? "Financeiro OK" : fin?.color === "error" ? "Financeiro em atraso" : "Financeiro pendente";
+    const others = all.slice(1);
+    const open = openId === a.id;
+    const endLabel = timeFromMinutes(minuteOfDay(a.time) + Math.max(10, a.durationMinutes || 30));
     rows.push({ key: `a-${a.id}`, time: a.time, node: (
-      <Box role="button" tabIndex={0} onClick={() => onAppointmentClick(a)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onAppointmentClick(a); } }}
-        sx={{ display: "flex", gap: 1, alignItems: "stretch", cursor: "pointer", borderRadius: 2, border: "1px solid", borderColor: "divider", overflow: "hidden", bgcolor: off ? "action.hover" : "background.paper", opacity: off ? 0.7 : 1, "&:active": { bgcolor: "action.selected" } }}>
-        <Box sx={{ width: 6, bgcolor: off ? "#bdbdbd" : colorOf(a.professionalName), flexShrink: 0 }} />
-        <Box sx={{ py: 0.9, pr: 1, minWidth: 46, textAlign: "center", display: "flex", alignItems: "center" }}>
-          <Typography sx={{ fontWeight: 900, fontSize: 15 }}>{a.time.replace(":00", "h")}</Typography>
+      <Box sx={{ borderRadius: 2.5, border: "1px solid", borderColor: open ? "primary.main" : "divider", overflow: "hidden", bgcolor: off ? "action.hover" : "background.paper", opacity: off ? 0.75 : 1 }}>
+        <Box role="button" tabIndex={0} aria-expanded={open} onClick={() => setOpenId(open ? null : a.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenId(open ? null : a.id); } }}
+          sx={{ display: "flex", gap: 1.2, alignItems: "center", cursor: "pointer", "&:active": { bgcolor: "action.selected" } }}>
+          <Box sx={{ alignSelf: "stretch", width: 7, bgcolor: off ? "#bdbdbd" : colorOf(a.professionalName), flexShrink: 0 }} />
+          <Typography sx={{ fontWeight: 900, fontSize: 17, minWidth: 52, py: 1.4 }}>{a.time.replace(":00", "h")}</Typography>
+          <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, lineHeight: 1.2, py: 1.2, ...(off ? { textDecoration: "line-through", color: "text.disabled" } : {}) }}>
+            {a.patientName}<MarkerDots backendId={a.backendId} />
+          </Typography>
+          {off ? <Chip size="small" label={a.status === "Desmarcado" ? "Desmarcou" : "Cancelado"} sx={{ mr: 1 }} />
+            : <Chip size="small" color={finOk ? "success" : fin?.color === "error" ? "error" : "warning"} label={finOk ? "✓ Financeiro OK" : `⚠ ${finText.replace("Financeiro ", "")}`} sx={{ mr: 1, fontWeight: 800, flexShrink: 0 }} />}
         </Box>
-        <Box sx={{ flex: 1, minWidth: 0, py: 0.9, pr: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.7, flexWrap: "wrap" }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 16, lineHeight: 1.2, ...(off ? { textDecoration: "line-through", color: "text.disabled" } : {}) }}>{a.patientName}<MarkerDots backendId={a.backendId} /></Typography>
-            {off ? <Chip size="small" label={a.status === "Desmarcado" ? "Desmarcou" : "Cancelado"} /> : null}
-            {!off && a.status === "Faltou" ? <Chip size="small" color="error" label="Faltou" /> : null}
-            {badges.slice(0, 2).map((b) => <Chip key={b.label} size="small" color={b.color} label={`⚠ ${b.label}`} sx={{ maxWidth: "100%" }} />)}
+        {open && (
+          <Box sx={{ px: 2, py: 1.4, borderTop: "1px solid", borderColor: "divider", display: "grid", gap: 0.6, bgcolor: "action.hover" }}>
+            <Typography><b>Procedimento:</b> {a.procedure || "Sem procedimento"}</Typography>
+            <Typography><b>Horário:</b> {a.time} às {endLabel}</Typography>
+            <Typography sx={{ display: "flex", alignItems: "center", gap: 0.8 }}><b>Dentista:</b> <Box component="span" sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: colorOf(a.professionalName), display: "inline-block" }} /> {a.professionalName}</Typography>
+            {a.room ? <Typography><b>Sala:</b> {a.room}</Typography> : null}
+            <Typography><b>Situação:</b> {a.status}</Typography>
+            {!off ? <Typography><b>Financeiro:</b> {fin?.label || "—"}</Typography> : null}
+            {others.map((b) => <Typography key={b.label}><b>Aviso:</b> {b.label}</Typography>)}
+            {a.patientPhone ? <Typography><b>Telefone:</b> {a.patientPhone}</Typography> : null}
+            <Box sx={{ pt: 0.5 }}>
+              <Chip clickable color="primary" label="Abrir agendamento" onClick={() => onAppointmentClick(a)} sx={{ fontWeight: 800 }} />
+            </Box>
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.3 }}>{`${a.procedure || "Sem procedimento"} • ${a.time}–${timeFromMinutes(minuteOfDay(a.time) + Math.max(10, a.durationMinutes || 30))}`}</Typography>
-        </Box>
+        )}
       </Box>) });
   });
   rows.sort((x, y) => x.time.localeCompare(y.time));
   return (
-    <Box sx={{ p: 1, display: "grid", gap: 0.8 }}>
-      {rows.length === 0 ? <Typography color="text.secondary" sx={{ p: 2, textAlign: "center" }}>Nenhum atendimento neste dia.</Typography> : rows.map((r) => <Box key={r.key}>{r.node}</Box>)}
+    <Box sx={{ p: 1, display: "grid", gap: 1 }}>
+      {rows.length === 0 ? <Typography color="text.secondary" sx={{ p: 3, textAlign: "center" }}>Nenhum atendimento neste dia.</Typography> : rows.map((r) => <Box key={r.key}>{r.node}</Box>)}
       <Box role="button" tabIndex={0} onClick={() => onNew({ dateISO })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNew({ dateISO }); } }}
-        sx={{ mt: 0.5, py: 1.1, textAlign: "center", borderRadius: 2, border: "2px dashed", borderColor: "primary.main", color: "primary.main", fontWeight: 800, cursor: "pointer" }}>+ Agendar neste dia</Box>
+        sx={{ mt: 0.5, py: 1.3, textAlign: "center", borderRadius: 2.5, border: "2px dashed", borderColor: "primary.main", color: "primary.main", fontWeight: 800, cursor: "pointer" }}>+ Agendar neste dia</Box>
     </Box>
   );
 }
