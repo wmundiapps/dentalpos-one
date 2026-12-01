@@ -1,3 +1,4 @@
+import { sharedFetch } from "../utils/sharedFetch";
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 export type SalesLead5787 = {
@@ -128,8 +129,9 @@ export const Sales5787Api = {
 
   products: () => request<SalesProduct5787[]>("/sales/products"),
 
+  // Header, menu e painel pedem o estoque crítico ao mesmo tempo: uma chamada só (20 s).
   criticalStock: () =>
-    request<SalesProduct5787[]>("/sales/critical-stock"),
+    sharedFetch("critical-stock", () => request<SalesProduct5787[]>("/sales/critical-stock"), 20000),
 
   upsertProduct: (input: Record<string, unknown>) =>
     request<SalesProduct5787>("/sales/products", {
