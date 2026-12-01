@@ -256,6 +256,16 @@ export default function Login() {
         >
           Esqueci minha senha
         </Button>
+
+        <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid", borderColor: "divider", textAlign: "center" }}>
+          <Typography variant="body2" sx={{ fontWeight: 800, mb: 0.5 }}>Precisa de ajuda? Fale com o suporte</Typography>
+          <Typography variant="body2" color="text.secondary">
+            E-mail: <a href="mailto:info@wmundi.com">info@wmundi.com</a>
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            WhatsApp: <a href="https://wa.me/554499466451" target="_blank" rel="noopener noreferrer">(44) 9946-6451</a>
+          </Typography>
+        </Box>
       </Paper>
 
       <Dialog open={resetOpen} onClose={resetBusy ? undefined : () => setResetOpen(false)} fullWidth maxWidth="xs">

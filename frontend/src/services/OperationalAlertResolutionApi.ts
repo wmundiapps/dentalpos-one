@@ -1,3 +1,4 @@
+import { sharedFetch } from "../utils/sharedFetch"
 import type { OperationalAlert } from '../types/operationsHub'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
@@ -35,11 +36,14 @@ function saveCache(rows: OperationalAlertResolutionRecord[]) {
 }
 
 export async function refreshOperationalResolutions() {
-  const response=await fetch(`${API}/operational-alert-resolutions`,{headers:headers()})
-  if(!response.ok) throw new Error(`Erro HTTP ${response.status}`)
-  const rows=await response.json() as OperationalAlertResolutionRecord[]
-  saveCache(rows)
-  return rows
+  // Header, menu e painel pedem juntos ao abrir a tela: uma chamada só (10 s). 
+  return sharedFetch("op-resolutions", async () => {
+    const response=await fetch(`${API}/operational-alert-resolutions`,{headers:headers()})
+    if(!response.ok) throw new Error(`Erro HTTP ${response.status}`)
+    const rows=await response.json() as OperationalAlertResolutionRecord[]
+    saveCache(rows)
+    return rows
+  }, 10000)
 }
 
 export function isOperationalAlertResolved(alert: OperationalAlert, rows=cachedOperationalResolutions()) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { clearSharedFetch, sharedFetch } from "../utils/sharedFetch";
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 export interface PendingAlertItem { key: string; label: string; count: number; path: string; info?: boolean; lines?: string[]; rows?: Array<{ patientId: string; patientName: string; summary: string; to?: string; noticeSent?: boolean }> }
@@ -51,9 +52,11 @@ async function parse<T>(response: Response): Promise<T> {
 }
 
 export const PENDING_ALERTS_EVENT = "dentalpos:pending-alerts-changed";
+if (typeof window !== "undefined") window.addEventListener(PENDING_ALERTS_EVENT, () => clearSharedFetch("pending-alerts"));
 
 export async function loadPendingAlerts(): Promise<PendingAlerts> {
-  return parse(await fetch(`${API}/pending-alerts`, { headers: headers() }));
+  // Várias telas pedem os mesmos avisos ao abrir: uma só chamada ao servidor serve a todas (15 s).
+  return sharedFetch("pending-alerts", async () => parse<PendingAlerts>(await fetch(`${API}/pending-alerts`, { headers: headers() })));
 }
 
 export async function savePendingAlertsSettings(input: { enabled?: boolean; mode?: "ALERT" | "BLOCK"; lockDepartments?: string[]; lockedUserIds?: string[]; unlockKey?: string; visibility?: Record<string, string[]> }) {
