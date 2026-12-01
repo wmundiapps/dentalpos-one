@@ -19,6 +19,9 @@ import {
   FormControlLabel,
   Checkbox,
   Collapse,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   useMediaQuery,
 } from "@mui/material";
 import type { Theme } from "@mui/material";
@@ -26,6 +29,7 @@ import AgendaMobileBar from "../components/agenda/AgendaMobileBar";
 import { professionalColorMap } from "../components/AgendaCalendarBoard";
 import { setAgendaLegend } from "../utils/agendaLegend";
 import AddIcon from "@mui/icons-material/Add";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MiniMonthCalendar from "../components/MiniMonthCalendar";
 import AgendaPrintDialog from "../components/AgendaPrintDialog";
@@ -1596,7 +1600,7 @@ export default function Agenda() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="md">
+      <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="md" scroll="body">
         <DialogTitle sx={{ fontSize: { xs: 28, md: 34 }, fontWeight: 900, lineHeight: 1.15, color: "text.primary", pb: 0.5 }}>
           {edit?.patientName}
         </DialogTitle>
@@ -1604,7 +1608,32 @@ export default function Agenda() {
           {edit ? (
             <>
               <PatientAlertBanner patientId={edit.patientId} compact />
-              <Typography><b>{edit.dateISO} às {edit.time}</b> • {edit.professionalName}</Typography>
+              <Typography><b>{edit.dateISO.split("-").reverse().join("/")} às {edit.time}</b> • {edit.professionalName}</Typography>
+              {(() => {
+                // Últimas consultas do paciente (uma embaixo da outra, com a data) e o que está previsto para a próxima.
+                const same = (a: IntegratedAppointment) => (edit.patientId && a.patientId === edit.patientId) || a.patientName.trim().toLowerCase() === edit.patientName.trim().toLowerCase();
+                const key = (a: { dateISO: string; time: string }) => `${a.dateISO} ${a.time}`;
+                const live = (a: IntegratedAppointment) => !["Cancelado", "Desmarcado"].includes(a.status) && a.id !== edit.id;
+                const past = items.filter((a) => same(a) && live(a) && key(a) < key(edit)).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 5);
+                const next = items.filter((a) => same(a) && live(a) && key(a) > key(edit)).sort((a, b) => key(a).localeCompare(key(b)))[0];
+                const planned = edit.nextProcedure && !/definir/i.test(edit.nextProcedure) ? edit.nextProcedure : "";
+                const br = (d: string) => d.split("-").reverse().join("/");
+                return (
+                  <Box sx={{ p: 1.5, borderRadius: 2, border: "1px solid", borderColor: "divider" }}>
+                    <Typography variant="caption" sx={{ fontWeight: 800, letterSpacing: ".08em", color: "text.secondary" }}>ÚLTIMAS CONSULTAS</Typography>
+                    {past.length === 0 ? <Typography color="text.secondary" sx={{ mt: 0.5 }}>Nenhuma consulta anterior registrada.</Typography> : (
+                      <Box sx={{ display: "grid", gap: 0.4, mt: 0.5 }}>
+                        {past.map((a) => <Typography key={a.id}><b>{br(a.dateISO)}</b> — {a.procedure || "Sem procedimento"}</Typography>)}
+                      </Box>
+                    )}
+                    <Typography variant="caption" sx={{ display: "block", mt: 1.2, fontWeight: 800, letterSpacing: ".08em", color: "text.secondary" }}>PRÓXIMA CONSULTA</Typography>
+                    <Typography sx={{ mt: 0.3 }}>
+                      {next ? <><b>{br(next.dateISO)} às {next.time}</b> — {next.procedure || "Sem procedimento"}</> : planned ? <>Ainda sem data — a fazer: <b>{planned}</b></> : <span style={{ opacity: 0.7 }}>Nada agendado nem planejado.</span>}
+                      {next && planned ? <> (a fazer: {planned})</> : null}
+                    </Typography>
+                  </Box>
+                );
+              })()}
               <Box sx={{ p: 1.5, borderRadius: 2, borderLeft: "6px solid", borderColor: "primary.main", bgcolor: "action.hover" }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, letterSpacing: ".08em", color: "text.secondary" }}>O QUE O PACIENTE VAI FAZER NESTA CONSULTA</Typography>
                 <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
@@ -1617,6 +1646,9 @@ export default function Agenda() {
                 </Box>
               </Box>
               {edit.backendId && <AgendaMarkerPicker appointmentId={edit.backendId} defs={markerDefs} selected={markerLinks.get(edit.backendId) || []} onChange={(ids) => setMarkerLinks((cur) => new Map(cur).set(edit.backendId as string, ids))} onDefsChanged={() => void loadMarkerDefs()} />}
+              <Accordion disableGutters variant="outlined" sx={{ borderRadius: 2, "&:before": { display: "none" } }}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography sx={{ fontWeight: 800 }}>Remarcar e editar detalhes</Typography></AccordionSummary>
+                <AccordionDetails sx={{ display: "grid", gap: 2 }}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
                 <TextField
                   select
@@ -1734,10 +1766,12 @@ export default function Agenda() {
                 onApplyReturnDate={(returnDateISO) => scheduleNextReturn(edit, returnDateISO)}
                 onSuggestion={setEditSmartSuggestion}
               />
+                </AccordionDetails>
+              </Accordion>
             </>
           ) : null}
         </DialogContent>
-        <DialogActions sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+        <DialogActions sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 340px)" }, justifyContent: "start", alignItems: "stretch", gap: 1, p: 2, "& > :not(style) ~ :not(style)": { ml: 0 }, "& .MuiButton-root": { justifyContent: "flex-start", textAlign: "left", py: 1, whiteSpace: "normal" } }}>
           {edit ? (() => {
             const patient = backendPatients.find((item) => item.fullName.toLowerCase() === edit.patientName.toLowerCase());
             return (
