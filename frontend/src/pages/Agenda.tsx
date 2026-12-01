@@ -19,6 +19,9 @@ import {
   FormControlLabel,
   Checkbox,
   Collapse,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   useMediaQuery,
 } from "@mui/material";
 import type { Theme } from "@mui/material";
@@ -26,6 +29,7 @@ import AgendaMobileBar from "../components/agenda/AgendaMobileBar";
 import { professionalColorMap } from "../components/AgendaCalendarBoard";
 import { setAgendaLegend } from "../utils/agendaLegend";
 import AddIcon from "@mui/icons-material/Add";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MiniMonthCalendar from "../components/MiniMonthCalendar";
 import AgendaPrintDialog from "../components/AgendaPrintDialog";
@@ -1596,7 +1600,7 @@ export default function Agenda() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="md">
+      <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="md" scroll="body">
         <DialogTitle sx={{ fontSize: { xs: 28, md: 34 }, fontWeight: 900, lineHeight: 1.15, color: "text.primary", pb: 0.5 }}>
           {edit?.patientName}
         </DialogTitle>
@@ -1642,6 +1646,9 @@ export default function Agenda() {
                 </Box>
               </Box>
               {edit.backendId && <AgendaMarkerPicker appointmentId={edit.backendId} defs={markerDefs} selected={markerLinks.get(edit.backendId) || []} onChange={(ids) => setMarkerLinks((cur) => new Map(cur).set(edit.backendId as string, ids))} onDefsChanged={() => void loadMarkerDefs()} />}
+              <Accordion disableGutters variant="outlined" sx={{ borderRadius: 2, "&:before": { display: "none" } }}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography sx={{ fontWeight: 800 }}>Remarcar e editar detalhes</Typography></AccordionSummary>
+                <AccordionDetails sx={{ display: "grid", gap: 2 }}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
                 <TextField
                   select
@@ -1759,6 +1766,8 @@ export default function Agenda() {
                 onApplyReturnDate={(returnDateISO) => scheduleNextReturn(edit, returnDateISO)}
                 onSuggestion={setEditSmartSuggestion}
               />
+                </AccordionDetails>
+              </Accordion>
             </>
           ) : null}
         </DialogContent>
