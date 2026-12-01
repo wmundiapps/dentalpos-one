@@ -90,7 +90,6 @@ export default function AgendaMobileBar({ date, view, isToday, onStep, onDate, o
           <Button variant="outlined" onClick={run(onNewCommitment)}>Novo compromisso</Button>
           <ToggleButtonGroup exclusive fullWidth size="small" value={view} onChange={(_, v) => { if (v) { setAnchor(null); onView(v); } }}>
             <ToggleButton value="day">Dia</ToggleButton>
-            <ToggleButton value="week">Semana</ToggleButton>
             <ToggleButton value="month">Mês</ToggleButton>
           </ToggleButtonGroup>
           <Button onClick={run(onToday)}>Ir para hoje</Button>
