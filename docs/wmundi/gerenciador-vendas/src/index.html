@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Gerenciador de Vendas — WMundi</title>
+<style>
+:root{--navy:#0b1b3f;--sol:#ffc94d;--coral:#ff5a4e;--azul:#2f5bff;--menta:#13b58f;--bg:#f5f7fc;--tx:#14213d;--mut:#5b6785;--bd:#e1e6f2;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--navy);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}header img{height:32px}header h1{font-size:17px;margin:0}header small{color:#aab6d8}
+header .sp{flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:20}
+nav button{border:1px solid var(--bd);background:#fff;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;color:var(--tx)}nav button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+main{max-width:1280px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}h2{margin:0 0 8px;font-size:19px}h3{margin:0 0 6px;font-size:15px}.m{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.kpi{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px}.kpi b{display:block;font-size:21px;color:var(--azul)}.kpi span{font-size:12px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+button.b{background:var(--azul);color:#fff;border:0;padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600}button.b.alt{background:#fff;color:var(--azul);border:1px solid var(--azul)}button.b.red{background:var(--coral)}button.b.g{background:var(--menta)}button.sm{padding:4px 9px;font-size:13px}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;font:inherit}
+.bar{height:12px;background:#e6ebf7;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--menta)}.bar.w i{background:var(--sol)}.bar.r i{background:var(--coral)}
+.kan{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px}
+.col{background:#eef2fb;border-radius:12px;padding:8px;min-height:220px}.col.over{outline:3px dashed var(--azul)}.col h4{margin:2px 4px 8px;font-size:13.5px;display:flex;justify-content:space-between;gap:6px}.col h4 small{color:var(--mut);font-weight:400}
+.deal{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:9px;margin-bottom:8px;cursor:grab}.deal b{display:block}.deal .tag{margin-top:4px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#eef2ff;color:var(--azul);margin-right:4px}.tag.y{background:#fff3d1;color:#8a6200}.tag.r{background:#ffe8e6;color:#c63a2f}.tag.g{background:#e4f8f1;color:#0b7a60}
+.ac{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12.5px}
+.tw{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.mod{position:fixed;inset:0;background:rgba(11,27,63,.55);display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:50}.mod.on{display:flex}
+.mod>div{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:520px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:12px;color:var(--mut)}.alert{padding:8px 10px;border-radius:10px;background:#fff3d1;margin:6px 0;font-size:14px}.alert.r{background:#ffe8e6}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:18px}
+</style></head><body>
+<header><img src="__LOGO__" alt="WMundi"><div><h1>Gerenciador de Vendas</h1><small>Funil e acompanhamento por vendedor · dados salvos neste navegador</small></div><div class="sp"></div><button class="b alt sm" id="novoNeg">+ Novo negócio</button></header>
+<nav id="nav"></nav>
+<main>
+<section id="painel" class="on"><div class="kpis" id="kpis"></div><div class="grid2"><div class="card"><h2>Funil de vendas</h2><p class="m">Quantos negócios chegaram a cada etapa e a conversão entre elas.</p><div id="fun"></div></div><div class="card"><h2>Ranking do mês</h2><p class="m">Vendas ganhas no mês × meta de cada vendedor.</p><div id="rank"></div></div></div><div class="card"><h2>Atenção</h2><div id="alertas"></div></div></section>
+<section id="funil"><div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div><label>Vendedor</label><select id="fvend"></select></div><div style="flex:1"></div><p class="note" style="margin:0">Arraste os cartões entre as colunas ou use as setas.</p></div></div><div class="kan" id="kan"></div></section>
+<section id="vend"><div class="card"><h2>Acompanhamento por vendedor</h2><p class="m">Metas, funil, conversão, comissão e o que precisa de atenção, em tempo real.</p><div style="margin-bottom:10px"><button class="b" id="novoV">+ Novo vendedor</button></div><div class="cards" id="vcards"></div></div></section>
+<section id="neg"><div class="card"><div class="row2" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><div><label>Buscar</label><input id="q" placeholder="Cliente, produto ou contato"></div><div><label>Etapa</label><select id="fe"></select></div><div><label>Vendedor</label><select id="fv"></select></div><div><button class="b alt" id="csv">Exportar CSV</button></div></div></div><div class="card tw"><table id="tab"></table></div></section>
+<section id="aj"><div class="card"><h2>Ajustes</h2><div class="row2"><div><label>Considerar "parado" após (dias sem movimento)</label><input type="number" id="dp" min="1" value="7"></div><div></div></div>
+<p><button class="b" id="bk">Baixar backup (JSON)</button> <label style="display:inline-block;margin-left:8px">Restaurar: <input type="file" id="rs" accept=".json" style="width:auto"></label></p>
+<p><button class="b alt red" id="rz">Restaurar dados de exemplo</button></p><p class="note">Os dados ficam apenas neste navegador. Na versão contratada, ficam na nuvem, com login por vendedor, permissões e histórico.</p></div></section>
+</main>
+<div class="mod" id="mod"><div id="modc"></div></div>
+<footer>WMundi · Instituto Ravel de Ensino Superior Ltda. · CNPJ 03.162.275/0001-10 · info@wmundi.com · (44) 99946-6451</footer>
+
+<script id="core">
+// ===== Regras e cálculos (puros, testados) =====
+const ETAPAS=[{id:'novo',nome:'Novo lead',prob:.10},{id:'contato',nome:'Contato feito',prob:.25},{id:'proposta',nome:'Proposta enviada',prob:.50},{id:'negociacao',nome:'Negociação',prob:.75},{id:'ganho',nome:'Ganho',prob:1},{id:'perdido',nome:'Perdido',prob:0}];
+const FLUXO=['novo','contato','proposta','negociacao','ganho'];
+const DIA=864e5;
+const hojeStr=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mesDe=t=>hojeStr(t).slice(0,7);
+const aberto=d=>d.etapa!=='ganho'&&d.etapa!=='perdido';
+const probDe=id=>(ETAPAS.find(e=>e.id===id)||{prob:0}).prob;
+const somaV=a=>a.reduce((s,d)=>s+(+d.valor||0),0);
+function statsVendedor(deals,v,agora,diasParado){
+ diasParado=diasParado||7;
+ const meus=deals.filter(d=>d.vendedorId===v.id),ab=meus.filter(aberto),ga=meus.filter(d=>d.etapa==='ganho'),pe=meus.filter(d=>d.etapa==='perdido');
+ const gMes=ga.filter(d=>d.fechadoEm&&mesDe(d.fechadoEm)===mesDe(agora)),valorMes=somaV(gMes),dec=ga.length+pe.length;
+ const ciclo=ga.length?ga.reduce((s,d)=>s+Math.max(0,Math.floor(((d.fechadoEm||agora)-d.criadoEm)/DIA)),0)/ga.length:0;
+ return{abertos:ab.length,valorFunil:somaV(ab),previsao:ab.reduce((s,d)=>s+(+d.valor||0)*probDe(d.etapa),0),ganhosMes:gMes.length,valorMes,metaPct:v.meta?valorMes/v.meta:0,
+  conversao:dec?ga.length/dec:0,ticket:ga.length?somaV(ga)/ga.length:0,ciclo,comissao:valorMes*(v.comissao||0)/100,
+  parados:ab.filter(d=>Math.floor((agora-d.atualizadoEm)/DIA)>=diasParado).length,atrasados:ab.filter(d=>d.proxAcao&&d.proxAcao<hojeStr(agora)).length,ganhos:ga.length,perdidos:pe.length};
+}
+function funilStats(deals){
+ const idx=id=>FLUXO.indexOf(id),alc=FLUXO.map(()=>0);
+ deals.forEach(d=>{let m=idx(d.etapa);(d.hist||[]).forEach(h=>{m=Math.max(m,idx(h.etapa))});for(let i=0;i<=m;i++)alc[i]++});
+ return FLUXO.map((id,i)=>({id,alcancou:alc[i],conv:i?(alc[i-1]?alc[i]/alc[i-1]:0):1}));
+}
+function mover(d,etapa,agora){
+ if(d.etapa===etapa)return d;
+ d.etapa=etapa;d.atualizadoEm=agora;(d.hist=d.hist||[]).push({etapa,em:agora});
+ d.fechadoEm=(etapa==='ganho'||etapa==='perdido')?agora:null;
+ if(etapa!=='perdido')d.motivo='';
+ return d;
+}
+function geral(deals,agora,diasParado){
+ const ab=deals.filter(aberto),ga=deals.filter(d=>d.etapa==='ganho'),pe=deals.filter(d=>d.etapa==='perdido'),dec=ga.length+pe.length;
+ const gMes=ga.filter(d=>d.fechadoEm&&mesDe(d.fechadoEm)===mesDe(agora));
+ return{valorFunil:somaV(ab),previsao:ab.reduce((s,d)=>s+(+d.valor||0)*probDe(d.etapa),0),valorMes:somaV(gMes),conversao:dec?ga.length/dec:0,ticket:ga.length?somaV(ga)/ga.length:0,
+  parados:ab.filter(d=>Math.floor((agora-d.atualizadoEm)/DIA)>=(diasParado||7)).length,abertos:ab.length};
+}
+// ===== fim =====
+</script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const pct=v=>(v*100).toFixed(0)+'%';
+const KEY='wm_gv_v1';let S={vendedores:[],deals:[],diasParado:7};
+function demo(agora){
+ let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+ const V=[{id:'v1',nome:'Ana Souza',meta:60000,comissao:5},{id:'v2',nome:'Bruno Lima',meta:50000,comissao:5},{id:'v3',nome:'Carla Mendes',meta:45000,comissao:4},{id:'v4',nome:'Diego Alves',meta:40000,comissao:4}];
+ const prods=['Ponto Facial','Precificador de Hotelaria','ERP sob medida','REVAH','Completodonto','Agentes de IA','UrbanFlow'],orig=['Indicação','Site','WhatsApp','Instagram','Evento'];
+ const cl=['Hotel Aurora','Clínica Sorriso','Pousada do Lago','Resort Mar Azul','Odonto Vida','Escola Futuro','Rede Bem-Estar','Hotel Central','Clínica Prime','Pousada Serra','Studio Bela','Lavacar Brilho','Hotel Orla','Clínica Dental+','Escola Horizonte','Resort Cataratas','Pousada Sol','Odonto Maringá','Hotel Imperial','Clínica Vitta','Rede Saúde Total','Hotel Praia','Colégio Saber','Clínica Alvorada','Pousada Verde','Hotel Palace','Odonto Premium','Loja Moderna'];
+ const D=cl.map((nome,i)=>{
+  const sorte=r(),alvo=sorte<.22?'ganho':sorte<.36?'perdido':['novo','contato','proposta','negociacao'][Math.floor(r()*4)];
+  let criado=agora-(6+r()*75)*DIA;const fim=alvo==='ganho'||alvo==='perdido';
+  const path=alvo==='ganho'?FLUXO.slice():alvo==='perdido'?FLUXO.slice(0,1+Math.floor(r()*3)).concat(['perdido']):FLUXO.slice(0,FLUXO.indexOf(alvo)+1);
+  const ini=new Date(new Date(agora).getFullYear(),new Date(agora).getMonth(),1).getTime();
+  const ult=alvo==='ganho'?(i%2===0?ini+r()*(agora-ini):agora-(16+r()*30)*DIA):fim?agora-(3+r()*40)*DIA:agora-(r()<.3?9+r()*12:r()*5)*DIA;
+  if(fim)criado=Math.min(criado,ult-(5+r()*20)*DIA);
+  const hist=path.map((e,k)=>({etapa:e,em:Math.round(criado+(ult-criado)*(k/Math.max(1,path.length-1)))}));
+  const proxD=fim?'':hojeStr(agora+((r()<.3?-3:2)+Math.floor(r()*6))*DIA);
+  return{id:'d'+(i+1),cliente:nome,contato:'(44) 9'+String(8000+Math.floor(r()*1999)).padStart(4,'0')+'-'+String(1000+Math.floor(r()*8999)),produto:prods[Math.floor(r()*prods.length)],
+   valor:Math.round((1800+r()*16000)/100)*100,vendedorId:V[i%4].id,origem:orig[Math.floor(r()*orig.length)],etapa:alvo,criadoEm:Math.round(criado),atualizadoEm:Math.round(ult),
+   fechadoEm:fim?Math.round(ult):null,proxAcao:proxD,nota:'',motivo:alvo==='perdido'?['Preço','Sem retorno','Escolheu concorrente'][Math.floor(r()*3)]:'',hist};
+ });
+ return{vendedores:V,deals:D,diasParado:7};
+}
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function carregar(){try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);return}}catch(e){}S=demo(Date.now());salvar()}
+const nomeV=id=>(S.vendedores.find(v=>v.id===id)||{nome:'—'}).nome;
+const nomeE=id=>ETAPAS.find(e=>e.id===id).nome;
+const abas=[['painel','Painel'],['funil','Funil'],['vend','Vendedores'],['neg','Negócios'],['aj','Ajustes']];
+$('#nav').innerHTML=abas.map(a=>`<button data-t="${a[0]}">${a[1]}</button>`).join('');
+function ir(t){$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));render()}
+$$('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.t));
+function opcVend(sel,todos){return (todos?'<option value="">Todos</option>':'')+S.vendedores.map(v=>`<option value="${v.id}">${esc(v.nome)}</option>`).join('')}
+function dias(d){return Math.max(0,Math.floor((Date.now()-d.atualizadoEm)/DIA))}
+function render(){
+ const agora=Date.now(),ativa=($('section.on')||{}).id;
+ const sel=$('#fvend'),selV=sel.value;sel.innerHTML=opcVend(sel,true);sel.value=selV;
+ const fe=$('#fe'),feV=fe.value;fe.innerHTML='<option value="">Todas</option>'+ETAPAS.map(e=>`<option value="${e.id}">${e.nome}</option>`).join('');fe.value=feV;
+ const fv=$('#fv'),fvV=fv.value;fv.innerHTML=opcVend(fv,true);fv.value=fvV;$('#dp').value=S.diasParado;
+ if(ativa==='painel')painel(agora);if(ativa==='funil')kanban(agora);if(ativa==='vend')vendedores(agora);if(ativa==='neg')negocios();
+}
+function painel(agora){
+ const g=geral(S.deals,agora,S.diasParado),meta=S.vendedores.reduce((s,v)=>s+v.meta,0);
+ $('#kpis').innerHTML=[['Valor no funil',brl(g.valorFunil),g.abertos+' negócios abertos'],['Previsão ponderada',brl(g.previsao),'valor × chance da etapa'],['Ganho no mês',brl(g.valorMes),pct(meta?g.valorMes/meta:0)+' da meta da equipe'],['Conversão',pct(g.conversao),'ganhos ÷ (ganhos + perdidos)'],['Ticket médio',brl(g.ticket),'das vendas ganhas'],['Parados',g.parados,'sem movimento há '+S.diasParado+'+ dias']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+ const f=funilStats(S.deals),mx=Math.max(1,...f.map(x=>x.alcancou));
+ $('#fun').innerHTML=f.map(x=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${nomeE(x.id)}</b><span>${x.alcancou} ${x.id==='novo'?'':'· conversão '+pct(x.conv)}</span></div><div class="bar"><i style="width:${x.alcancou/mx*100}%"></i></div></div>`).join('');
+ const st=S.vendedores.map(v=>({v,s:statsVendedor(S.deals,v,agora,S.diasParado)})).sort((a,b)=>b.s.valorMes-a.s.valorMes);
+ $('#rank').innerHTML=st.map((x,i)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${i+1}. ${esc(x.v.nome)}</b><span>${brl(x.s.valorMes)} de ${brl(x.v.meta)}</span></div><div class="bar ${x.s.metaPct>=1?'':x.s.metaPct>=.5?'w':'r'}"><i style="width:${Math.min(100,x.s.metaPct*100)}%"></i></div></div>`).join('')||'<p class="m">Cadastre vendedores.</p>';
+ const al=[];S.deals.filter(aberto).forEach(d=>{if(Math.floor((agora-d.atualizadoEm)/DIA)>=S.diasParado)al.push(`<div class="alert r">⏸ <b>${esc(d.cliente)}</b> (${esc(nomeV(d.vendedorId))}) parado há ${dias(d)} dias em "${nomeE(d.etapa)}".</div>`);else if(d.proxAcao&&d.proxAcao<hojeStr(agora))al.push(`<div class="alert">📅 <b>${esc(d.cliente)}</b> (${esc(nomeV(d.vendedorId))}): próxima ação atrasada (${d.proxAcao.split('-').reverse().join('/')}).</div>`)});
+ $('#alertas').innerHTML=al.slice(0,12).join('')||'<p class="m">Tudo em dia. Nenhum negócio parado ou com ação atrasada.</p>';
+}
+function kanban(agora){
+ const vf=$('#fvend').value,deals=S.deals.filter(d=>!vf||d.vendedorId===vf);
+ $('#kan').innerHTML=ETAPAS.map((e,ei)=>{const L=deals.filter(d=>d.etapa===e.id);
+  return `<div class="col" data-e="${e.id}"><h4>${e.nome}<small>${L.length} · ${brl(somaV(L))}</small></h4>${L.map(d=>{const par=aberto(d)&&dias(d)>=S.diasParado,atr=aberto(d)&&d.proxAcao&&d.proxAcao<hojeStr(agora);
+  return `<div class="deal" draggable="true" data-id="${d.id}"><b>${esc(d.cliente)}</b><span class="m">${esc(d.produto)} · ${brl(d.valor)}</span><div class="tag">${esc(nomeV(d.vendedorId))}</div>${par?'<span class="tag r">parado '+dias(d)+'d</span>':''}${atr?'<span class="tag y">ação atrasada</span>':''}
+  <div class="ac">${ei>0&&ei<4?`<button class="b alt sm" data-mv="${d.id}" data-to="${ETAPAS[ei-1].id}">◀</button>`:''}${ei<3?`<button class="b alt sm" data-mv="${d.id}" data-to="${ETAPAS[ei+1].id}">▶</button>`:''}${aberto(d)?`<button class="b g sm" data-mv="${d.id}" data-to="ganho">Ganho</button><button class="b red sm" data-mv="${d.id}" data-to="perdido">Perdido</button>`:''}<button class="b alt sm" data-ed="${d.id}">Editar</button></div></div>`}).join('')}</div>`}).join('');
+ $$('.deal').forEach(el=>{el.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',el.dataset.id)}});
+ $$('.col').forEach(c=>{c.ondragover=ev=>{ev.preventDefault();c.classList.add('over')};c.ondragleave=()=>c.classList.remove('over');c.ondrop=ev=>{ev.preventDefault();c.classList.remove('over');movDeal(ev.dataTransfer.getData('text/plain'),c.dataset.e)}});
+}
+function movDeal(id,to){const d=S.deals.find(x=>x.id===id);if(!d||d.etapa===to)return;if(to==='perdido'){const m=prompt('Motivo da perda (opcional):','');mover(d,to,Date.now());d.motivo=m||''}else mover(d,to,Date.now());salvar();render()}
+function vendedores(agora){
+ $('#vcards').innerHTML=S.vendedores.map(v=>{const s=statsVendedor(S.deals,v,agora,S.diasParado);
+  return `<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(v.nome)}</h3><button class="b alt sm" data-ev="${v.id}">Editar</button></div>
+  <div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>Meta do mês</span><b>${brl(s.valorMes)} / ${brl(v.meta)} (${pct(s.metaPct)})</b></div><div class="bar ${s.metaPct>=1?'':s.metaPct>=.5?'w':'r'}"><i style="width:${Math.min(100,s.metaPct*100)}%"></i></div></div>
+  <table><tr><td>Negócios abertos</td><td><b>${s.abertos}</b> · ${brl(s.valorFunil)}</td></tr><tr><td>Previsão ponderada</td><td><b>${brl(s.previsao)}</b></td></tr><tr><td>Conversão</td><td><b>${pct(s.conversao)}</b> (${s.ganhos} ganhos, ${s.perdidos} perdidos)</td></tr>
+  <tr><td>Ticket médio</td><td><b>${brl(s.ticket)}</b></td></tr><tr><td>Ciclo médio de venda</td><td><b>${s.ciclo.toFixed(0)} dias</b></td></tr><tr><td>Comissão do mês (${v.comissao}%)</td><td><b>${brl(s.comissao)}</b></td></tr></table>
+  <div style="margin-top:6px">${s.parados?`<span class="tag r">${s.parados} parado(s)</span>`:'<span class="tag g">sem parados</span>'}${s.atrasados?`<span class="tag y">${s.atrasados} ação(ões) atrasada(s)</span>`:''}</div></div>`}).join('')||'<p class="m">Nenhum vendedor ainda.</p>';
+}
+function negocios(){
+ const q=($('#q').value||'').toLowerCase(),fe=$('#fe').value,fv=$('#fv').value;
+ const L=S.deals.filter(d=>(!fe||d.etapa===fe)&&(!fv||d.vendedorId===fv)&&(!q||(d.cliente+d.produto+d.contato).toLowerCase().includes(q))).sort((a,b)=>b.atualizadoEm-a.atualizadoEm);
+ $('#tab').innerHTML='<tr><th>Cliente</th><th>Produto</th><th>Valor</th><th>Vendedor</th><th>Etapa</th><th>Parado</th><th>Próxima ação</th><th></th></tr>'+L.map(d=>`<tr><td><b>${esc(d.cliente)}</b><br><span class="m">${esc(d.contato)}</span></td><td>${esc(d.produto)}</td><td>${brl(d.valor)}</td><td>${esc(nomeV(d.vendedorId))}</td><td><span class="tag ${d.etapa==='ganho'?'g':d.etapa==='perdido'?'r':''}">${nomeE(d.etapa)}</span></td><td>${aberto(d)?dias(d)+' d':'—'}</td><td>${d.proxAcao?d.proxAcao.split('-').reverse().join('/'):'—'}</td><td><button class="b alt sm" data-ed="${d.id}">Editar</button></td></tr>`).join('')||'<tr><td colspan="8" class="m">Nenhum negócio.</td></tr>';
+}
+// ===== modais =====
+function abrir(h){$('#modc').innerHTML=h;$('#mod').classList.add('on')}function fechar(){$('#mod').classList.remove('on')}
+$('#mod').onclick=e=>{if(e.target.id==='mod')fechar()};
+function formDeal(id){
+ const d=S.deals.find(x=>x.id===id)||{cliente:'',contato:'',produto:'',valor:0,vendedorId:(S.vendedores[0]||{}).id,origem:'',etapa:'novo',proxAcao:'',nota:'',motivo:''};
+ if(!S.vendedores.length){alert('Cadastre um vendedor primeiro.');return}
+ abrir(`<h2>${id?'Editar negócio':'Novo negócio'}</h2><label>Cliente</label><input id="f_c" value="${esc(d.cliente)}"><div class="row2"><div><label>Contato</label><input id="f_t" value="${esc(d.contato)}"></div><div><label>Produto</label><input id="f_p" value="${esc(d.produto)}"></div>
+ <div><label>Valor (R$)</label><input type="number" id="f_v" value="${d.valor}"></div><div><label>Origem</label><input id="f_o" value="${esc(d.origem)}"></div>
+ <div><label>Vendedor</label><select id="f_s">${S.vendedores.map(v=>`<option value="${v.id}" ${v.id===d.vendedorId?'selected':''}>${esc(v.nome)}</option>`).join('')}</select></div>
+ <div><label>Etapa</label><select id="f_e">${ETAPAS.map(e=>`<option value="${e.id}" ${e.id===d.etapa?'selected':''}>${e.nome}</option>`).join('')}</select></div>
+ <div><label>Próxima ação (data)</label><input type="date" id="f_a" value="${d.proxAcao||''}"></div><div><label>Motivo da perda</label><input id="f_m" value="${esc(d.motivo)}"></div></div>
+ <label>Anotações</label><textarea id="f_n" rows="3">${esc(d.nota)}</textarea><p style="margin-top:12px"><button class="b" id="f_ok">Salvar</button> <button class="b alt" id="f_x">Cancelar</button>${id?' <button class="b alt red" id="f_del">Excluir</button>':''}</p>`);
+ $('#f_x').onclick=fechar;
+ $('#f_ok').onclick=()=>{const nome=$('#f_c').value.trim();if(!nome){alert('Informe o cliente.');return}
+  let x=S.deals.find(y=>y.id===id);const agora=Date.now();if(!x){x={id:'d'+agora,criadoEm:agora,atualizadoEm:agora,etapa:'novo',hist:[{etapa:'novo',em:agora}],fechadoEm:null};S.deals.push(x)}
+  Object.assign(x,{cliente:nome,contato:$('#f_t').value,produto:$('#f_p').value,valor:+$('#f_v').value||0,origem:$('#f_o').value,vendedorId:$('#f_s').value,proxAcao:$('#f_a').value,nota:$('#f_n').value});
+  const novaE=$('#f_e').value;mover(x,novaE,agora);if(novaE==='perdido')x.motivo=$('#f_m').value;x.atualizadoEm=Math.max(x.atualizadoEm,agora);salvar();fechar();render()};
+ if(id)$('#f_del').onclick=()=>{if(confirm('Excluir este negócio?')){S.deals=S.deals.filter(y=>y.id!==id);salvar();fechar();render()}};
+}
+function formVend(id){
+ const v=S.vendedores.find(x=>x.id===id)||{nome:'',meta:40000,comissao:5};
+ abrir(`<h2>${id?'Editar vendedor':'Novo vendedor'}</h2><label>Nome</label><input id="v_n" value="${esc(v.nome)}"><div class="row2"><div><label>Meta mensal (R$)</label><input type="number" id="v_m" value="${v.meta}"></div><div><label>Comissão (%)</label><input type="number" step="0.5" id="v_c" value="${v.comissao}"></div></div>
+ <p style="margin-top:12px"><button class="b" id="v_ok">Salvar</button> <button class="b alt" id="v_x">Cancelar</button></p>`);
+ $('#v_x').onclick=fechar;
+ $('#v_ok').onclick=()=>{const n=$('#v_n').value.trim();if(!n){alert('Informe o nome.');return}let x=S.vendedores.find(y=>y.id===id);if(!x){x={id:'v'+Date.now()};S.vendedores.push(x)}Object.assign(x,{nome:n,meta:+$('#v_m').value||0,comissao:+$('#v_c').value||0});salvar();fechar();render()};
+}
+document.addEventListener('click',e=>{const t=e.target;
+ if(t.dataset.mv){movDeal(t.dataset.mv,t.dataset.to)}
+ if(t.dataset.ed)formDeal(t.dataset.ed);if(t.dataset.ev)formVend(t.dataset.ev);
+});
+$('#novoNeg').onclick=()=>formDeal();$('#novoV').onclick=()=>formVend();
+['q','fe','fv'].forEach(i=>$('#'+i).oninput=negocios);$('#fvend').onchange=render;
+$('#dp').oninput=()=>{S.diasParado=Math.max(1,+$('#dp').value||7);salvar()};
+$('#csv').onclick=()=>{const L=['Cliente;Contato;Produto;Valor;Vendedor;Etapa;Origem;Proxima acao;Criado;Atualizado'].concat(S.deals.map(d=>[d.cliente,d.contato,d.produto,d.valor,nomeV(d.vendedorId),nomeE(d.etapa),d.origem,d.proxAcao,hojeStr(d.criadoEm),hojeStr(d.atualizadoEm)].map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(';')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download='negocios.csv';a.click()};
+$('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gerenciador-vendas-backup.json';a.click()};
+$('#rs').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.vendedores||!o.deals)throw 0;S=o;salvar();render();alert('Backup restaurado.')}catch(_){alert('Arquivo inválido.')}})};
+$('#rz').onclick=()=>{if(confirm('Voltar aos dados de exemplo? Os dados atuais serão substituídos.')){S=demo(Date.now());salvar();render()}};
+carregar();ir('painel');
+</script></body></html>
