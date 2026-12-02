@@ -30,3 +30,11 @@ export const DunningApi = {
 export const STAGE_LABEL = (stage: string) => (stage === "LEGAL" ? "Aviso jurídico" : `${stage.slice(1)}º dia de atraso`);
 
 export const CHANNEL_LABEL: Record<string, string> = { WHATSAPP: "WhatsApp", SMS: "SMS", EMAIL: "E-mail" };
+
+export interface ContactChannelInfo { channel: "WHATSAPP" | "SMS" | "TELEGRAM" | "EMAIL"; available: boolean; reason: string }
+export interface ContactPreview { patientName: string; amount: number; dueISO: string; daysOverdue: number; imported: boolean; message: string; channels: ContactChannelInfo[]; lastContactAt: string | null }
+export interface ContactResult { sent: number; results: Array<{ channel: string; ok: boolean; reason?: string }> }
+export const ContactNowApi = {
+  preview: async (entryId: string) => parse<ContactPreview>(await fetch(`${API}/financial-entries/${encodeURIComponent(entryId)}/contact-now`, { headers: headers() })),
+  send: async (entryId: string, channels: string[], force = false) => parse<ContactResult>(await fetch(`${API}/financial-entries/${encodeURIComponent(entryId)}/contact-now`, { method: "POST", headers: headers(true), body: JSON.stringify({ channels, force }) })),
+};
