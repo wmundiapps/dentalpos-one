@@ -938,7 +938,8 @@ function TimeGridView({
 
 // Dia no celular: a tela toda para o dia. Cada atendimento mostra só o horário, o nome do paciente e se o financeiro está em dia.
 // Procedimento, dentista, sala, laboratório e o resto aparecem ao tocar no nome.
-function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = [], onAppointmentClick, onNew, materialAlerts, financialAlerts }: Omit<Props, "onDateChange" | "view" | "professional">) {
+function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = [], onAppointmentClick, onNew, materialAlerts, financialAlerts, maxHeight }: Omit<Props, "onDateChange" | "view" | "professional">) {
+  const isMobile = useMediaQuery((theme: Theme) => theme.breakpoints.down("md"));
   const colors = professionalColorMap([...professionalNames, ...items.map((item) => item.professionalName)]);
   const colorOf = (name: string) => colors.get(name.trim()) || "#1976d2";
   const [openId, setOpenId] = useState<string | number | null>(null);
@@ -966,6 +967,7 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
     const endLabel = timeFromMinutes(minuteOfDay(a.time) + Math.max(10, a.durationMinutes || 30));
     rows.push({ key: `a-${a.id}`, time: a.time, node: (
       <Box sx={{ borderRadius: 2.5, border: "1px solid", borderColor: open ? "primary.main" : "divider", overflow: "hidden", bgcolor: off ? "action.hover" : "background.paper", opacity: off ? 0.75 : 1 }}>
+        <Tooltip title={appointmentTip(a)} arrow placement="top-start" enterDelay={400} disableInteractive>
         <Box role="button" tabIndex={0} aria-expanded={open} onClick={() => setOpenId(open ? null : a.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenId(open ? null : a.id); } }}
           sx={{ display: "flex", gap: 1.2, alignItems: "center", cursor: "pointer", "&:active": { bgcolor: "action.selected" } }}>
           <Box sx={{ alignSelf: "stretch", width: 7, bgcolor: off ? "#bdbdbd" : colorOf(a.professionalName), flexShrink: 0 }} />
@@ -976,6 +978,7 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
           {off ? <Chip size="small" label={a.status === "Desmarcado" ? "Desmarcou" : "Cancelado"} sx={{ mr: 1 }} />
             : <Chip size="small" color={finOk ? "success" : fin?.color === "error" ? "error" : "warning"} label={finOk ? "✓ Financeiro OK" : `⚠ ${finText.replace("Financeiro ", "")}`} sx={{ mr: 1, fontWeight: 800, flexShrink: 0 }} />}
         </Box>
+        </Tooltip>
         {open && (
           <Box sx={{ px: 2, py: 1.4, borderTop: "1px solid", borderColor: "divider", display: "grid", gap: 0.6, bgcolor: "action.hover" }}>
             <Typography><b>Procedimento:</b> {a.procedure || "Sem procedimento"}</Typography>
@@ -995,7 +998,7 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
   });
   rows.sort((x, y) => x.time.localeCompare(y.time));
   return (
-    <Box sx={{ p: 1, display: "grid", gap: 1 }}>
+    <Box sx={{ p: { xs: 1, md: 2 }, display: "grid", gap: 1, width: "100%", maxWidth: { md: 1000 }, mx: "auto", overflow: "auto", maxHeight: isMobile ? undefined : maxHeight ?? "calc(100vh - 230px)" }}>
       {rows.length === 0 ? <Typography color="text.secondary" sx={{ p: 3, textAlign: "center" }}>Nenhum atendimento neste dia.</Typography> : rows.map((r) => <Box key={r.key}>{r.node}</Box>)}
       <Box role="button" tabIndex={0} onClick={() => onNew({ dateISO })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNew({ dateISO }); } }}
         sx={{ mt: 0.5, py: 1.3, textAlign: "center", borderRadius: 2.5, border: "2px dashed", borderColor: "primary.main", color: "primary.main", fontWeight: 800, cursor: "pointer" }}>+ Agendar neste dia</Box>
@@ -1004,9 +1007,8 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
 }
 
 export default function AgendaCalendarBoard(props: Props) {
-  const isMobile = useMediaQuery((theme: Theme) => theme.breakpoints.down("md"));
-  if (props.view === "day" && isMobile) {
-    return <DayListView dateISO={props.dateISO} items={props.items} professionalNames={props.professionalNames} agendaBlocks={props.agendaBlocks} onAppointmentClick={props.onAppointmentClick} onNew={props.onNew} materialAlerts={props.materialAlerts} financialAlerts={props.financialAlerts} />;
+  if (props.view === "day") {
+    return <DayListView dateISO={props.dateISO} items={props.items} professionalNames={props.professionalNames} agendaBlocks={props.agendaBlocks} onAppointmentClick={props.onAppointmentClick} onNew={props.onNew} materialAlerts={props.materialAlerts} financialAlerts={props.financialAlerts} maxHeight={props.maxHeight} />;
   }
   if (props.view === "month") {
     return (
