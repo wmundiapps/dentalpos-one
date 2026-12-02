@@ -23,6 +23,7 @@ import * as teamController from '../controllers/teamController'
 import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as scheduleController from '../controllers/scheduleController'
+import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
 import * as paymentController from '../controllers/paymentController'
 import * as evolutionSignatureController from '../controllers/evolutionSignatureController'
@@ -424,6 +425,13 @@ router.post('/smart-scheduling/decisions/:id/override', requirePermission('agend
 // SCHEDULES
 // ======================
 
+router.get('/academic/courses', requirePermission('documents.view'), academicController.courses)
+router.post('/academic/courses', requirePermission('documents.edit'), academicController.saveCourse)
+router.put('/academic/courses/:id', requirePermission('documents.edit'), academicController.saveCourse)
+router.get('/academic/enrollments', requirePermission('documents.view'), academicController.enrollments)
+router.post('/academic/enrollments', requirePermission('documents.edit'), academicController.createEnrollment)
+router.post('/academic/enrollments/:id/cancel', requirePermission('documents.edit'), academicController.cancelEnrollment)
+router.post('/academic/enrollments/:id/boletos', requirePermission('finance.approve'), academicController.boletos)
 router.get('/schedules', requirePermission('agenda.view'), scheduleController.index)
 router.get('/schedule/:id', requirePermission('agenda.view'), scheduleController.show)
 router.post('/schedules', requirePermission('agenda.edit'), scheduleController.store)
