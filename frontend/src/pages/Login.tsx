@@ -664,6 +664,10 @@ export default function Login() {
           </>
         ) : null}
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2, textAlign: "center" }}>
+          Não conseguiu entrar? Suporte: <a href="mailto:info@wmundi.com">info@wmundi.com</a> · WhatsApp{" "}
+          <a href="https://wa.me/5544999466451" target="_blank" rel="noreferrer">(44) 99946-6451</a>
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1, textAlign: "center" }}>
           <a href="/privacidade">Política de Privacidade</a> · <a href="/termos">Termos de Uso</a> · <a href="/portal-titular">Portal do Titular (LGPD)</a>
         </Typography>
       </Paper>
