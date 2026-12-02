@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from "@mui/material";
 import { AcademicApi, type AcademicCourse, type AcademicEnrollment } from "../../services/AcademicApi";
 import { printEnrollmentContract } from "../../utils/enrollmentContract";
 import { brl, dmy, parseMoney } from "./moneyInput";
@@ -17,6 +17,8 @@ export default function EnrollmentsPanel() {
   const [f, setF] = useState(BLANK);
   const [busy, setBusy] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [useTiers, setUseTiers] = useState(false);
+  const [tiers, setTiers] = useState<Array<{ count: string; amount: string }>>([{ count: "6", amount: "" }, { count: "12", amount: "" }]);
   const [cancelFor, setCancelFor] = useState<AcademicEnrollment | null>(null);
   const [cancelWhy, setCancelWhy] = useState("");
 
@@ -25,18 +27,24 @@ export default function EnrollmentsPanel() {
 
   const course = courses.find((c) => c.id === f.courseId);
   const calc = useMemo(() => {
+    if (useTiers) {
+      const plan = tiers.map((t) => ({ count: Math.max(0, Math.round(Number(t.count) || 0)), amount: parseMoney(t.amount) || 0 })).filter((t) => t.count > 0 && t.amount > 0);
+      const entry = parseMoney(f.entry) || 0, n = plan.reduce((x, t) => x + t.count, 0), balance = plan.reduce((x, t) => x + t.count * t.amount, 0), total = entry + balance;
+      const gross = Math.max(parseMoney(f.gross) || 0, total);
+      return { gross, discount: gross - total, total, entry, n, balance, each: 0, plan };
+    }
     const gross = parseMoney(f.gross) || 0, discount = Math.min(gross, parseMoney(f.discount) || 0), total = Math.max(0, gross - discount);
     const entry = Math.min(total, parseMoney(f.entry) || 0), n = Math.max(1, Number(f.installments) || 1), balance = total - entry;
-    return { gross, discount, total, entry, n, balance, each: balance > 0 ? balance / n : 0 };
-  }, [f]);
+    return { gross, discount, total, entry, n, balance, each: balance > 0 ? balance / n : 0, plan: [] as Array<{ count: number; amount: number }> };
+  }, [f, useTiers, tiers]);
   const pickCourse = (id: string) => { const c = courses.find((x) => x.id === id); setF({ ...f, courseId: id, gross: c ? String(c.price).replace(".", ",") : f.gross, installments: c ? String(Math.min(c.maxInstallments, Number(f.installments) || 12)) : f.installments }); };
-  const valid = Boolean(f.courseId) && f.studentName.trim().length >= 5 && f.cpf.replace(/\D/g, "").length >= 11 && calc.total > 0 && (calc.balance <= 0 || Boolean(f.firstDue)) && (!course || calc.n <= course.maxInstallments);
+  const valid = Boolean(f.courseId) && f.studentName.trim().length >= 5 && f.cpf.replace(/\D/g, "").length >= 11 && calc.total > 0 && (calc.balance <= 0 || Boolean(f.firstDue)) && (useTiers ? calc.plan.length > 0 && calc.n <= 60 : !course || calc.n <= course.maxInstallments);
 
   const create = async () => {
     setBusy("create"); setError("");
     try {
-      const r = await AcademicApi.enroll({ courseId: f.courseId, cohort: f.cohort, studentName: f.studentName, cpf: f.cpf, rg: f.rg, birthDate: f.birthDate, email: f.email, phone: f.phone, address: f.address, city: f.city, state: f.state, grossAmount: calc.gross, discountAmount: calc.discount, entryAmount: calc.entry, entryDueDate: f.entryDue, installments: calc.n, firstDueDate: f.firstDue, paymentMethod: f.paymentMethod });
-      setOpen(false); setF({ ...BLANK, entryDue: today(), firstDue: addMonths(today(), 1) });
+      const r = await AcademicApi.enroll({ courseId: f.courseId, cohort: f.cohort, studentName: f.studentName, cpf: f.cpf, rg: f.rg, birthDate: f.birthDate, email: f.email, phone: f.phone, address: f.address, city: f.city, state: f.state, grossAmount: calc.gross, discountAmount: calc.discount, entryAmount: calc.entry, entryDueDate: f.entryDue, installments: calc.n, ...(useTiers ? { plan: calc.plan } : {}), firstDueDate: f.firstDue, paymentMethod: f.paymentMethod });
+      setOpen(false); setF({ ...BLANK, entryDue: today(), firstDue: addMonths(today(), 1) }); setUseTiers(false); setTiers([{ count: "6", amount: "" }, { count: "12", amount: "" }]);
       setNotice(`Matrícula de ${r.studentName} criada. Use "Contrato" para imprimir e "Boletos (PDF)" para emitir os boletos.`);
       load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível matricular."); } finally { setBusy(""); }
@@ -122,14 +130,28 @@ export default function EnrollmentsPanel() {
           <Typography sx={{ fontWeight: 800, mt: 1 }}>Valores e pagamento</Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.5 }}>
             <TextField label="Valor do curso (R$)" value={f.gross} onChange={set("gross")} />
-            <TextField label="Desconto (R$)" value={f.discount} onChange={set("discount")} />
+            {!useTiers && <TextField label="Desconto (R$)" value={f.discount} onChange={set("discount")} />}
             <TextField label="Entrada (R$)" value={f.entry} onChange={set("entry")} />
             <TextField type="date" label="Vencimento da entrada" value={f.entryDue} onChange={set("entryDue")} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField select label="Parcelas" value={f.installments} onChange={set("installments")}>{Array.from({ length: course?.maxInstallments || 24 }, (_, i) => String(i + 1)).map((n) => <MenuItem key={n} value={n}>{n}x</MenuItem>)}</TextField>
+            {!useTiers && <TextField select label="Parcelas" value={f.installments} onChange={set("installments")}>{Array.from({ length: course?.maxInstallments || 24 }, (_, i) => String(i + 1)).map((n) => <MenuItem key={n} value={n}>{n}x</MenuItem>)}</TextField>}
             <TextField type="date" label="Vencimento da 1ª parcela" value={f.firstDue} onChange={set("firstDue")} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField select label="Forma de pagamento" value={f.paymentMethod} onChange={set("paymentMethod")}>{["Boleto", "PIX", "Cartão", "Transferência"].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}</TextField>
           </Box>
-          <Alert severity={calc.total > 0 ? "info" : "warning"}>{calc.total > 0 ? `Total ${brl(calc.total)}${calc.discount ? ` (desconto ${brl(calc.discount)})` : ""}${calc.entry ? ` • entrada ${brl(calc.entry)}` : ""} • ${calc.balance > 0 ? `${calc.n}x de ${brl(calc.each)}` : "sem parcelas"}` : "Informe o curso e o valor."}</Alert>
+          <FormControlLabel control={<Switch checked={useTiers} onChange={(e) => setUseTiers(e.target.checked)} />} label="Parcelas com valores diferentes (ex.: 6 parcelas de R$ 500 e depois 12 de R$ 700)" />
+          {useTiers && (
+            <Box sx={{ display: "grid", gap: 1, pl: 1 }}>
+              {tiers.map((t, i) => (
+                <Box key={i} sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+                  <Typography sx={{ minWidth: 70, fontWeight: 700 }}>{i === 0 ? "As primeiras" : "Depois"}</Typography>
+                  <TextField size="small" label="Qtd. de parcelas" value={t.count} onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, count: e.target.value.replace(/\D/g, "") } : x)))} sx={{ width: 150 }} />
+                  <TextField size="small" label="Valor de cada (R$)" value={t.amount} onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, amount: e.target.value.replace(/[^\d.,]/g, "") } : x)))} sx={{ width: 170 }} />
+                  {tiers.length > 1 && <Button size="small" color="inherit" onClick={() => setTiers(tiers.filter((_, j) => j !== i))}>Remover</Button>}
+                </Box>
+              ))}
+              <Box><Button size="small" onClick={() => setTiers([...tiers, { count: "", amount: "" }])}>+ Adicionar outra faixa</Button></Box>
+            </Box>
+          )}
+          <Alert severity={calc.total > 0 ? "info" : "warning"}>{calc.total > 0 && useTiers ? `Total ${brl(calc.total)}${calc.entry ? ` • entrada ${brl(calc.entry)}` : ""} • ${calc.plan.map((t) => `${t.count}x de ${brl(t.amount)}`).join(" + ")}${calc.discount > 0 ? ` • desconto sobre o valor do curso: ${brl(calc.discount)}` : ""}` : calc.total > 0 ? `Total ${brl(calc.total)}${calc.discount ? ` (desconto ${brl(calc.discount)})` : ""}${calc.entry ? ` • entrada ${brl(calc.entry)}` : ""} • ${calc.balance > 0 ? `${calc.n}x de ${brl(calc.each)}` : "sem parcelas"}` : "Informe o curso e o valor."}</Alert>
         </DialogContent>
         <DialogActions><Button disabled={busy === "create"} onClick={() => setOpen(false)}>Cancelar</Button><Button variant="contained" disabled={busy === "create" || !valid} onClick={() => void create()}>{busy === "create" ? "Matriculando…" : "Matricular"}</Button></DialogActions>
       </Dialog>

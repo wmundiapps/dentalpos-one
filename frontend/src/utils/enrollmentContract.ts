@@ -19,6 +19,11 @@ export async function enrollmentContractText(e: AcademicEnrollment): Promise<str
   const hoje = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
   const balance = Math.round((e.totalAmount - e.entryAmount) * 100) / 100;
   const first = pay.find((p) => p.number >= 1);
+  // Parcelas seguidas de mesmo valor viram "N parcelas de R$ X" (plano em faixas: 6 de 500 e 12 de 700).
+  const runs: Array<{ count: number; amount: number }> = [];
+  for (const p of pay.filter((x) => x.number >= 1)) { const last = runs[runs.length - 1]; if (last && Math.abs(last.amount - p.amount) < 0.005) last.count++; else runs.push({ count: 1, amount: p.amount }); }
+  const planText = runs.length > 1 ? `, sendo ${runs.map((r) => `${r.count === 1 ? "1 parcela" : `${r.count} parcelas`} de ${brl(r.amount)}`).join(" e depois ")}` : "";
+  const parcelasText = runs.length > 1 ? `${n === 1 ? "1 parcela" : `${n} parcelas`}${planText}` : `${n === 1 ? "1 parcela" : `${n} parcelas`}${first ? ` de ${brl(first.amount)}` : ""}`;
   return [
     "CONTRATO DE PRESTAÇÃO DE SERVIÇOS EDUCACIONAIS — CURSO DE ESPECIALIZAÇÃO", "",
     `Pelo presente instrumento particular, de um lado ${name}, portador(a) do CPF nº ${maskCpf(e.cpf)}${e.rg ? `, RG nº ${e.rg}` : ""}${res ? `, residente e domiciliado(a) em ${res}` : ""}${e.phone ? `, telefone ${e.phone}` : ""}${e.email ? `, e-mail ${e.email}` : ""}, doravante denominado(a) CONTRATANTE (ALUNO); e, de outro lado, ${inst}${cnpj ? `, inscrita no CNPJ nº ${cnpj}` : ""}${seat ? `, com sede em ${seat}` : ""}, doravante denominada CONTRATADA, resolvem celebrar o presente Contrato de Prestação de Serviços Educacionais, com fundamento no Código Civil e no Código de Defesa do Consumidor, que se regerá pelas cláusulas a seguir.`, "",
@@ -28,7 +33,7 @@ export async function enrollmentContractText(e: AcademicEnrollment): Promise<str
     "Parágrafo Segundo: A CONTRATADA poderá, por necessidade pedagógica ou de força maior, ajustar datas, horários, local e docentes, mantendo a carga horária e o conteúdo programático contratados, com aviso prévio ao CONTRATANTE.", "",
     "DO VALOR E DA FORMA DE PAGAMENTO",
     `CLÁUSULA 2ª: Pelos serviços contratados, o CONTRATANTE pagará à CONTRATADA o valor total de ${ext(e.grossAmount)}${e.discountAmount > 0 ? `. Sobre esse valor foi concedido desconto de ${brl(e.discountAmount)}, resultando no valor final de ${ext(e.totalAmount)}` : ""}.`,
-    `Parágrafo Primeiro — Forma de pagamento: ${e.paymentMethod}. ${e.entryAmount > 0 ? `Entrada de ${ext(e.entryAmount)}${balance > 0 ? `; o saldo de ${brl(balance)} em ${n === 1 ? "1 parcela" : `${n} parcelas`}${first ? ` de ${brl(first.amount)}` : ""}` : ""}.` : `${brl(balance)} em ${n === 1 ? "1 parcela" : `${n} parcelas`}${first ? ` de ${brl(first.amount)}` : ""}.`}${/boleto/i.test(e.paymentMethod) ? " O pagamento será feito por meio de boletos bancários emitidos pela CONTRATADA." : ""}`,
+    `Parágrafo Primeiro — Forma de pagamento: ${e.paymentMethod}. ${e.entryAmount > 0 ? `Entrada de ${ext(e.entryAmount)}${balance > 0 ? `; o saldo de ${brl(balance)} em ${parcelasText}` : ""}.` : `${brl(balance)} em ${parcelasText}.`}${/boleto/i.test(e.paymentMethod) ? " O pagamento será feito por meio de boletos bancários emitidos pela CONTRATADA." : ""}`,
     ...(pay.length ? ["Vencimentos:", ...pay.map((p) => `${p.number === 0 ? "Entrada" : `Parcela ${p.number}/${n}`} — vencimento em ${dmy(p.dueDate)} — ${brl(p.amount)}`)] : []),
     "Parágrafo Segundo: O atraso no pagamento de qualquer parcela sujeitará o CONTRATANTE a multa de 2% (dois por cento) sobre o valor em atraso, juros de mora de 1% (um por cento) ao mês, calculados pro rata die, e correção monetária pelo índice IPCA, até o efetivo pagamento.",
     "Parágrafo Terceiro: Persistindo o inadimplemento por mais de 30 (trinta) dias, a CONTRATADA poderá considerar vencidas as parcelas vincendas, promover a cobrança extrajudicial e judicial e, após prévia notificação, levar o débito a protesto e a cadastros de proteção ao crédito, sem prejuízo das demais medidas legais.",
