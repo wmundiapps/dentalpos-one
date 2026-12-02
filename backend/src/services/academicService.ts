@@ -71,21 +71,35 @@ export async function createEnrollment(c: Ctx, b: any) {
   const cpf = String(b?.cpf || '').replace(/\D/g, '')
   if (studentName.length < 5) throw bad('Informe o nome completo do aluno.')
   if (cpf.length !== 11 && cpf.length !== 14) throw bad('CPF inválido: informe 11 dígitos.')
-  const gross = money(b?.grossAmount ?? course.price)
-  const discount = Math.min(gross, Math.max(0, money(b?.discountAmount)))
-  const total = money(gross - discount)
+  // Plano em faixas (ex.: 6 parcelas de 500 e 12 de 700): o total passa a ser a entrada + a soma das faixas.
+  const plan: Array<{ count: number; amount: number }> = Array.isArray(b?.plan)
+    ? b.plan.map((t: any) => ({ count: Math.round(Number(t?.count)), amount: money(t?.amount) })).filter((t: { count: number; amount: number }) => t.count > 0 && t.amount > 0)
+    : []
+  if (plan.length && plan.reduce((s, t) => s + t.count, 0) > 60) throw bad('No máximo 60 parcelas.')
+  let gross = money(b?.grossAmount ?? course.price)
+  let discount = Math.min(gross, Math.max(0, money(b?.discountAmount)))
+  let total = money(gross - discount)
+  let entry = Math.min(total, Math.max(0, money(b?.entryAmount)))
+  if (plan.length) {
+    entry = Math.max(0, money(b?.entryAmount))
+    total = money(entry + plan.reduce((s, t) => s + t.count * t.amount, 0))
+    if (gross < total) gross = total
+    discount = money(gross - total)
+  }
   if (!(total > 0)) throw bad('O valor do curso precisa ser maior que zero.')
-  const entry = Math.min(total, Math.max(0, money(b?.entryAmount)))
-  const n = Math.min(course.maxInstallments > 0 ? 60 : 60, Math.max(1, Math.round(Number(b?.installments || 1))))
+  const n = plan.length ? plan.reduce((s, t) => s + t.count, 0) : Math.min(60, Math.max(1, Math.round(Number(b?.installments || 1))))
   const balance = money(total - entry)
   const first = /^\d{4}-\d{2}-\d{2}$/.test(String(b?.firstDueDate || '')) ? String(b.firstDueDate) : ''
-  if (balance > 0 && !first) throw bad('Informe o vencimento da 1ª parcela.')
+  if ((balance > 0 || plan.length) && !first) throw bad('Informe o vencimento da 1ª parcela.')
   const entryDue = /^\d{4}-\d{2}-\d{2}$/.test(String(b?.entryDueDate || '')) ? String(b.entryDueDate) : todayBr()
   const method = String(b?.paymentMethod || 'Boleto')
 
   const parts: Array<{ number: number; amount: number; due: Date }> = []
   if (entry > 0) parts.push({ number: 0, amount: entry, due: new Date(`${entryDue}T12:00:00.000Z`) })
-  if (balance > 0) {
+  if (plan.length) {
+    let k = 0
+    for (const t of plan) for (let j = 0; j < t.count; j++) { parts.push({ number: k + 1, amount: t.amount, due: dueAt(first, k) }); k++ }
+  } else if (balance > 0) {
     const each = Math.floor((balance / n) * 100) / 100
     let acc = 0
     for (let i = 0; i < n; i++) {
