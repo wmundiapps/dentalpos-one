@@ -1,0 +1,182 @@
+import { PDFDocument } from 'pdf-lib'
+import { prisma } from '../lib/prisma'
+import { AsaasError, asaasCall, createAsaasPayment, ensureAsaasCustomer, loadAsaasConn } from './asaasService'
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10)
+const todayBr = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+const money = (v: unknown) => Math.round(Number(v || 0) * 100) / 100
+const ACTIVE = ['PENDENTE', 'VENCIDO']
+type Ctx = { clinicId: string; tenantId: string; actorId: string }
+const bad = (message: string, status = 400) => Object.assign(new Error(message), { status })
+
+export const courseRow = (c: { id: string; name: string; category: string; workloadHours: number | null; price: unknown; maxInstallments: number; description: string | null; isActive: boolean }) =>
+  ({ id: c.id, name: c.name, category: c.category, workloadHours: c.workloadHours, price: money(c.price), maxInstallments: c.maxInstallments, description: c.description, isActive: c.isActive })
+
+export async function listCourses(c: Ctx) {
+  const rows = await prisma.academicCourse.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId }, orderBy: [{ isActive: 'desc' }, { name: 'asc' }] })
+  return rows.map(courseRow)
+}
+
+export async function saveCourse(c: Ctx, id: string | null, b: any) {
+  const name = String(b?.name || '').trim()
+  if (name.length < 3) throw bad('Informe o nome do curso.')
+  const price = money(b?.price)
+  if (!(price >= 0)) throw bad('Valor inválido.')
+  const data = {
+    name, category: String(b?.category || 'Especialização').trim() || 'Especialização',
+    workloadHours: b?.workloadHours ? Math.max(1, Math.round(Number(b.workloadHours))) : null,
+    price, maxInstallments: Math.min(60, Math.max(1, Math.round(Number(b?.maxInstallments || 12)))),
+    description: String(b?.description || '').trim() || null, isActive: b?.isActive === undefined ? true : Boolean(b.isActive),
+  }
+  if (id) {
+    const own = await prisma.academicCourse.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId } })
+    if (!own) throw bad('Curso não encontrado.', 404)
+    return courseRow(await prisma.academicCourse.update({ where: { id }, data }))
+  }
+  return courseRow(await prisma.academicCourse.create({ data: { ...data, clinicId: c.clinicId, tenantId: c.tenantId } }))
+}
+
+// Parcela i vence no mesmo dia do mês da primeira (31 vira o último dia dos meses curtos).
+function dueAt(first: string, i: number) {
+  const [y, m, d] = first.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m - 1 + i + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 + i, Math.min(d, last), 12, 0, 0))
+}
+
+const view = (e: any, entries: Map<string, { status: string; paidAt: Date | null }>) => ({
+  id: e.id, courseId: e.courseId, courseName: e.courseName, workloadHours: e.workloadHours, cohort: e.cohort,
+  studentName: e.studentName, cpf: e.cpf, rg: e.rg, email: e.email, phone: e.phone, birthDate: e.birthDate ? ymd(e.birthDate) : null,
+  address: e.address, city: e.city, state: e.state,
+  grossAmount: money(e.grossAmount), discountAmount: money(e.discountAmount), totalAmount: money(e.totalAmount), entryAmount: money(e.entryAmount),
+  installmentsCount: e.installmentsCount, paymentMethod: e.paymentMethod, status: e.status, notes: e.notes, createdAt: e.createdAt,
+  installments: (e.installments || []).sort((a: any, b: any) => a.number - b.number).map((p: any) => {
+    const fe = p.financialEntryId ? entries.get(p.financialEntryId) : undefined
+    const paid = fe ? fe.status === 'PAID' : p.status === 'PAID'
+    return { id: p.id, number: p.number, amount: money(p.amount), dueDate: ymd(p.dueDate), status: fe?.status === 'CANCELLED' ? 'CANCELLED' : paid ? 'PAID' : 'PENDING', paidAt: fe?.paidAt || p.paidAt, hasBoleto: Boolean(p.bankSlipUrl) }
+  }),
+})
+
+export async function listEnrollments(c: Ctx) {
+  const rows = await prisma.academicEnrollment.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId }, include: { installments: true }, orderBy: { createdAt: 'desc' }, take: 500 })
+  const ids = rows.flatMap((r) => r.installments.map((p) => p.financialEntryId)).filter(Boolean) as string[]
+  const fes = ids.length ? await prisma.financialEntry.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, paidAt: true } }) : []
+  const map = new Map(fes.map((f) => [f.id, { status: f.status, paidAt: f.paidAt }]))
+  return rows.map((r) => view(r, map))
+}
+
+export async function createEnrollment(c: Ctx, b: any) {
+  const course = await prisma.academicCourse.findFirst({ where: { id: String(b?.courseId || ''), clinicId: c.clinicId, tenantId: c.tenantId, isActive: true } })
+  if (!course) throw bad('Escolha o curso.', 404)
+  const studentName = String(b?.studentName || '').trim()
+  const cpf = String(b?.cpf || '').replace(/\D/g, '')
+  if (studentName.length < 5) throw bad('Informe o nome completo do aluno.')
+  if (cpf.length !== 11 && cpf.length !== 14) throw bad('CPF inválido: informe 11 dígitos.')
+  const gross = money(b?.grossAmount ?? course.price)
+  const discount = Math.min(gross, Math.max(0, money(b?.discountAmount)))
+  const total = money(gross - discount)
+  if (!(total > 0)) throw bad('O valor do curso precisa ser maior que zero.')
+  const entry = Math.min(total, Math.max(0, money(b?.entryAmount)))
+  const n = Math.min(course.maxInstallments > 0 ? 60 : 60, Math.max(1, Math.round(Number(b?.installments || 1))))
+  const balance = money(total - entry)
+  const first = /^\d{4}-\d{2}-\d{2}$/.test(String(b?.firstDueDate || '')) ? String(b.firstDueDate) : ''
+  if (balance > 0 && !first) throw bad('Informe o vencimento da 1ª parcela.')
+  const entryDue = /^\d{4}-\d{2}-\d{2}$/.test(String(b?.entryDueDate || '')) ? String(b.entryDueDate) : todayBr()
+  const method = String(b?.paymentMethod || 'Boleto')
+
+  const parts: Array<{ number: number; amount: number; due: Date }> = []
+  if (entry > 0) parts.push({ number: 0, amount: entry, due: new Date(`${entryDue}T12:00:00.000Z`) })
+  if (balance > 0) {
+    const each = Math.floor((balance / n) * 100) / 100
+    let acc = 0
+    for (let i = 0; i < n; i++) {
+      const amount = i === n - 1 ? money(balance - acc) : each
+      acc = money(acc + amount)
+      parts.push({ number: i + 1, amount, due: dueAt(first, i) })
+    }
+  }
+  const birth = /^\d{4}-\d{2}-\d{2}$/.test(String(b?.birthDate || '')) ? new Date(`${b.birthDate}T12:00:00.000Z`) : null
+  const created = await prisma.$transaction(async (tx) => {
+    const e = await tx.academicEnrollment.create({ data: {
+      clinicId: c.clinicId, tenantId: c.tenantId, courseId: course.id, courseName: course.name, workloadHours: course.workloadHours,
+      cohort: String(b?.cohort || '').trim() || null, studentName, cpf, rg: String(b?.rg || '').trim() || null, email: String(b?.email || '').trim().toLowerCase() || null,
+      phone: String(b?.phone || '').trim() || null, birthDate: birth, address: String(b?.address || '').trim() || null, city: String(b?.city || '').trim() || null, state: String(b?.state || '').trim() || null,
+      grossAmount: gross, discountAmount: discount, totalAmount: total, entryAmount: entry, installmentsCount: balance > 0 ? n : 0, paymentMethod: method, notes: String(b?.notes || '').trim() || null, createdById: c.actorId,
+    } })
+    for (const p of parts) {
+      const fe = await tx.financialEntry.create({ data: {
+        clinicId: c.clinicId, tenantId: c.tenantId, type: 'INCOME', description: `${course.name} • ${p.number === 0 ? 'Entrada' : `Parcela ${p.number}/${n}`}`, category: 'CURSO', personName: studentName,
+        amount: p.amount, dueDate: p.due, status: 'PENDING', paymentMethod: method, origin: 'ACADEMICO', originId: e.id, installment: p.number, installments: n, issuerEntity: 'INSTITUTO_RAVEL',
+      } })
+      await tx.academicInstallment.create({ data: { enrollmentId: e.id, clinicId: c.clinicId, tenantId: c.tenantId, number: p.number, amount: p.amount, dueDate: p.due, financialEntryId: fe.id } })
+    }
+    return e.id
+  })
+  const full = await prisma.academicEnrollment.findUniqueOrThrow({ where: { id: created }, include: { installments: true } })
+  return view(full, new Map())
+}
+
+export async function cancelEnrollment(c: Ctx, id: string, reason: string) {
+  const e = await prisma.academicEnrollment.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId }, include: { installments: true } })
+  if (!e) throw bad('Matrícula não encontrada.', 404)
+  if (e.status === 'CANCELLED') return { ok: true }
+  if (String(reason || '').trim().length < 3) throw bad('Informe o motivo do cancelamento.')
+  const ids = e.installments.map((p) => p.financialEntryId).filter(Boolean) as string[]
+  await prisma.$transaction([
+    prisma.academicEnrollment.update({ where: { id }, data: { status: 'CANCELLED', notes: `${e.notes ? `${e.notes}\n` : ''}Cancelada: ${String(reason).trim()}` } }),
+    prisma.financialEntry.updateMany({ where: { id: { in: ids }, status: 'PENDING' }, data: { status: 'CANCELLED' } }),
+  ])
+  return { ok: true }
+}
+
+// Emite (ou reaproveita) o boleto de cada parcela em aberto da matrícula (Asaas) e junta tudo em um PDF.
+export async function issueEnrollmentBoletos(c: Ctx, id: string) {
+  const e = await prisma.academicEnrollment.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId }, include: { installments: true } })
+  if (!e) throw bad('Matrícula não encontrada.', 404)
+  if (e.status !== 'ACTIVE') throw bad('Matrícula cancelada.', 409)
+  const conn = await loadAsaasConn(c.clinicId)
+  if (!conn) throw bad('Conecte a conta Asaas da clínica em Financeiro → Recebimentos online para emitir boletos.', 409)
+  const doc = e.cpf.replace(/\D/g, '')
+  const customerId = await ensureAsaasCustomer(conn, { externalReference: `aluno-${e.id}`, name: e.studentName, email: e.email, phone: e.phone, cpfCnpj: doc })
+  const pays = e.installments.filter((p) => p.status !== 'PAID').sort((a, b) => a.number - b.number)
+  const feStatus = new Map((await prisma.financialEntry.findMany({ where: { id: { in: pays.map((p) => p.financialEntryId || '') } }, select: { id: true, status: true } })).map((f) => [f.id, f.status]))
+  const results: Array<{ number: number; amount: number; dueDate: string; bankSlipUrl: string | null; error?: string }> = []
+  for (const p of pays) {
+    const base = { number: p.number, amount: money(p.amount), dueDate: ymd(p.dueDate) }
+    try {
+      if (!p.financialEntryId) throw new Error('Lançamento financeiro da parcela não encontrado.')
+      if (feStatus.get(p.financialEntryId) === 'PAID' || feStatus.get(p.financialEntryId) === 'CANCELLED') continue
+      const existing = await prisma.receivableCharge.findFirst({ where: { clinicId: c.clinicId, financialEntryId: p.financialEntryId, status: { in: ACTIVE }, billingType: 'BOLETO' } })
+      if (existing) {
+        const remote = await asaasCall(conn, `/payments/${existing.externalId}`)
+        const url = remote?.bankSlipUrl || existing.invoiceUrl || null
+        await prisma.academicInstallment.update({ where: { id: p.id }, data: { bankSlipUrl: url } })
+        results.push({ ...base, bankSlipUrl: url })
+        continue
+      }
+      const dueDate = ymd(p.dueDate) < todayBr() ? todayBr() : ymd(p.dueDate)
+      const created = await createAsaasPayment(conn, { customerId, billingType: 'BOLETO', value: money(p.amount), dueDate, description: `${e.courseName} • ${p.number === 0 ? 'Entrada' : `Parcela ${p.number}`}`.slice(0, 500), externalReference: p.financialEntryId })
+      const url = (created.raw as { bankSlipUrl?: string })?.bankSlipUrl || created.invoiceUrl || null
+      await prisma.$transaction(async (tx) => {
+        await tx.receivableCharge.create({ data: { clinicId: c.clinicId, tenantId: c.tenantId, financialEntryId: p.financialEntryId as string, provider: 'ASAAS', externalId: created.externalId, installmentId: created.installmentId, billingType: 'BOLETO', installmentCount: 1, value: money(p.amount), dueDate: new Date(`${dueDate}T12:00:00Z`), status: 'PENDENTE', invoiceUrl: created.invoiceUrl, pixCopyPaste: created.pixCopyPaste, barcode: created.barcode, digitableLine: created.digitableLine, createdById: c.actorId } })
+        await tx.financialEntry.update({ where: { id: p.financialEntryId as string }, data: { externalId: created.externalId, provider: 'Asaas', documentUrl: created.invoiceUrl || undefined, barcode: created.barcode || undefined, digitableLine: created.digitableLine || undefined } })
+        await tx.academicInstallment.update({ where: { id: p.id }, data: { bankSlipUrl: url } })
+      })
+      results.push({ ...base, dueDate, bankSlipUrl: url })
+    } catch (err) {
+      results.push({ ...base, bankSlipUrl: null, error: err instanceof AsaasError || err instanceof Error ? err.message : 'Falha ao emitir.' })
+    }
+  }
+  const merged = await PDFDocument.create()
+  let pages = 0
+  for (const r of results) {
+    if (!r.bankSlipUrl) continue
+    try {
+      const resp = await fetch(r.bankSlipUrl, { redirect: 'follow' })
+      const buf = new Uint8Array(await resp.arrayBuffer())
+      if (!resp.ok || String(resp.headers.get('content-type') || '').indexOf('pdf') < 0) throw new Error('PDF indisponível')
+      const src = await PDFDocument.load(buf)
+      ;(await merged.copyPages(src, src.getPageIndices())).forEach((pg) => { merged.addPage(pg); pages++ })
+    } catch { r.error = r.error || 'Boleto emitido, mas o PDF não pôde ser baixado agora.' }
+  }
+  return { boletos: results, pdfBase64: pages ? Buffer.from(await merged.save()).toString('base64') : null, studentName: e.studentName }
+}

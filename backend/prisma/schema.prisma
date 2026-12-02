@@ -3439,3 +3439,78 @@ model MembershipLedger {
 
   @@index([memberId, createdAt])
 }
+
+// ---------- Acadêmico: cursos de especialização, matrículas e parcelas (boleto Asaas) ----------
+model AcademicCourse {
+  id             String   @id @default(cuid())
+  clinicId       String
+  tenantId       String
+  name           String
+  category       String   @default("Especialização")
+  workloadHours  Int?
+  price          Decimal  @default(0) @db.Decimal(12, 2)
+  maxInstallments Int     @default(12)
+  description    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  enrollments AcademicEnrollment[]
+
+  @@index([clinicId, isActive])
+}
+
+model AcademicEnrollment {
+  id             String   @id @default(cuid())
+  clinicId       String
+  tenantId       String
+  courseId       String
+  course         AcademicCourse @relation(fields: [courseId], references: [id])
+  courseName     String
+  workloadHours  Int?
+  cohort         String?
+  studentName    String
+  cpf            String
+  rg             String?
+  email          String?
+  phone          String?
+  birthDate      DateTime? @db.Date
+  address        String?
+  city           String?
+  state          String?
+  grossAmount    Decimal  @db.Decimal(12, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(12, 2)
+  totalAmount    Decimal  @db.Decimal(12, 2)
+  entryAmount    Decimal  @default(0) @db.Decimal(12, 2)
+  installmentsCount Int   @default(1)
+  paymentMethod  String   @default("Boleto")
+  status         String   @default("ACTIVE")
+  notes          String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  installments AcademicInstallment[]
+
+  @@index([clinicId, status])
+  @@index([courseId])
+}
+
+model AcademicInstallment {
+  id               String   @id @default(cuid())
+  enrollmentId     String
+  enrollment       AcademicEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  clinicId         String
+  tenantId         String
+  number           Int
+  amount           Decimal  @db.Decimal(12, 2)
+  dueDate          DateTime @db.Date
+  status           String   @default("PENDING")
+  financialEntryId String?
+  bankSlipUrl      String?
+  paidAt           DateTime?
+  createdAt        DateTime @default(now())
+
+  @@index([enrollmentId])
+  @@index([clinicId, status])
+}

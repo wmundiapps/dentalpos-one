@@ -23,6 +23,8 @@ import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremium";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
+import CoursesPanel from "../components/academic/CoursesPanel";
+import EnrollmentsPanel from "../components/academic/EnrollmentsPanel";
 import { educationalCourses, formatCoursePrice } from "../services/EducationService";
 
 type AcademicSection = "visao-geral" | "alunos" | "cursos" | "professores" | "turmas" | "financeiro" | "documentos";
@@ -87,6 +89,7 @@ export default function Academic() {
         description="Gestão acadêmica, cursos, professores, turmas, alunos, frequência, documentos e financeiro em um único ambiente."
         actionLabel="Cadastrar curso"
         actionIcon={<AddIcon />}
+        onAction={() => selectSection("cursos")}
       />
 
       <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 3, mb: 3 }}>
@@ -144,11 +147,13 @@ export default function Academic() {
         </>
       )}
 
-      {section !== "visao-geral" && section !== "cursos" && (
+      {section === "cursos" && <CoursesPanel />}
+      {section === "alunos" && <EnrollmentsPanel />}
+      {section !== "visao-geral" && section !== "cursos" && section !== "alunos" && (
         <OperationalSection section={section} />
       )}
 
-      {(section === "visao-geral" || section === "cursos") && (
+      {section === "visao-geral" && (
         <>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2 }}>
             <Typography variant="h5" sx={{ fontWeight: 800 }}>Catálogo de cursos</Typography>

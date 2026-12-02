@@ -1,0 +1,60 @@
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
+import { AcademicApi, type AcademicCourse } from "../../services/AcademicApi";
+import { brl, parseMoney } from "./moneyInput";
+
+const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true };
+
+export default function CoursesPanel() {
+  const [rows, setRows] = useState<AcademicCourse[] | null>(null);
+  const [error, setError] = useState("");
+  const [edit, setEdit] = useState<{ id: string | null; f: typeof BLANK } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { AcademicApi.courses().then((r) => { setRows(r); setError(""); }).catch((e) => setError(e instanceof Error ? e.message : "Erro ao carregar os cursos.")); }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    if (!edit) return;
+    setBusy(true);
+    try {
+      await AcademicApi.saveCourse(edit.id, { name: edit.f.name, category: edit.f.category, workloadHours: edit.f.workloadHours ? Number(edit.f.workloadHours) : null, price: parseMoney(edit.f.price) || 0, maxInstallments: Number(edit.f.maxInstallments) || 12, description: edit.f.description, isActive: edit.f.isActive });
+      setEdit(null); load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
+  };
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 2 }}>
+        <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos de especialização</Typography>
+        <Button variant="contained" onClick={() => setEdit({ id: null, f: { ...BLANK } })}>Cadastrar curso</Button>
+      </Box>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {rows === null ? <Typography color="text.secondary">Carregando…</Typography> : rows.length === 0 ? <Alert severity="info">Nenhum curso cadastrado. Cadastre o primeiro para poder matricular alunos.</Alert> : rows.map((c) => (
+        <Box key={c.id} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "3fr 1fr 1fr 1fr auto" }, gap: 1.5, py: 1.2, borderTop: "1px solid", borderColor: "divider", alignItems: "center", opacity: c.isActive ? 1 : 0.55 }}>
+          <Box><Typography sx={{ fontWeight: 800 }}>{c.name}</Typography><Typography variant="caption" color="text.secondary">{c.category}{c.description ? ` • ${c.description}` : ""}</Typography></Box>
+          <Typography variant="body2">{c.workloadHours ? `${c.workloadHours} h` : "—"}</Typography>
+          <Typography sx={{ fontWeight: 800 }}>{brl(c.price)}</Typography>
+          <Typography variant="body2">até {c.maxInstallments}x</Typography>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>{!c.isActive && <Chip size="small" label="Inativo" />}<Button size="small" onClick={() => setEdit({ id: c.id, f: { name: c.name, category: c.category, workloadHours: c.workloadHours ? String(c.workloadHours) : "", price: String(c.price).replace(".", ","), maxInstallments: String(c.maxInstallments), description: c.description || "", isActive: c.isActive } })}>Editar</Button></Box>
+        </Box>
+      ))}
+      <Dialog open={Boolean(edit)} onClose={() => !busy && setEdit(null)} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ fontWeight: 800 }}>{edit?.id ? "Editar curso" : "Cadastrar curso"}</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px!important" }}>
+          {edit && (<>
+            <TextField label="Nome do curso" value={edit.f.name} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, name: e.target.value } })} required />
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
+              <TextField label="Categoria" value={edit.f.category} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, category: e.target.value } })} />
+              <TextField label="Carga horária (horas)" value={edit.f.workloadHours} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, workloadHours: e.target.value.replace(/\D/g, "") } })} />
+              <TextField label="Valor do curso (R$)" value={edit.f.price} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, price: e.target.value.replace(/[^\d.,]/g, "") } })} />
+              <TextField label="Máximo de parcelas" value={edit.f.maxInstallments} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, maxInstallments: e.target.value.replace(/\D/g, "") } })} />
+            </Box>
+            <TextField label="Descrição (opcional)" value={edit.f.description} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, description: e.target.value } })} multiline minRows={2} />
+            <FormControlLabel control={<Switch checked={edit.f.isActive} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, isActive: e.target.checked } })} />} label="Curso ativo (aparece nas matrículas)" />
+          </>)}
+        </DialogContent>
+        <DialogActions><Button disabled={busy} onClick={() => setEdit(null)}>Cancelar</Button><Button variant="contained" disabled={busy || (edit?.f.name.trim().length || 0) < 3} onClick={() => void save()}>{busy ? "Salvando…" : "Salvar"}</Button></DialogActions>
+      </Dialog>
+    </Paper>
+  );
+}
