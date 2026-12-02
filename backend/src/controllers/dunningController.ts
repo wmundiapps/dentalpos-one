@@ -2,6 +2,7 @@ import { Response } from 'express'
 import { prisma } from '../lib/prisma'
 import { AuthRequest } from '../middleware/auth'
 import { writeAudit } from '../services/auditService'
+import { ContactError, previewContact, sendContact } from '../services/contactNowService'
 import { brtDay, dunningCandidates, dunningMessage, DUNNING_CHANNELS, effectiveChannels, loadDunningSettings, multiChannelReady, saveDunningSettings } from '../services/dunningService'
 
 const ctx = (req: AuthRequest) => {
@@ -58,5 +59,28 @@ export async function updateSettings(req: AuthRequest, res: Response) {
   } catch (error) {
     console.error('Erro ao salvar a régua de cobrança:', error)
     return res.status(500).json({ error: 'Erro ao salvar a régua de cobrança.' })
+  }
+}
+
+// "Entrar em contato agora" (Financeiro > lançamento a receber): prévia da mensagem e canais, e envio imediato.
+export async function contactPreview(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId, tenantId } = ctx(req)
+    return res.json(await previewContact(clinicId, tenantId, String(req.params.id)))
+  } catch (error) {
+    if (error instanceof ContactError) return res.status(error.status).json({ error: error.message })
+    console.error(error)
+    return res.status(500).json({ error: 'Erro ao preparar o contato.' })
+  }
+}
+
+export async function contactSend(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId, tenantId, userId } = ctx(req)
+    return res.json(await sendContact({ clinicId, tenantId, actorId: userId, entryId: String(req.params.id), channels: req.body?.channels, force: req.body?.force === true }))
+  } catch (error) {
+    if (error instanceof ContactError) return res.status(error.status).json({ error: error.message })
+    console.error(error)
+    return res.status(500).json({ error: 'Erro ao enviar o contato.' })
   }
 }

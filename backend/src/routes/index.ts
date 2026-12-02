@@ -471,6 +471,8 @@ router.post('/receivable-charges/:id/send-email', requirePermission('finance.cre
 router.post('/receivable-charges/:id/cancel', requirePermission('finance.approve'), chargeController.cancelCharge)
 router.post('/financial-entries/:id/charge', requirePermission('finance.create'), chargeController.createForEntry)
 router.get('/dunning', requirePermission('finance.approve'), dunningController.show)
+router.get('/financial-entries/:id/contact-now', requirePermission('finance.edit'), dunningController.contactPreview)
+router.post('/financial-entries/:id/contact-now', requirePermission('finance.edit'), dunningController.contactSend)
 router.put('/dunning/settings', requirePermission('finance.approve'), dunningController.updateSettings)
 // Assinatura do paciente: mensalidade em Pix vira crédito; usar o crédito dá desconto.
 router.get('/membership/plans', requirePermission('finance.view'), membershipController.plans)
