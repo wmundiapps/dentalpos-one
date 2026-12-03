@@ -5,6 +5,8 @@ Monorepo: `frontend/` (React + Vite + MUI), `backend/` (Express + Prisma, Postgr
 
 ## Como trabalhar com o Robson
 - Ele é dentista e dono da clínica; fala português. Quer **um passo curto por vez**, com comandos, URLs e valores em bloco de copiar e colar. Explique só quando ele perguntar.
+- **Tarefas dele: sempre uma de cada vez, com passo a passo detalhado. Nunca entregar lista de tarefas.** Esperar ele concluir (ou responder) antes de passar a próxima.
+- **Respostas curtas: só o comando/passo e o resultado.** Sem textões e sem narrar o que está sendo feito.
 - **Nunca** pedir nem mostrar senha, chave de API, token ou código no chat. Ele digita direto na tela de destino.
 - O que mexe em **banco, cobrança, segredo ou acesso/segurança** vira PR para ele decidir. O resto, com build da Vercel pronto e sem conflito, pode ser mesclado sem perguntar.
 - A chave do Supabase do ambiente é só de leitura: SQL de criação ou alteração ele cola no editor do projeto **DentalPos One** (`lfeqfzvmasqnnmqvkjyg`). Sempre confira o nome do projeto no canto da tela (já houve SQL rodado no projeto errado).
