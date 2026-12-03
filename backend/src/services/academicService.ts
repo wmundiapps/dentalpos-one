@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import { prisma } from '../lib/prisma'
+import { cleanDataUrl, UploadRejected } from '../lib/uploadSafety'
 import { AsaasError, asaasCall, createAsaasPayment, ensureAsaasCustomer, loadAsaasConn } from './asaasService'
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
@@ -210,5 +211,35 @@ export async function updateStudent(c: Ctx, id: string, b: any) {
     prisma.academicEnrollment.updateMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId, cpf: e.cpf }, data: { studentName: name, cpf, rg: txt(b?.rg, 30), email: txt(b?.email), phone: txt(b?.phone, 30), birthDate: birth, address: txt(b?.address, 300), city: txt(b?.city, 100), state: txt(b?.state, 30) } }),
     prisma.academicEnrollment.update({ where: { id }, data: { notes: txt(b?.notes, 2000), cohort: b?.cohort !== undefined ? txt(b.cohort, 60) : e.cohort } }),
   ])
+  return { ok: true }
+}
+
+async function ownEnrollment(c: Ctx, id: string) {
+  const e = await prisma.academicEnrollment.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId }, select: { id: true, studentName: true } })
+  if (!e) throw bad('Matrícula não encontrada.', 404)
+  return e
+}
+export async function listDocs(c: Ctx, id: string) {
+  await ownEnrollment(c, id)
+  return prisma.academicEnrollmentDoc.findMany({ where: { enrollmentId: id, clinicId: c.clinicId }, select: { id: true, kind: true, name: true, mime: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 50 })
+}
+export async function addDoc(c: Ctx, id: string, b: any) {
+  await ownEnrollment(c, id)
+  let clean
+  try { clean = await cleanDataUrl({ name: String(b?.name || 'contrato-assinado'), dataUrl: String(b?.dataUrl || '') }) } catch (err) { if (err instanceof UploadRejected) throw bad(err.message); throw err }
+  const count = await prisma.academicEnrollmentDoc.count({ where: { enrollmentId: id } })
+  if (count >= 20) throw bad('Limite de 20 anexos por matrícula.')
+  const row = await prisma.academicEnrollmentDoc.create({ data: { enrollmentId: id, clinicId: c.clinicId, tenantId: c.tenantId, kind: 'CONTRATO_ASSINADO', name: clean.name.slice(0, 120), mime: clean.mime, dataUrl: clean.dataUrl, createdById: c.actorId }, select: { id: true, kind: true, name: true, mime: true, createdAt: true } })
+  return row
+}
+export async function getDoc(c: Ctx, id: string, docId: string) {
+  await ownEnrollment(c, id)
+  const d = await prisma.academicEnrollmentDoc.findFirst({ where: { id: docId, enrollmentId: id, clinicId: c.clinicId } })
+  if (!d) throw bad('Anexo não encontrado.', 404)
+  return { name: d.name, mime: d.mime, dataUrl: d.dataUrl }
+}
+export async function deleteDoc(c: Ctx, id: string, docId: string) {
+  await ownEnrollment(c, id)
+  await prisma.academicEnrollmentDoc.deleteMany({ where: { id: docId, enrollmentId: id, clinicId: c.clinicId } })
   return { ok: true }
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
-import { AcademicApi, type AcademicEnrollment } from "../../services/AcademicApi";
+import { AcademicApi, type AcademicDoc, type AcademicEnrollment } from "../../services/AcademicApi";
 import { brl, dmy } from "./moneyInput";
 
 const maskCpf = (v: string) => { const d = v.replace(/\D/g, ""); return d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : v; };
@@ -23,6 +23,13 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
   const [f, setF] = useState({ studentName: "", cpf: "", rg: "", email: "", phone: "", birthDate: "", address: "", city: "", state: "", cohort: "", notes: "" });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [docs, setDocs] = useState<AcademicDoc[] | null>(null);
+  const [docMsg, setDocMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const eid = enrollment?.id;
+  const loadDocs = () => { if (eid) AcademicApi.docs(eid).then(setDocs).catch(() => setDocs([])); };
+  useEffect(() => { setDocs(null); setDocMsg(null); loadDocs(); }, [eid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!enrollment) return;
@@ -51,6 +58,29 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
     catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." }); }
     finally { setSaving(false); }
   };
+  const upload = async (file: File) => {
+    if (file.size > 1_000_000) { setDocMsg({ ok: false, text: "Arquivo grande demais (máximo 1 MB). Reduza o PDF ou tire uma foto menor." }); return; }
+    setUploading(true); setDocMsg(null);
+    try {
+      const dataUrl: string = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("Não foi possível ler o arquivo.")); r.readAsDataURL(file); });
+      await AcademicApi.addDoc(e.id, file.name, dataUrl);
+      setDocMsg({ ok: true, text: "Contrato assinado anexado." }); loadDocs();
+    } catch (err) { setDocMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível anexar." }); }
+    finally { setUploading(false); }
+  };
+  const openDoc = async (d: AcademicDoc) => {
+    const w = window.open("", "_blank");
+    try {
+      const r = await AcademicApi.getDoc(e.id, d.id);
+      const bin = atob(r.dataUrl.split(",")[1] || ""); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
+      if (w) w.location.href = url; else window.open(url, "_blank");
+    } catch (err) { w?.close(); setDocMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível abrir." }); }
+  };
+  const removeDoc = async (d: AcademicDoc) => {
+    if (!window.confirm(`Remover o anexo "${d.name}"?`)) return;
+    try { await AcademicApi.deleteDoc(e.id, d.id); loadDocs(); } catch (err) { setDocMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível remover." }); }
+  };
   const stat = (label: string, value: string, color?: string) => (
     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5, flex: "1 1 140px" }}>
       <Typography variant="caption" color="text.secondary">{label}</Typography>
@@ -69,11 +99,11 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
           <Chip label={cancelled ? "Matrícula cancelada" : fin.late.length ? `${fin.late.length} em atraso` : fin.open.length === 0 && fin.rows.length > 0 ? "Quitado" : "Em dia"} color={cancelled ? "default" : fin.late.length ? "error" : "success"} />
         </Box>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mt: 1 }}>
-          <Tab label="Financeiro" /><Tab label="Dados cadastrais" /><Tab label="Matrícula" />
+          <Tab label="Dados cadastrais" /><Tab label="Contrato" /><Tab label="Financeiro" />
         </Tabs>
       </DialogTitle>
       <DialogContent dividers sx={{ minHeight: 360 }}>
-        {tab === 0 && (
+        {tab === 2 && (
           <Box sx={{ display: "grid", gap: 2 }}>
             <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
               {stat("Total do contrato", brl(fin.total))}
@@ -102,7 +132,7 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
             </Box>
           </Box>
         )}
-        {tab === 1 && (
+        {tab === 0 && (
           <Box sx={{ display: "grid", gap: 1.5, pt: 0.5 }}>
             {msg && <Alert severity={msg.ok ? "success" : "error"} onClose={() => setMsg(null)}>{msg.text}</Alert>}
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr" }, gap: 1.5 }}>
@@ -120,8 +150,23 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
             <Box><Button variant="contained" disabled={saving} onClick={() => void save()}>{saving ? "Salvando…" : "Salvar dados"}</Button></Box>
           </Box>
         )}
-        {tab === 2 && (
+        {tab === 1 && (
           <Box sx={{ display: "grid", gap: 1.2 }}>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: 2 }}>
+              <Button variant="contained" onClick={() => onContract(e)}>Imprimir contrato</Button>
+              <Button variant="outlined" disabled={uploading} onClick={() => fileRef.current?.click()}>{uploading ? "Enviando…" : "Anexar contrato assinado"}</Button>
+              <input ref={fileRef} type="file" accept="application/pdf,image/*" hidden onChange={(ev) => { const file = ev.target.files?.[0]; ev.target.value = ""; if (file) void upload(file); }} />
+              <Typography variant="caption" color="text.secondary">PDF ou foto, até 1 MB.</Typography>
+            </Box>
+            {docMsg && <Alert severity={docMsg.ok ? "success" : "error"} onClose={() => setDocMsg(null)}>{docMsg.text}</Alert>}
+            <Typography sx={{ fontWeight: 800 }}>Contrato assinado</Typography>
+            {docs === null ? <Typography variant="body2" color="text.secondary">Carregando…</Typography> : docs.length === 0 ? <Alert severity="warning">Nenhum contrato assinado anexado ainda.</Alert> : docs.map((d) => (
+              <Box key={d.id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, py: 0.6, borderBottom: "1px solid", borderColor: "divider" }}>
+                <Box><Typography sx={{ fontWeight: 700 }}>{d.name}</Typography><Typography variant="caption" color="text.secondary">Anexado em {dmy(String(d.createdAt))}</Typography></Box>
+                <Box><Button size="small" onClick={() => void openDoc(d)}>Abrir</Button><Button size="small" color="error" onClick={() => void removeDoc(d)}>Remover</Button></Box>
+              </Box>
+            ))}
+            <Typography sx={{ fontWeight: 800, mt: 1 }}>Dados da matrícula</Typography>
             {([["Curso", e.courseName], ["Carga horária", e.workloadHours ? `${e.workloadHours} h` : "—"], ["Turma", e.cohort || "—"], ["Matriculado em", dmy(String(e.createdAt))], ["Valor do curso", brl(e.grossAmount)], ["Desconto", brl(e.discountAmount)], ["Valor contratado", brl(e.totalAmount)], ["Entrada", brl(e.entryAmount)], ["Parcelas", e.installmentsCount ? `${e.installmentsCount}x` : "À vista"], ["Forma de pagamento", e.paymentMethod]] as Array<[string, string]>).map(([k, v]) => (
               <Box key={k} sx={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid", borderColor: "divider", py: 0.5 }}><Typography color="text.secondary">{k}</Typography><Typography sx={{ fontWeight: 700 }}>{v}</Typography></Box>
             ))}

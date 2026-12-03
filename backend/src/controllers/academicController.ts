@@ -48,3 +48,19 @@ export const updateStudent = async (req: AuthRequest, res: Response) => {
     return res.json(r)
   } catch (e) { return fail(res, e, 'Erro ao salvar os dados do aluno.') }
 }
+export const listDocs = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.listDocs(ctx(req), String(req.params.id))) } catch (e) { return fail(res, e, 'Erro ao listar anexos.') } }
+export const getDoc = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.getDoc(ctx(req), String(req.params.id), String(req.params.docId))) } catch (e) { return fail(res, e, 'Erro ao abrir o anexo.') } }
+export const addDoc = async (req: AuthRequest, res: Response) => {
+  try {
+    const row = await svc.addDoc(ctx(req), String(req.params.id), req.body)
+    await writeAudit({ ...ctx(req), module: 'academic', action: 'ENROLLMENT_DOC_ADD', entityType: 'AcademicEnrollment', entityId: String(req.params.id), summary: `Anexo: ${row.name}` } as never)
+    return res.status(201).json(row)
+  } catch (e) { return fail(res, e, 'Erro ao anexar o arquivo.') }
+}
+export const deleteDoc = async (req: AuthRequest, res: Response) => {
+  try {
+    const r = await svc.deleteDoc(ctx(req), String(req.params.id), String(req.params.docId))
+    await writeAudit({ ...ctx(req), module: 'academic', action: 'ENROLLMENT_DOC_DELETE', entityType: 'AcademicEnrollment', entityId: String(req.params.id), summary: 'Anexo removido' } as never)
+    return res.json(r)
+  } catch (e) { return fail(res, e, 'Erro ao remover o anexo.') }
+}
