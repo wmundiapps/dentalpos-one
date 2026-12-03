@@ -100,7 +100,7 @@ export default function FacePunchKiosk({ api = clinicPunchApi, title = "Ponto po
 }
 
 function CameraStep({ api, cpf, geo, onDone, onFail, onCancel }: { api: PunchApi; cpf: string; geo: React.MutableRefObject<Geo>; onDone: (r: FacePunchResult) => void; onFail: (m: string, code?: string, name?: string) => void; onCancel: () => void }) {
-  const { videoRef, ready, error: camError } = useCamera(true);
+  const { videoRef, ready, error: camError, retry: camRetry } = useCamera(true);
   const [hint, setHint] = useState("Carregando o reconhecimento…");
 
   useEffect(() => {
@@ -142,7 +142,7 @@ function CameraStep({ api, cpf, geo, onDone, onFail, onCancel }: { api: PunchApi
         {!ready && !camError && <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}><CircularProgress /></Box>}
       </Box>
       <Typography sx={{ mt: 2, textAlign: "center", fontWeight: 700 }}>{camError ? "" : hint}</Typography>
-      {camError && <Alert severity="error" sx={{ mt: 1 }}>{camError}</Alert>}
+      {camError && <Alert severity="error" sx={{ mt: 1 }} action={<Button color="inherit" size="small" onClick={camRetry}>Tentar de novo</Button>}>{camError}</Alert>}
       <Button fullWidth sx={{ mt: 1 }} onClick={onCancel}>Cancelar</Button>
     </Paper>
   );
@@ -153,7 +153,7 @@ function EnrollStep({ api, cpf, name, geo, onDone, onFail, onCancel }: { api: Pu
   const [agree, setAgree] = useState(false);
   const [started, setStarted] = useState(false);
   const [hint, setHint] = useState("");
-  const { videoRef, ready, error: camError } = useCamera(started);
+  const { videoRef, ready, error: camError, retry: camRetry } = useCamera(started);
 
   useEffect(() => {
     if (!started || !ready) return;
@@ -200,7 +200,7 @@ function EnrollStep({ api, cpf, name, geo, onDone, onFail, onCancel }: { api: Pu
         {!ready && !camError && <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}><CircularProgress /></Box>}
       </Box>
       <Typography sx={{ mt: 2, textAlign: "center", fontWeight: 700 }}>{camError ? "" : hint}</Typography>
-      {camError && <Alert severity="error" sx={{ mt: 1 }}>{camError}</Alert>}
+      {camError && <Alert severity="error" sx={{ mt: 1 }} action={<Button color="inherit" size="small" onClick={camRetry}>Tentar de novo</Button>}>{camError}</Alert>}
       <MuiButton fullWidth sx={{ mt: 1 }} onClick={onCancel}>Cancelar</MuiButton>
     </Paper>
   );

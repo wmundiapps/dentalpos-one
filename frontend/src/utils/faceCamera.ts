@@ -19,25 +19,58 @@ export function loadFaceApi() {
   return apiPromise;
 }
 
+// Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear a câmera: o ponto precisa abrir no Chrome/Safari.
+const inAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+
+function cameraMessage(err: unknown) {
+  const name = (err as { name?: string })?.name || "";
+  if (inAppBrowser()) return "Você abriu o ponto dentro do WhatsApp/aplicativo, que bloqueia a câmera. Toque nos três pontinhos e escolha \"Abrir no Chrome\" (ou Safari) e tente de novo.";
+  if (!window.isSecureContext) return "A câmera só funciona em página segura (https). Abra o endereço completo do ponto, que começa com https://.";
+  if (name === "NotAllowedError" || name === "SecurityError") return "A câmera está bloqueada para este site. Toque no cadeado ao lado do endereço, permita a Câmera e toque em \"Tentar de novo\". Se continuar, verifique em Configurações do celular/computador > Privacidade > Câmera se o navegador tem permissão.";
+  if (name === "NotReadableError" || name === "AbortError") return "A câmera está sendo usada por outro aplicativo ou aba (WhatsApp, Meet, Zoom, outra aba do ponto). Feche os outros e toque em \"Tentar de novo\".";
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") return "Nenhuma câmera foi encontrada neste aparelho. Verifique se a webcam está conectada.";
+  return "Não consegui abrir a câmera. Permita o uso da câmera no navegador (cadeado ao lado do endereço) e toque em \"Tentar de novo\".";
+}
+
 export function useCamera(active: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => { setError(""); setReady(false); setAttempt((n) => n + 1); };
   useEffect(() => {
     if (!active) return;
     let stream: MediaStream | null = null;
     let cancelled = false;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
-      .then((s) => {
-        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
-        stream = s;
-        if (videoRef.current) { videoRef.current.srcObject = s; void videoRef.current.play().then(() => setReady(true)); }
-      })
-      .catch(() => setError("Não consegui abrir a câmera. Permita o uso da câmera no navegador (cadeado ao lado do endereço) e tente de novo."));
-    if (!navigator.mediaDevices) setError("Este navegador não permite usar a câmera.");
+    if (!navigator.mediaDevices?.getUserMedia) { setError(inAppBrowser() ? cameraMessage(null) : "Este navegador não permite usar a câmera. Abra o ponto no Chrome ou Safari."); return; }
+    const open = async () => {
+      // Tenta da configuração ideal para a mais simples: algumas câmeras e navegadores recusam as restrições de tamanho/frente.
+      const tries: MediaStreamConstraints[] = [
+        { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+        { video: { facingMode: "user" }, audio: false },
+        { video: true, audio: false },
+      ];
+      let lastErr: unknown = null;
+      for (const c of tries) {
+        try {
+          const s = await navigator.mediaDevices.getUserMedia(c);
+          if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
+          stream = s;
+          const v = videoRef.current;
+          if (v) { v.srcObject = s; v.muted = true; v.setAttribute("playsinline", "true"); await v.play(); setReady(true); }
+          return;
+        } catch (e) {
+          lastErr = e;
+          const n = (e as { name?: string })?.name;
+          if (n === "NotAllowedError" || n === "SecurityError" || n === "NotFoundError") break; // não adianta tentar de outro jeito
+        }
+      }
+      if (!cancelled) setError(cameraMessage(lastErr));
+    };
+    void open();
     return () => { cancelled = true; setReady(false); stream?.getTracks().forEach((t) => t.stop()); };
-  }, [active]);
-  return { videoRef, ready, error };
+  }, [active, attempt]);
+  return { videoRef, ready, error, retry };
 }
 
 // Aquece o reconhecimento (compila o WebGL e carrega os modelos) para a primeira leitura não demorar.
