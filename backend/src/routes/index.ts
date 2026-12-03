@@ -23,6 +23,7 @@ import * as teamController from '../controllers/teamController'
 import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as scheduleController from '../controllers/scheduleController'
+import * as tvPanelController from '../controllers/tvPanelController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
 import * as paymentController from '../controllers/paymentController'
@@ -139,6 +140,7 @@ router.post('/revah-bridge/webhook/:clinicId', revahBridgeController.webhook)
 
 // PONTO DO POLO (celular do polo: PIN do aparelho + CPF + rosto, só dentro do raio do polo)
 // Avaliacao do paciente pelo link publico da clinica (Clube).
+router.get('/public/tv-panel', tvPanelController.publicPanel)
 router.get('/public/avaliacao/:token', clubController.publicSurvey)
 router.post('/public/avaliacao/:token', clubController.publicSurveySubmit)
 router.get('/public/ponto/:slug', hrTime.poloInfo)
@@ -403,6 +405,8 @@ router.get('/appointments', requirePermission('agenda.view'), appointmentControl
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
 router.post('/appointments', requirePermission('agenda.create'), appointmentController.store)
 router.put('/appointment/:id', requirePermission('agenda.edit'), appointmentController.update)
+router.post('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.createLink)
+router.delete('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.revokeLinks)
 router.put('/appointment/:id/flow', requirePermission('agenda.edit'), appointmentController.flowAction)
 router.delete('/appointment/:id', requirePermission('agenda.cancel'), appointmentController.remove)
 

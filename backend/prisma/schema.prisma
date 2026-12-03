@@ -3530,3 +3530,16 @@ model AcademicEnrollmentDoc {
 
   @@index([enrollmentId])
 }
+
+// Link fixo do painel da TV da recepção: guarda só o hash do código; gerar outro link revoga os anteriores.
+model TvPanelLink {
+  id          String    @id @default(cuid())
+  clinicId    String
+  tenantId    String
+  tokenHash   String    @unique
+  createdById String?
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+
+  @@index([clinicId])
+}
