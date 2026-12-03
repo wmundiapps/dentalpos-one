@@ -3514,3 +3514,19 @@ model AcademicInstallment {
   @@index([enrollmentId])
   @@index([clinicId, status])
 }
+
+// Contrato assinado e outros documentos anexados à matrícula do aluno.
+model AcademicEnrollmentDoc {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  clinicId     String
+  tenantId     String
+  kind         String   @default("CONTRATO_ASSINADO")
+  name         String
+  mime         String
+  dataUrl      String
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([enrollmentId])
+}

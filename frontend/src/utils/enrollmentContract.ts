@@ -64,8 +64,8 @@ export async function enrollmentContractText(e: AcademicEnrollment): Promise<str
     "________________________________________",
     `CONTRATADA: ${inst}${cnpj ? ` — CNPJ ${cnpj}` : ""}`, "",
     "TESTEMUNHAS", "",
-    "________________________________________", "Nome: ____________________________ CPF: ________________", "",
-    "________________________________________", "Nome: ____________________________ CPF: ________________",
+    "________________________________________", "Nome: ______________________ CPF: ______________", "",
+    "________________________________________", "Nome: ______________________ CPF: ______________",
   ].join("\n");
 }
 
@@ -101,8 +101,8 @@ export async function printEnrollmentContract(e: AcademicEnrollment): Promise<bo
     + ".head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0f5132;padding-bottom:10px;margin-bottom:6px}.head img{height:62px}.head .meta{text-align:right;font:11px Arial,sans-serif;color:#555;line-height:1.4}"
     + "h1{font:700 15px Arial,sans-serif;text-align:center;letter-spacing:.6px;text-transform:uppercase;color:#0f5132;margin:18px 0 4px}.sub{text-align:center;font:12px Arial,sans-serif;color:#666;margin-bottom:14px}"
     + "h3{font:700 11.5px Arial,sans-serif;letter-spacing:.8px;color:#fff;background:#0f5132;padding:4px 10px;margin:16px 0 6px;border-radius:2px;break-after:avoid}h3.center{text-align:center;background:none;color:#0f5132;border-bottom:1px solid #0f5132;border-radius:0}"
-    + "p{margin:5px 0;text-align:justify;orphans:3;widows:3}p strong{color:#0f5132}p.lead{font:700 12px Arial,sans-serif;margin:10px 0 4px}p.date{text-align:right;margin-top:18px}"
-    + "table.venc{width:100%;border-collapse:collapse;margin:4px 0 10px;font:11.5px Arial,sans-serif;break-inside:avoid}.venc th{background:#e8f1ec;color:#0f5132;text-align:left;padding:5px 8px;border:1px solid #c9d9d0}.venc td{padding:4px 8px;border:1px solid #dde5e0}.venc .r{text-align:right}.venc tbody tr:nth-child(even){background:#f8fbf9}"
+    + "p{margin:5px 0;text-align:justify;orphans:3;widows:3}p strong{color:#0f5132}p.lead{font:700 12px Arial,sans-serif;margin:10px 0 4px;break-after:avoid}p.date{text-align:right;margin-top:18px}"
+    + "table.venc{width:100%;border-collapse:collapse;margin:4px 0 10px;font:11.5px Arial,sans-serif}.venc thead{display:table-header-group}.venc tr{break-inside:avoid}.venc th{background:#e8f1ec;color:#0f5132;text-align:left;padding:5px 8px;border:1px solid #c9d9d0}.venc td{padding:4px 8px;border:1px solid #dde5e0}.venc .r{text-align:right}.venc tbody tr:nth-child(even){background:#f8fbf9}"
     + ".sig{display:inline-block;width:46%;margin:34px 2% 0;vertical-align:top;break-inside:avoid;text-align:center}.sig .line{border-top:1px solid #222;margin-bottom:4px}.sig .cap{font:11px Arial,sans-serif}"
     + ".foot{margin-top:22px;border-top:1px solid #ccc;padding-top:6px;font:10px Arial,sans-serif;color:#777;text-align:center}.noprint{position:fixed;top:10px;right:14px}.noprint button{font:600 14px Arial;padding:8px 16px;border:0;border-radius:8px;background:#0f5132;color:#fff;cursor:pointer}@media print{.noprint{display:none}}";
   w.document.open();

@@ -20,12 +20,18 @@ export interface AcademicEnrollment {
 }
 export interface BoletoIssue { boletos: Array<{ number: number; amount: number; dueDate: string; bankSlipUrl: string | null; error?: string }>; pdfBase64: string | null; studentName: string }
 
+export interface AcademicDoc { id: string; kind: string; name: string; mime: string; createdAt: string }
+
 export const AcademicApi = {
   courses: () => call<AcademicCourse[]>("/academic/courses"),
   saveCourse: (id: string | null, data: Partial<AcademicCourse>) => call<AcademicCourse>(id ? `/academic/courses/${id}` : "/academic/courses", id ? "PUT" : "POST", data),
   enrollments: () => call<AcademicEnrollment[]>("/academic/enrollments"),
   enroll: (data: Record<string, unknown>) => call<AcademicEnrollment>("/academic/enrollments", "POST", data),
   updateStudent: (id: string, data: Record<string, unknown>) => call<{ ok: boolean }>(`/academic/enrollments/${id}`, "PUT", data),
+  docs: (id: string) => call<AcademicDoc[]>(`/academic/enrollments/${id}/docs`),
+  addDoc: (id: string, name: string, dataUrl: string) => call<AcademicDoc>(`/academic/enrollments/${id}/docs`, "POST", { name, dataUrl }),
+  getDoc: (id: string, docId: string) => call<{ name: string; mime: string; dataUrl: string }>(`/academic/enrollments/${id}/docs/${docId}`),
+  deleteDoc: (id: string, docId: string) => call<{ ok: boolean }>(`/academic/enrollments/${id}/docs/${docId}`, "DELETE"),
   cancel: (id: string, reason: string) => call<{ ok: boolean }>(`/academic/enrollments/${id}/cancel`, "POST", { reason }),
   boletos: (id: string) => call<BoletoIssue>(`/academic/enrollments/${id}/boletos`, "POST", {}),
 };
