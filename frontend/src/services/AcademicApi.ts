@@ -12,7 +12,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 }
 
 export interface AcademicCourse { id: string; name: string; category: string; workloadHours: number | null; price: number; maxInstallments: number; description: string | null; isActive: boolean }
-export interface AcademicInstallment { id: string; number: number; amount: number; dueDate: string; status: "PENDING" | "PAID" | "CANCELLED"; paidAt?: string | null; hasBoleto: boolean }
+export interface AcademicInstallment { id: string; number: number; amount: number; dueDate: string; status: "PENDING" | "PAID" | "CANCELLED"; paidAt?: string | null; hasBoleto: boolean; bankSlipUrl?: string | null }
 export interface AcademicEnrollment {
   id: string; courseId: string; courseName: string; workloadHours: number | null; cohort: string | null; studentName: string; cpf: string; rg: string | null; email: string | null; phone: string | null;
   birthDate: string | null; address: string | null; city: string | null; state: string | null; grossAmount: number; discountAmount: number; totalAmount: number; entryAmount: number;
@@ -25,6 +25,7 @@ export const AcademicApi = {
   saveCourse: (id: string | null, data: Partial<AcademicCourse>) => call<AcademicCourse>(id ? `/academic/courses/${id}` : "/academic/courses", id ? "PUT" : "POST", data),
   enrollments: () => call<AcademicEnrollment[]>("/academic/enrollments"),
   enroll: (data: Record<string, unknown>) => call<AcademicEnrollment>("/academic/enrollments", "POST", data),
+  updateStudent: (id: string, data: Record<string, unknown>) => call<{ ok: boolean }>(`/academic/enrollments/${id}`, "PUT", data),
   cancel: (id: string, reason: string) => call<{ ok: boolean }>(`/academic/enrollments/${id}/cancel`, "POST", { reason }),
   boletos: (id: string) => call<BoletoIssue>(`/academic/enrollments/${id}/boletos`, "POST", {}),
 };

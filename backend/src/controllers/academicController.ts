@@ -41,3 +41,10 @@ export const boletos = async (req: AuthRequest, res: Response) => {
     return res.json(out)
   } catch (e) { return fail(res, e, 'Erro ao emitir boletos.') }
 }
+export const updateStudent = async (req: AuthRequest, res: Response) => {
+  try {
+    const r = await svc.updateStudent(ctx(req), String(req.params.id), req.body)
+    await writeAudit({ ...ctx(req), module: 'academic', action: 'STUDENT_UPDATE', entityType: 'AcademicEnrollment', entityId: String(req.params.id), summary: 'Dados do aluno atualizados' } as never)
+    return res.json(r)
+  } catch (e) { return fail(res, e, 'Erro ao salvar os dados do aluno.') }
+}

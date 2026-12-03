@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from "@mui/material";
 import { AcademicApi, type AcademicCourse, type AcademicEnrollment } from "../../services/AcademicApi";
+import StudentProfileDialog from "./StudentProfileDialog";
 import { printEnrollmentContract } from "../../utils/enrollmentContract";
 import { brl, dmy, parseMoney } from "./moneyInput";
 
@@ -21,6 +22,7 @@ export default function EnrollmentsPanel() {
   const [tiers, setTiers] = useState<Array<{ count: string; amount: string }>>([{ count: "6", amount: "" }, { count: "12", amount: "" }]);
   const [cancelFor, setCancelFor] = useState<AcademicEnrollment | null>(null);
   const [cancelWhy, setCancelWhy] = useState("");
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   const load = useCallback(() => { Promise.all([AcademicApi.enrollments(), AcademicApi.courses()]).then(([e, c]) => { setRows(e); setCourses(c); setError(""); }).catch((e) => setError(e instanceof Error ? e.message : "Erro ao carregar as matrículas.")); }, []);
   useEffect(() => { load(); }, [load]);
@@ -84,11 +86,12 @@ export default function EnrollmentsPanel() {
         return (
           <Fragment key={e.id}>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "2.4fr 2fr 1fr 1fr auto" }, gap: 1.5, py: 1.2, borderTop: "1px solid", borderColor: "divider", alignItems: "center", opacity: cancelled ? 0.55 : 1 }}>
-              <Box><Typography sx={{ fontWeight: 800 }}>{e.studentName}</Typography><Typography variant="caption" color="text.secondary">{[e.phone, e.email].filter(Boolean).join(" • ") || e.cpf}</Typography></Box>
+              <Box><Typography onClick={() => setProfileId(e.id)} sx={{ fontWeight: 800, cursor: "pointer", color: "primary.main", "&:hover": { textDecoration: "underline" } }}>{e.studentName}</Typography><Typography variant="caption" color="text.secondary">{[e.phone, e.email].filter(Boolean).join(" • ") || e.cpf}</Typography></Box>
               <Box><Typography variant="body2">{e.courseName}</Typography>{e.cohort && <Typography variant="caption" color="text.secondary">Turma {e.cohort}</Typography>}</Box>
               <Typography sx={{ fontWeight: 800 }}>{brl(e.totalAmount)}</Typography>
               <Chip size="small" color={cancelled ? "default" : paid === e.installments.length && paid > 0 ? "success" : "warning"} label={cancelled ? "Cancelada" : `${paid}/${e.installments.length} pagas`} onClick={() => setExpanded(expanded === e.id ? null : e.id)} />
               <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                <Button size="small" onClick={() => setProfileId(e.id)}>Perfil</Button>
                 <Button size="small" onClick={() => void contract(e)}>Contrato</Button>
                 {!cancelled && <Button size="small" variant="contained" disabled={busy === e.id} onClick={() => void boletos(e)}>{busy === e.id ? "Emitindo…" : "Boletos (PDF)"}</Button>}
                 {!cancelled && <Button size="small" color="inherit" onClick={() => { setCancelFor(e); setCancelWhy(""); }}>Cancelar</Button>}
@@ -155,6 +158,8 @@ export default function EnrollmentsPanel() {
         </DialogContent>
         <DialogActions><Button disabled={busy === "create"} onClick={() => setOpen(false)}>Cancelar</Button><Button variant="contained" disabled={busy === "create" || !valid} onClick={() => void create()}>{busy === "create" ? "Matriculando…" : "Matricular"}</Button></DialogActions>
       </Dialog>
+
+      <StudentProfileDialog enrollment={rows?.find((x) => x.id === profileId) || null} all={rows || []} onClose={() => setProfileId(null)} onChanged={load} onContract={(x) => void contract(x)} onBoletos={(x) => void boletos(x)} onCancel={(x) => { setCancelFor(x); setCancelWhy(""); }} busy={Boolean(profileId) && busy === profileId} />
 
       <Dialog open={Boolean(cancelFor)} onClose={() => setCancelFor(null)} fullWidth maxWidth="xs">
         <DialogTitle sx={{ fontWeight: 800 }}>Cancelar matrícula</DialogTitle>
