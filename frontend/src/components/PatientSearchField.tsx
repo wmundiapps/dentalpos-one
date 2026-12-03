@@ -56,7 +56,11 @@ export default function PatientSearchField({ patients, value, onChange, autoFocu
 
   if (value?.mode === "new") {
     const phoneOk = isValidPhoneBR(value.phone);
-    const duplicate = phoneOk ? patients.find((p) => onlyDigits(p.phone) === onlyDigits(value.phone)) : undefined;
+    const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const samePhone = phoneOk ? patients.filter((p) => onlyDigits(p.phone) === onlyDigits(value.phone)) : [];
+    // Mesmo telefone com nome diferente é família (ex.: mãe e filho): só avisa como duplicado se o nome também for igual.
+    const duplicate = samePhone.find((p) => norm(p.fullName) === norm(value.fullName));
+    const relatives = duplicate ? [] : samePhone;
     return (
       <Box sx={{ display: "grid", gap: 1.5 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
@@ -87,6 +91,10 @@ export default function PatientSearchField({ patients, value, onChange, autoFocu
             action={<Button size="small" onClick={() => onChange({ mode: "registered", patient: duplicate })}>Usar este</Button>}
           >
             Este telefone já pertence a <b>{duplicate.fullName}</b>.
+          </Alert>
+        ) : relatives.length > 0 ? (
+          <Alert severity="info">
+            Este telefone também é de <b>{relatives.slice(0, 3).map((p) => p.fullName).join(", ")}</b>. Tudo bem para familiares: o novo paciente será cadastrado separado.
           </Alert>
         ) : null}
       </Box>
