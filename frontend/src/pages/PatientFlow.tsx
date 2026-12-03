@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Chip, FormControlLabel, Paper, Switch, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
 import UnscheduledPatientsCard from "../components/UnscheduledPatientsCard";
 import { appointmentFlowAction, loadBackendAppointments, type BackendAppointment, type FlowAction } from "../services/AppointmentApi";
@@ -44,6 +44,30 @@ export default function PatientFlow() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [tvMode, setTvMode] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
+  const [tvLink, setTvLink] = useState("");
+  const [tvBusy, setTvBusy] = useState(false);
+  const [tvMsg, setTvMsg] = useState("");
+  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+  const tvCall = async (method: "POST" | "DELETE") => {
+    const r = await fetch(`${apiBase}/tv-panel/link`, { method, headers: { Authorization: `Bearer ${localStorage.getItem("dentalpos.token") || ""}`, ...(localStorage.getItem("dentalpos.clinicId") ? { "X-Clinic-ID": localStorage.getItem("dentalpos.clinicId") as string } : {}) } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d?.error || `Erro ${r.status}`);
+    return d as { token?: string };
+  };
+  const genTv = async () => {
+    setTvBusy(true); setTvMsg("");
+    try { const d = await tvCall("POST"); setTvLink(`${window.location.origin}/painel-tv?t=${d.token}`); }
+    catch (e) { setTvMsg(e instanceof Error ? e.message : "Não foi possível gerar o link."); }
+    finally { setTvBusy(false); }
+  };
+  const revokeTv = async () => {
+    if (!window.confirm("Desativar o link da TV? A TV da recepção deixará de mostrar o painel até você gerar um novo link.")) return;
+    setTvBusy(true); setTvMsg("");
+    try { await tvCall("DELETE"); setTvLink(""); setTvMsg("Link desativado."); }
+    catch (e) { setTvMsg(e instanceof Error ? e.message : "Não foi possível desativar."); }
+    finally { setTvBusy(false); }
+  };
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -124,9 +148,32 @@ export default function PatientFlow() {
         <Chip label={`Finalizados: ${count("COMPLETED")}`} sx={{ bgcolor: COLORS.COMPLETED.fundo, color: COLORS.COMPLETED.texto, fontWeight: 700 }} />
         <Box sx={{ flex: 1 }} />
         <FormControlLabel control={<Switch checked={tvMode} onChange={(_, v) => setTvMode(v)} />} label="Modo TV (oculta nomes)" />
-        <Button variant="outlined" onClick={() => window.open("/painel-tv", "_blank")}>Abrir painel para TV</Button>
+        <Button variant="outlined" onClick={() => { setTvOpen(true); setTvMsg(""); }}>Painel para TV</Button>
         <Button onClick={() => void load()} disabled={loading}>Atualizar</Button>
       </Box>
+      <Dialog open={tvOpen} onClose={() => setTvOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ fontWeight: 800 }}>Painel para a TV da recepção</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px!important" }}>
+          <Typography variant="body2" color="text.secondary">Gere um link fixo e abra uma única vez no navegador da TV (ou do computador ligado a ela). Esse link não pede login, então a TV volta a funcionar sozinha toda vez que for ligada. Ele mostra só o primeiro nome do paciente, o consultório e a situação.</Typography>
+          {tvMsg && <Alert severity={tvMsg.startsWith("Link desativado") ? "success" : "error"}>{tvMsg}</Alert>}
+          {tvLink ? (
+            <>
+              <TextField label="Link da TV" value={tvLink} slotProps={{ input: { readOnly: true } }} onFocus={(e) => e.target.select()} />
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <Button variant="contained" onClick={() => void navigator.clipboard?.writeText(tvLink).then(() => setTvMsg(""))}>Copiar link</Button>
+                <Button variant="outlined" onClick={() => window.open(tvLink, "_blank")}>Abrir agora</Button>
+              </Box>
+              <Alert severity="info">Guarde este link: por segurança, ele só aparece agora. Se perder, gere outro (o anterior deixa de funcionar).</Alert>
+            </>
+          ) : (
+            <Alert severity="warning">Gerar um novo link desativa o link anterior da TV, se houver.</Alert>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: "space-between", px: 2 }}>
+          <Button color="error" disabled={tvBusy} onClick={() => void revokeTv()}>Desativar link atual</Button>
+          <Box><Button onClick={() => setTvOpen(false)}>Fechar</Button><Button variant="contained" disabled={tvBusy} onClick={() => void genTv()}>{tvBusy ? "Aguarde…" : tvLink ? "Gerar outro link" : "Gerar link da TV"}</Button></Box>
+        </DialogActions>
+      </Dialog>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {!loading && items.length === 0 && <Alert severity="info">Nenhum paciente agendado para hoje.</Alert>}
       {groups.list.map((group) => (

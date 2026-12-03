@@ -94,7 +94,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (appPath !== "/agendamento-online" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
+    if (appPath !== "/agendamento-online" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
   }, [appPath]);
 
   if (appPath.startsWith("/avaliar/")) {
@@ -121,6 +121,8 @@ export default function App() {
     return <Privacy />;
   }
 
+  if (appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) return <TvPanel />;
+
   if (appPath === "/falar") {
     return <TalkToUs />;
   }
@@ -132,6 +134,8 @@ export default function App() {
   if (appPath === "/redefinir-senha") {
     return <PasswordReset />;
   }
+
+  if (appPath === "/painel-tv" && session === "valid") return <TvPanel />;
 
   if (session === "invalid") return <Login />;
 
@@ -218,8 +222,6 @@ export default function App() {
       </Box>
     );
   }
-
-  if (appPath === "/painel-tv") return <TvPanel />;
 
   return (
     <Layout>
