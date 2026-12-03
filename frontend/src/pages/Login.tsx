@@ -18,6 +18,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
+  const [sessionEnded] = useState(() => { try { const v = sessionStorage.getItem("dentalpos.sessionExpired") === "1"; sessionStorage.removeItem("dentalpos.sessionExpired"); return v; } catch { return false; } });
   const [busy, setBusy] = useState(false);
   const [ticket, setTicket] = useState("");
   const [code, setCode] = useState("");
@@ -157,6 +158,7 @@ export default function Login() {
           Acesso seguro e individualizado da sua clínica.
         </Typography>
 
+        {sessionEnded && !error ? <Alert severity="info" sx={{ mb: 2 }}>Sua sessão terminou por segurança. Entre de novo para continuar.</Alert> : null}
         {error ? (
           <Alert severity={expired ? "warning" : "error"} sx={{ mb: 2 }}>
             {error}
