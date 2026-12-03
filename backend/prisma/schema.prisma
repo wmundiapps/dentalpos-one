@@ -3537,6 +3537,7 @@ model TvPanelLink {
   clinicId    String
   tenantId    String
   tokenHash   String    @unique
+  kind        String    @default("TV")
   createdById String?
   createdAt   DateTime  @default(now())
   lastSeenAt  DateTime?

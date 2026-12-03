@@ -12,6 +12,7 @@ import PasswordReset from "./pages/PasswordReset";
 import EmployeePortal from "./pages/EmployeePortal";
 import PoloPunch from "./pages/PoloPunch";
 import TvPanel from "./pages/TvPanel";
+import CheckinKiosk from "./pages/CheckinKiosk";
 import PatientSurveyPublic from "./pages/PatientSurveyPublic";
 import {
   clearClientSession,
@@ -94,7 +95,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (appPath !== "/agendamento-online" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
+    if (appPath !== "/agendamento-online" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
   }, [appPath]);
 
   if (appPath.startsWith("/avaliar/")) {
@@ -122,6 +123,8 @@ export default function App() {
   }
 
   if (appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) return <TvPanel />;
+
+  if (appPath === "/autoatendimento") return <CheckinKiosk />;
 
   if (appPath === "/falar") {
     return <TalkToUs />;

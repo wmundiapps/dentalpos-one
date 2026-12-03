@@ -11,12 +11,13 @@ const BRT = -180 // minutos
 export async function createLink(req: AuthRequest, res: Response) {
   try {
     const { clinicId, tenantId, id: actorId } = req.user!
+    const kind = req.body?.kind === 'CHECKIN' ? 'CHECKIN' : 'TV'
     const token = randomBytes(32).toString('base64url')
     await prisma.$transaction([
-      prisma.tvPanelLink.deleteMany({ where: { clinicId } }),
-      prisma.tvPanelLink.create({ data: { clinicId, tenantId, tokenHash: hash(token), createdById: actorId } }),
+      prisma.tvPanelLink.deleteMany({ where: { clinicId, kind } }),
+      prisma.tvPanelLink.create({ data: { clinicId, tenantId, tokenHash: hash(token), kind, createdById: actorId } }),
     ])
-    await writeAudit({ clinicId, tenantId, actorId, module: 'agenda', action: 'TV_PANEL_LINK', entityType: 'Clinic', entityId: clinicId, summary: 'Link do painel da TV gerado (links anteriores revogados)' } as never).catch(() => {})
+    await writeAudit({ clinicId, tenantId, actorId, module: 'agenda', action: 'TV_PANEL_LINK', entityType: 'Clinic', entityId: clinicId, summary: `Link do ${kind === 'CHECKIN' ? 'tablet de chegada' : 'painel da TV'} gerado (links anteriores revogados)` } as never).catch(() => {})
     return res.status(201).json({ token })
   } catch (e) {
     console.error('Erro ao gerar link da TV:', e)
@@ -26,7 +27,8 @@ export async function createLink(req: AuthRequest, res: Response) {
 
 export async function revokeLinks(req: AuthRequest, res: Response) {
   try {
-    await prisma.tvPanelLink.deleteMany({ where: { clinicId: req.user!.clinicId } })
+    const kind = req.query.kind === 'CHECKIN' ? 'CHECKIN' : 'TV'
+    await prisma.tvPanelLink.deleteMany({ where: { clinicId: req.user!.clinicId, kind } })
     return res.json({ ok: true })
   } catch (e) {
     console.error('Erro ao revogar links da TV:', e)
@@ -44,7 +46,7 @@ export async function publicPanel(req: Request, res: Response) {
     const token = String(req.query.t || '')
     if (token.length < 20 || token.length > 100) return res.status(401).json({ error: 'Link inválido.' })
     const link = await prisma.tvPanelLink.findUnique({ where: { tokenHash: hash(token) } })
-    if (!link) return res.status(401).json({ error: 'Link da TV revogado ou inválido. Gere um novo no sistema.' })
+    if (!link || link.kind !== 'TV') return res.status(401).json({ error: 'Link da TV revogado ou inválido. Gere um novo no sistema.' })
     const local = new Date(Date.now() + BRT * 60000)
     const start = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - BRT * 60000)
     const end = new Date(start.getTime() + 86_400_000)

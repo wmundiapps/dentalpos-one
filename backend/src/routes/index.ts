@@ -23,6 +23,7 @@ import * as teamController from '../controllers/teamController'
 import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as scheduleController from '../controllers/scheduleController'
+import * as checkinController from '../controllers/checkinController'
 import * as tvPanelController from '../controllers/tvPanelController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
@@ -141,6 +142,9 @@ router.post('/revah-bridge/webhook/:clinicId', revahBridgeController.webhook)
 // PONTO DO POLO (celular do polo: PIN do aparelho + CPF + rosto, só dentro do raio do polo)
 // Avaliacao do paciente pelo link publico da clinica (Clube).
 router.get('/public/tv-panel', tvPanelController.publicPanel)
+router.post('/public/checkin/face', checkinController.byFace)
+router.post('/public/checkin/cpf', checkinController.byCpf)
+router.post('/public/checkin/confirm', checkinController.confirm)
 router.get('/public/avaliacao/:token', clubController.publicSurvey)
 router.post('/public/avaliacao/:token', clubController.publicSurveySubmit)
 router.get('/public/ponto/:slug', hrTime.poloInfo)
