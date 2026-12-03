@@ -74,9 +74,41 @@ export async function printEnrollmentContract(e: AcademicEnrollment): Promise<bo
   if (!w) return false;
   w.document.write('<p style="font-family:Arial;padding:40px">Preparando o contrato…</p>');
   const text = await enrollmentContractText(e);
-  const html = text.split("\n").map((l) => (l ? (/^(DO |DA |DAS |DOS |CONTRATO|TESTEMUNHAS)/.test(l) && l === l.toUpperCase() ? `<h3>${esc(l)}</h3>` : `<p>${esc(l)}</p>`) : "")).join("");
+  const lines = text.split("\n");
+  const isHead = (l: string) => /^(DO |DA |DAS |DOS )/.test(l) && l === l.toUpperCase();
+  const parts: string[] = [];
+  let rows: string[] = [];
+  const flushRows = () => { if (rows.length) { parts.push(`<table class="venc"><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${rows.join("")}</tbody></table>`); rows = []; } };
+  let inSign = false;
+  for (let k = 1; k < lines.length; k++) {
+    const l = lines[k];
+    const m = /^(Entrada|Parcela \d+\/\d+) — vencimento em (\S+) — (.+)$/.exec(l);
+    if (m) { rows.push(`<tr><td>${esc(m[1])}</td><td>${esc(m[2])}</td><td class="r">${esc(m[3])}</td></tr>`); continue; }
+    flushRows();
+    if (!l) continue;
+    if (isHead(l)) { parts.push(`<h3>${esc(l)}</h3>`); continue; }
+    if (l === "Vencimentos:") { parts.push('<p class="lead">Vencimentos</p>'); continue; }
+    if (l === "TESTEMUNHAS") { inSign = true; parts.push('<h3 class="center">TESTEMUNHAS</h3>'); continue; }
+    if (/^_{10,}/.test(l)) { parts.push('<div class="sig"><div class="line"></div>'); inSign = true; continue; }
+    if (inSign && /^(CONTRATANTE|CONTRATADA|Nome:)/.test(l)) { parts.push(`<div class="cap">${esc(l)}</div></div>`); continue; }
+    const c = /^(CLÁUSULA \d+ª:|Parágrafo [^:—]+(?: — [^:]+)?:)(.*)$/.exec(l);
+    if (c) { parts.push(`<p><strong>${esc(c[1])}</strong>${esc(c[2])}</p>`); continue; }
+    parts.push(`<p${/^\S.*\.$/.test(l) && /\d{4}\.$/.test(l) ? ' class="date"' : ""}>${esc(l)}</p>`);
+  }
+  flushRows();
+  const logo = `${window.location.origin}/brand/ravel-logo.png`;
+  const css = "@page{size:A4;margin:16mm 18mm 18mm}*{box-sizing:border-box}body{font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.6;color:#1b1b1b;margin:0}"
+    + ".head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0f5132;padding-bottom:10px;margin-bottom:6px}.head img{height:62px}.head .meta{text-align:right;font:11px Arial,sans-serif;color:#555;line-height:1.4}"
+    + "h1{font:700 15px Arial,sans-serif;text-align:center;letter-spacing:.6px;text-transform:uppercase;color:#0f5132;margin:18px 0 4px}.sub{text-align:center;font:12px Arial,sans-serif;color:#666;margin-bottom:14px}"
+    + "h3{font:700 11.5px Arial,sans-serif;letter-spacing:.8px;color:#fff;background:#0f5132;padding:4px 10px;margin:16px 0 6px;border-radius:2px;break-after:avoid}h3.center{text-align:center;background:none;color:#0f5132;border-bottom:1px solid #0f5132;border-radius:0}"
+    + "p{margin:5px 0;text-align:justify;orphans:3;widows:3}p strong{color:#0f5132}p.lead{font:700 12px Arial,sans-serif;margin:10px 0 4px}p.date{text-align:right;margin-top:18px}"
+    + "table.venc{width:100%;border-collapse:collapse;margin:4px 0 10px;font:11.5px Arial,sans-serif;break-inside:avoid}.venc th{background:#e8f1ec;color:#0f5132;text-align:left;padding:5px 8px;border:1px solid #c9d9d0}.venc td{padding:4px 8px;border:1px solid #dde5e0}.venc .r{text-align:right}.venc tbody tr:nth-child(even){background:#f8fbf9}"
+    + ".sig{display:inline-block;width:46%;margin:34px 2% 0;vertical-align:top;break-inside:avoid;text-align:center}.sig .line{border-top:1px solid #222;margin-bottom:4px}.sig .cap{font:11px Arial,sans-serif}"
+    + ".foot{margin-top:22px;border-top:1px solid #ccc;padding-top:6px;font:10px Arial,sans-serif;color:#777;text-align:center}.noprint{position:fixed;top:10px;right:14px}.noprint button{font:600 14px Arial;padding:8px 16px;border:0;border-radius:8px;background:#0f5132;color:#fff;cursor:pointer}@media print{.noprint{display:none}}";
   w.document.open();
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contrato — ${esc(e.studentName)}</title><style>@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;font-size:12.5px;line-height:1.55;color:#111}h3{font-size:13px;margin:14px 0 2px}p{margin:4px 0;text-align:justify}.noprint{position:fixed;top:10px;right:14px}.noprint button{font:600 14px Arial;padding:8px 16px;border:0;border-radius:8px;background:#1565c0;color:#fff;cursor:pointer}@media print{.noprint{display:none}}</style></head><body><div class="noprint"><button onclick="window.print()">Imprimir</button></div>${html}</body></html>`);
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contrato — ${esc(e.studentName)}</title><style>${css}</style></head><body><div class="noprint"><button onclick="window.print()">Imprimir</button></div>`
+    + `<div class="head"><img src="${logo}" alt="Instituto Ravel de Ensino Superior"><div class="meta">Contrato nº ${esc(String(e.id || "").slice(0, 8).toUpperCase())}<br>${esc(e.courseName)}</div></div>`
+    + `<h1>Contrato de Prestação de Serviços Educacionais</h1><div class="sub">Curso de Especialização — ${esc(e.courseName)}</div>${parts.join("")}<div class="foot">Instituto Ravel de Ensino Superior — Credenciado pela portaria/MEC nº 970 de 15/10/2007</div></body></html>`);
   w.document.close();
   return true;
 }
