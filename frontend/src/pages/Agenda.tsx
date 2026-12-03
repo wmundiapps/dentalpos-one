@@ -887,8 +887,9 @@ export default function Agenda() {
         return;
       }
 
+      // Familiares dividem o telefone (mãe e filho menor): só reaproveita o cadastro se o NOME também for o mesmo.
       const existingByPhone = backendPatients.find(
-        (patient) => onlyDigits(patient.phone) === onlyDigits(newChoice.phone),
+        (patient) => onlyDigits(patient.phone) === onlyDigits(newChoice.phone) && normalizeName(patient.fullName) === normalizeName(fullName),
       );
 
       try {
