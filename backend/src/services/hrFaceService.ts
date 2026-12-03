@@ -7,7 +7,9 @@ import { cleanDataUrl } from '../lib/uploadSafety'
 // Nenhuma foto é enviada ou guardada. Só entra quem deu consentimento, e o cadastro pode ser removido a qualquer momento.
 export const FACE_MATCH_MAX = 0.42 // mais rígido que na recepção: aqui o resultado vale como assinatura do ponto
 export const FACE_MATCH_GAP = 0.08
-export const FACE_VERIFY_MAX = 0.5 // conferência 1:1 (o colaborador já informou o CPF)
+export const FACE_VERIFY_MAX = 0.6 // conferência 1:1 (o colaborador já informou o CPF); 0.6 é o limite padrão do face-api
+export const FACE_LEARN_MIN = 0.3 // acima disso o rosto conferido vira uma nova amostra (luz/ângulo diferentes)
+export const FACE_MAX_SAMPLES = 9
 
 export const validVector = (v: unknown): v is number[] => Array.isArray(v) && v.length === 128 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 10)
 const dist = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < 128; i++) { const d = a[i] - b[i]; s += d * d } return Math.sqrt(s) }
@@ -68,8 +70,17 @@ export async function verifyByCpf(clinicId: string, tenantId: string, cpf: unkno
   if (!emp || ['TERMINATED', 'Desligado'].includes(emp.status)) return { status: 'NOT_FOUND' as const }
   const face = await prisma.hREmployeeFace.findUnique({ where: { clinicId_employeeId: { clinicId, employeeId: emp.id } }, select: { samples: true } })
   if (!face) return { status: 'NO_FACE' as const, employee: emp }
-  const distance = Math.min(...(face.samples as number[][]).filter(validVector).map((x) => dist(descriptor, x)))
-  if (!Number.isFinite(distance) || distance > FACE_VERIFY_MAX) return { status: 'MISMATCH' as const, employee: emp }
+  const samples = (face.samples as number[][]).filter(validVector)
+  const distance = Math.min(...samples.map((x) => dist(descriptor, x)))
+  if (!Number.isFinite(distance) || distance > FACE_VERIFY_MAX) {
+    console.warn(`[ponto-rosto] não conferiu: distância ${Number.isFinite(distance) ? distance.toFixed(2) : 'n/a'} (limite ${FACE_VERIFY_MAX}), ${samples.length} amostras`)
+    return { status: 'MISMATCH' as const, employee: emp, distance }
+  }
+  // Aprendizado: se o rosto conferiu mas está diferente do cadastro (luz, ângulo, barba, óculos), guarda como nova amostra.
+  if (distance > FACE_LEARN_MIN) {
+    const next = [...samples, descriptor as number[]].slice(-FACE_MAX_SAMPLES)
+    await prisma.hREmployeeFace.update({ where: { clinicId_employeeId: { clinicId, employeeId: emp.id } }, data: { samples: next as never } }).catch(() => {})
+  }
   return { status: 'MATCH' as const, employee: emp, distance }
 }
 
