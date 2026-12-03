@@ -45,19 +45,20 @@ export default function PatientFlow() {
   const [busyId, setBusyId] = useState("");
   const [tvMode, setTvMode] = useState(false);
   const [tvOpen, setTvOpen] = useState(false);
+  const [tvKind, setTvKind] = useState<"TV" | "CHECKIN">("TV");
   const [tvLink, setTvLink] = useState("");
   const [tvBusy, setTvBusy] = useState(false);
   const [tvMsg, setTvMsg] = useState("");
   const apiBase = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
   const tvCall = async (method: "POST" | "DELETE") => {
-    const r = await fetch(`${apiBase}/tv-panel/link`, { method, headers: { Authorization: `Bearer ${localStorage.getItem("dentalpos.token") || ""}`, ...(localStorage.getItem("dentalpos.clinicId") ? { "X-Clinic-ID": localStorage.getItem("dentalpos.clinicId") as string } : {}) } });
+    const r = await fetch(`${apiBase}/tv-panel/link${method === "DELETE" ? `?kind=${tvKind}` : ""}`, { method, body: method === "POST" ? JSON.stringify({ kind: tvKind }) : undefined, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("dentalpos.token") || ""}`, ...(localStorage.getItem("dentalpos.clinicId") ? { "X-Clinic-ID": localStorage.getItem("dentalpos.clinicId") as string } : {}) } });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d?.error || `Erro ${r.status}`);
     return d as { token?: string };
   };
   const genTv = async () => {
     setTvBusy(true); setTvMsg("");
-    try { const d = await tvCall("POST"); setTvLink(`${window.location.origin}/painel-tv?t=${d.token}`); }
+    try { const d = await tvCall("POST"); setTvLink(`${window.location.origin}/${tvKind === "CHECKIN" ? "autoatendimento" : "painel-tv"}?t=${d.token}`); }
     catch (e) { setTvMsg(e instanceof Error ? e.message : "Não foi possível gerar o link."); }
     finally { setTvBusy(false); }
   };
@@ -148,13 +149,14 @@ export default function PatientFlow() {
         <Chip label={`Finalizados: ${count("COMPLETED")}`} sx={{ bgcolor: COLORS.COMPLETED.fundo, color: COLORS.COMPLETED.texto, fontWeight: 700 }} />
         <Box sx={{ flex: 1 }} />
         <FormControlLabel control={<Switch checked={tvMode} onChange={(_, v) => setTvMode(v)} />} label="Modo TV (oculta nomes)" />
-        <Button variant="outlined" onClick={() => { setTvOpen(true); setTvMsg(""); }}>Painel para TV</Button>
+        <Button variant="outlined" onClick={() => { setTvKind("TV"); setTvLink(""); setTvOpen(true); setTvMsg(""); }}>Painel para TV</Button>
+        <Button variant="outlined" onClick={() => { setTvKind("CHECKIN"); setTvLink(""); setTvOpen(true); setTvMsg(""); }}>Tablet de chegada</Button>
         <Button onClick={() => void load()} disabled={loading}>Atualizar</Button>
       </Box>
       <Dialog open={tvOpen} onClose={() => setTvOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ fontWeight: 800 }}>Painel para a TV da recepção</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>{tvKind === "CHECKIN" ? "Tablet de autoatendimento (chegada)" : "Painel para a TV da recepção"}</DialogTitle>
         <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px!important" }}>
-          <Typography variant="body2" color="text.secondary">Gere um link fixo e abra uma única vez no navegador da TV (ou do computador ligado a ela). Esse link não pede login, então a TV volta a funcionar sozinha toda vez que for ligada. Ele mostra só o primeiro nome do paciente, o consultório e a situação.</Typography>
+          <Typography variant="body2" color="text.secondary">{tvKind === "CHECKIN" ? "Gere um link fixo e abra uma única vez no navegador do tablet. O paciente confirma a chegada pelo rosto (ou digitando o CPF) e ele entra direto em Aguardando no painel. O rosto precisa ter sido cadastrado antes, com o consentimento do paciente, em Chegada por rosto. O link não pede login e só permite marcar a chegada de quem tem consulta hoje." : "Gere um link fixo e abra uma única vez no navegador da TV (ou do computador ligado a ela). Esse link não pede login, então a TV volta a funcionar sozinha toda vez que for ligada. Ele mostra só o primeiro nome do paciente, o consultório e a situação."}</Typography>
           {tvMsg && <Alert severity={tvMsg.startsWith("Link desativado") ? "success" : "error"}>{tvMsg}</Alert>}
           {tvLink ? (
             <>
