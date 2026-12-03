@@ -11,6 +11,7 @@ import Privacy from "./pages/Privacy";
 import PasswordReset from "./pages/PasswordReset";
 import EmployeePortal from "./pages/EmployeePortal";
 import PoloPunch from "./pages/PoloPunch";
+import TvPanel from "./pages/TvPanel";
 import PatientSurveyPublic from "./pages/PatientSurveyPublic";
 import {
   clearClientSession,
@@ -217,6 +218,8 @@ export default function App() {
       </Box>
     );
   }
+
+  if (appPath === "/painel-tv") return <TvPanel />;
 
   return (
     <Layout>

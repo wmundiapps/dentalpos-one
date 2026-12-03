@@ -124,6 +124,7 @@ export default function PatientFlow() {
         <Chip label={`Finalizados: ${count("COMPLETED")}`} sx={{ bgcolor: COLORS.COMPLETED.fundo, color: COLORS.COMPLETED.texto, fontWeight: 700 }} />
         <Box sx={{ flex: 1 }} />
         <FormControlLabel control={<Switch checked={tvMode} onChange={(_, v) => setTvMode(v)} />} label="Modo TV (oculta nomes)" />
+        <Button variant="outlined" onClick={() => window.open("/painel-tv", "_blank")}>Abrir painel para TV</Button>
         <Button onClick={() => void load()} disabled={loading}>Atualizar</Button>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
