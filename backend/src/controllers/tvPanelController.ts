@@ -66,7 +66,8 @@ export async function publicPanel(req: Request, res: Response) {
         status: a.status,
         time: hhmm(a.scheduledAt),
         name: shortName(a.patient?.fullName || 'Paciente'),
-        place: a.room?.trim() || `${a.doctor?.user?.firstName || ''} ${a.doctor?.user?.lastName || ''}`.trim() || 'Consultório',
+        doctor: `${a.doctor?.user?.firstName || ''} ${a.doctor?.user?.lastName || ''}`.trim(),
+        room: a.room?.trim() || '',
       })),
     })
   } catch (e) {

@@ -3,12 +3,12 @@ import { Box, Button, Typography } from "@mui/material";
 import { loadBackendAppointments, type BackendAppointment } from "../services/AppointmentApi";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-type TvItem = { id: string; status: string; time: string; name: string; place: string };
+type TvItem = { id: string; status: string; time: string; name: string; doctor: string; room: string };
 
 // Painel para a TV da recepção: tela cheia, sem menu, letras grandes e nomes protegidos (primeiro nome + inicial).
 const sameDay = (iso: string, ref: Date) => { const d = new Date(iso); return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate(); };
 const shortName = (full: string) => { const p = full.trim().split(/\s+/); const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); return p.length < 2 ? cap(p[0] || "Paciente") : `${cap(p[0])} ${p[p.length - 1].charAt(0).toUpperCase()}.`; };
-const fromApp = (a: BackendAppointment): TvItem => ({ id: a.id, status: a.status, time: new Date(a.scheduledAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), name: shortName(a.patient?.fullName || "Paciente"), place: a.room?.trim() || `${a.doctor?.user?.firstName || ""} ${a.doctor?.user?.lastName || ""}`.trim() || "Consultório" });
+const fromApp = (a: BackendAppointment): TvItem => ({ id: a.id, status: a.status, time: new Date(a.scheduledAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), name: shortName(a.patient?.fullName || "Paciente"), doctor: `${a.doctor?.user?.firstName || ""} ${a.doctor?.user?.lastName || ""}`.trim(), room: a.room?.trim() || "" });
 const clinicLocal = () => { try { return JSON.parse(localStorage.getItem("dentalpos.clinic.identity.v1") || "{}").name || "CompletoDonto"; } catch { return "CompletoDonto"; } };
 
 export default function TvPanel() {
@@ -60,7 +60,7 @@ export default function TvPanel() {
     <Box key={a.id} sx={{ bgcolor: "rgba(255,255,255,0.07)", borderLeft: `10px solid ${color}`, borderRadius: 3, px: 4, py: 2.2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2 }}>
       <Box>
         <Typography sx={{ fontSize: { xs: 28, md: 44 }, fontWeight: 900, lineHeight: 1.1 }}>{a.name}</Typography>
-        <Typography sx={{ fontSize: { xs: 16, md: 24 }, opacity: 0.75 }}>{a.place}</Typography>
+        <Typography sx={{ fontSize: { xs: 16, md: 24 }, opacity: 0.8 }}>{[a.doctor ? `Dr(a). ${a.doctor}` : "", a.room].filter(Boolean).join(" • ") || "Consultório"}</Typography>
       </Box>
       <Typography sx={{ fontSize: { xs: 16, md: 26 }, fontWeight: 800, color, textAlign: "right" }}>{sub}</Typography>
     </Box>
