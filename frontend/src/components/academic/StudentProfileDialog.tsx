@@ -114,7 +114,7 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
               <TextField type="date" label="Nascimento" value={f.birthDate} onChange={set("birthDate")} slotProps={{ inputLabel: { shrink: true } }} />
               <TextField label="Endereço" value={f.address} onChange={set("address")} />
               <TextField label="Cidade" value={f.city} onChange={set("city")} />
-              <TextField label="UF" value={f.state} onChange={set("state")} slotProps={{ htmlInput: { maxLength: 2 } }} />
+              <TextField label="UF" value={f.state} onChange={set("state")} />
             </Box>
             <TextField label="Observações do aluno" value={f.notes} onChange={set("notes")} multiline minRows={3} />
             <Box><Button variant="contained" disabled={saving} onClick={() => void save()}>{saving ? "Salvando…" : "Salvar dados"}</Button></Box>
