@@ -52,7 +52,7 @@ const view = (e: any, entries: Map<string, { status: string; paidAt: Date | null
   installments: (e.installments || []).sort((a: any, b: any) => a.number - b.number).map((p: any) => {
     const fe = p.financialEntryId ? entries.get(p.financialEntryId) : undefined
     const paid = fe ? fe.status === 'PAID' : p.status === 'PAID'
-    return { id: p.id, number: p.number, amount: money(p.amount), dueDate: ymd(p.dueDate), status: fe?.status === 'CANCELLED' ? 'CANCELLED' : paid ? 'PAID' : 'PENDING', paidAt: fe?.paidAt || p.paidAt, hasBoleto: Boolean(p.bankSlipUrl) }
+    return { id: p.id, number: p.number, amount: money(p.amount), dueDate: ymd(p.dueDate), status: fe?.status === 'CANCELLED' ? 'CANCELLED' : paid ? 'PAID' : 'PENDING', paidAt: fe?.paidAt || p.paidAt, hasBoleto: Boolean(p.bankSlipUrl), bankSlipUrl: p.bankSlipUrl || null }
   }),
 })
 
@@ -193,4 +193,22 @@ export async function issueEnrollmentBoletos(c: Ctx, id: string) {
     } catch { r.error = r.error || 'Boleto emitido, mas o PDF não pôde ser baixado agora.' }
   }
   return { boletos: results, pdfBase64: pages ? Buffer.from(await merged.save()).toString('base64') : null, studentName: e.studentName }
+}
+
+// Atualiza os dados cadastrais do aluno (vale para todas as matrículas dele, pelo CPF) e as observações desta matrícula.
+export async function updateStudent(c: Ctx, id: string, b: any) {
+  const e = await prisma.academicEnrollment.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId } })
+  if (!e) throw bad('Matrícula não encontrada.', 404)
+  const txt = (v: unknown, max = 200) => { const t = String(v ?? '').trim().slice(0, max); return t || null }
+  const name = String(b?.studentName ?? e.studentName).trim()
+  const cpf = String(b?.cpf ?? e.cpf).replace(/\D/g, '')
+  if (name.length < 5) throw bad('Informe o nome completo do aluno.')
+  if (cpf.length < 11) throw bad('CPF inválido.')
+  const birth = b?.birthDate ? new Date(`${String(b.birthDate).slice(0, 10)}T12:00:00Z`) : null
+  if (birth && Number.isNaN(birth.getTime())) throw bad('Data de nascimento inválida.')
+  await prisma.$transaction([
+    prisma.academicEnrollment.updateMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId, cpf: e.cpf }, data: { studentName: name, cpf, rg: txt(b?.rg, 30), email: txt(b?.email), phone: txt(b?.phone, 30), birthDate: birth, address: txt(b?.address, 300), city: txt(b?.city, 100), state: txt(b?.state, 2)?.toUpperCase() ?? null } }),
+    prisma.academicEnrollment.update({ where: { id }, data: { notes: txt(b?.notes, 2000), cohort: b?.cohort !== undefined ? txt(b.cohort, 60) : e.cohort } }),
+  ])
+  return { ok: true }
 }
