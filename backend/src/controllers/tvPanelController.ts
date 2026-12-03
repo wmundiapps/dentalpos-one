@@ -12,7 +12,7 @@ export async function createLink(req: AuthRequest, res: Response) {
   try {
     const { clinicId, tenantId, id: actorId } = req.user!
     const kind = req.body?.kind === 'CHECKIN' ? 'CHECKIN' : 'TV'
-    const token = randomBytes(32).toString('base64url')
+    const token = randomBytes(32).toString('hex') // só letras e números: não quebra ao colar no WhatsApp (que come o _ e o -)
     await prisma.$transaction([
       prisma.tvPanelLink.deleteMany({ where: { clinicId, kind } }),
       prisma.tvPanelLink.create({ data: { clinicId, tenantId, tokenHash: hash(token), kind, createdById: actorId } }),

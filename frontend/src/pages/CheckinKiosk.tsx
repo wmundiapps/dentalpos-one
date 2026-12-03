@@ -100,7 +100,7 @@ export default function CheckinKiosk() {
   );
   const big = { fontSize: { xs: 28, md: 44 }, fontWeight: 900, color: "#0f5132", lineHeight: 1.15 } as const;
 
-  if (!token) return shell(<Alert severity="error">Link do tablet incompleto. Gere o link em Painel de atendimentos.</Alert>);
+  if (token.length < 43) return shell(<Alert severity="error">Este link do tablet está incompleto ou foi alterado (aplicativos como o WhatsApp podem cortar caracteres). Gere um novo link em Painel de atendimentos &gt; Tablet de chegada e abra-o direto no navegador do tablet.</Alert>);
 
   if (screen === "done" && out) {
     const ok = out.status === "ARRIVED";
