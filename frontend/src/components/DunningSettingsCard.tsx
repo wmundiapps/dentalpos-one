@@ -40,7 +40,7 @@ export default function DunningSettingsCard() {
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 800 }}>Régua de cobrança do paciente</Typography>
           <Typography variant="body2" color="text.secondary">
-            Avisos automáticos ao paciente com pagamento em atraso: todo dia do 1º ao 15º dia, depois no 20º e no 30º dia e, a partir do 31º dia, o aviso de que a cobrança foi encaminhada ao departamento jurídico. Para de enviar assim que o pagamento é baixado.
+            Avisos automáticos ao paciente com pagamento em atraso: nos dias 1, 3, 5, 7, 10, 15, 20 e 30 de atraso e, a partir do 31º dia, o aviso de que a cobrança foi encaminhada ao departamento jurídico. Vale para pacientes e para as mensalidades dos alunos do Acadêmico. Para de enviar assim que o pagamento é baixado.
           </Typography>
         </Box>
       </Box>

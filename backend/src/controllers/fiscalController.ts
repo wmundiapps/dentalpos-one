@@ -95,3 +95,7 @@ export async function receitaSaudePending(req: AuthRequest, res: Response) {
 export async function receitaSaudeExport(req: AuthRequest, res: Response) {
   try { return res.json(await receitaSaude.exportFile(ctx(req), req.body)) } catch (e) { return falha(res, e, "Erro ao gerar o arquivo da Receita Saude.") }
 }
+
+export async function monthPending(req: AuthRequest, res: Response) {
+  try { return res.json(await fiscal.monthPending(ctx(req))) } catch (e) { return falha(res, e, "Erro ao carregar as pendencias do mes.") }
+}

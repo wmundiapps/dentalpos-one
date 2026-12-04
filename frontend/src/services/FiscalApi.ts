@@ -4,7 +4,7 @@ export interface FiscalDoc { id: string; payerName: string; payerDocument?: stri
 export interface FiscalAlertRow { id: string; fiscalDocumentId?: string | null; title: string; description?: string | null; priority: string; resolved: boolean; createdAt: string; }
 export interface FiscalSendRow { id: string; fiscalDocumentId: string; channel: string; destination: string; recipientName?: string | null; status: string; sentAt?: string | null; failureReason?: string | null; createdAt: string; }
 export interface FiscalSummaryData { confirmedPayments: number; pendingDocuments: number; issuedDocuments: number; deliveryFailures: number; pendingTaxValue: number; }
-export interface FiscalRuleData { autoProcess: boolean; issueDelayMinutes: number; defaultKindPJ: string; defaultKindPF: string; sendChannels: string; requireAccountantApproval: boolean; serviceCode?: string | null; issRate?: number | null; accountantEmail?: string | null; adminEmail?: string | null; }
+export interface FiscalRuleData { autoProcess: boolean; issueDelayMinutes: number; defaultKindPJ: string; defaultKindPF: string; sendChannels: string; requireAccountantApproval: boolean; serviceCode?: string | null; issRate?: number | null; accountantEmail?: string | null; adminEmail?: string | null; noticeEmails?: string | null; autoReceipt?: boolean; }
 
 export interface RsProfessional { id: string; name: string; cro: string; cpfOk: boolean; }
 export interface RsPending { id: string; payerName: string; payerDocument?: string | null; description?: string | null; amount: number; paymentDate?: string | null; year: number | null; exported: boolean; problem: string | null; }
@@ -21,8 +21,11 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json();
 }
 
+export interface FiscalMonthPending { currentMonth: string; totalPending: number; totalAmount: number; months: Array<{ competence: string; total: number; amount: number; byKind: Record<string, { count: number; amount: number }> }> }
+
 export const FiscalApi = {
   summary: () => req<FiscalSummaryData>("/fiscal/summary"),
+  monthPending: () => req<FiscalMonthPending>("/fiscal/month-pending"),
   documents: (grupo?: string) => req<FiscalDoc[]>(`/fiscal/documents${grupo ? `?grupo=${grupo}` : ""}`),
   alerts: () => req<FiscalAlertRow[]>("/fiscal/alerts"),
   sends: (status?: string) => req<FiscalSendRow[]>(`/fiscal/sends${status ? `?status=${status}` : ""}`),
