@@ -3,7 +3,7 @@ const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 export interface DunningPreviewRow { patientName: string; stage: string; daysOverdue: number; amount: number; channels: string[]; missingContact: string[] }
 export interface DunningNoticeRow { id: string; stage: string; channel: string; status: string; sentAt: string | null; errorMessage: string | null; createdAt: string }
 export interface DunningState {
-  enabled: boolean; since: string | null; includeOlder: boolean; channels: string[]; activeChannels: string[]; channelOptions: string[]; ready: boolean; multiReady: boolean;
+  enabled: boolean; since: string | null; includeOlder: boolean; onlyWithCharge: boolean; channels: string[]; activeChannels: string[]; channelOptions: string[]; ready: boolean; multiReady: boolean;
   preview: DunningPreviewRow[]; recent: DunningNoticeRow[]; example: string; exampleLegal: string;
 }
 
@@ -23,7 +23,7 @@ async function parse<T>(response: Response): Promise<T> {
 
 export const DunningApi = {
   load: async () => parse<DunningState>(await fetch(`${API}/dunning`, { headers: headers() })),
-  save: async (input: { enabled?: boolean; includeOlder?: boolean; channels?: string[] }) =>
+  save: async (input: { enabled?: boolean; includeOlder?: boolean; onlyWithCharge?: boolean; channels?: string[] }) =>
     parse<unknown>(await fetch(`${API}/dunning/settings`, { method: "PUT", headers: headers(true), body: JSON.stringify(input) })),
 };
 

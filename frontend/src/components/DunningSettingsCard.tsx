@@ -68,6 +68,7 @@ export default function DunningSettingsCard() {
             </Alert>
           )}
         </Box>
+        <FormControlLabel control={<Switch checked={data.onlyWithCharge} onChange={(_, v) => void save({ onlyWithCharge: v })} />} label="Cobrar só quem tem boleto gerado no CompletoDonto (parcelas sem boleto, como as migradas do Clinicorp, ficam de fora)" />
         <FormControlLabel control={<Switch checked={data.includeOlder} onChange={(_, v) => void save({ includeOlder: v })} />} label="Incluir também dívidas que já estavam vencidas antes de ligar" />
       </Box>
       {data.enabled && !data.includeOlder && data.since && (
