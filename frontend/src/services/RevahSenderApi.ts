@@ -42,3 +42,7 @@ export async function saveSender(input: Record<string, unknown>): Promise<RevahS
 export async function sendTest(input: { channel: string; destination: string; content: string; contactName?: string }): Promise<unknown> {
   return parse<unknown>(await fetch(`${API}/revah/send`, { method: "POST", headers: headers(true), body: JSON.stringify(input) }));
 }
+export interface WhatsappTestResult { ok: boolean; provider: string; messageId?: string; usado?: string }
+export async function testWhatsapp(input: { to: string; purpose?: "CONFIRMACAO" | "LEMBRETE" | "COBRANCA" }): Promise<WhatsappTestResult> {
+  return parse<WhatsappTestResult>(await fetch(`${API}/revah/senders/test`, { method: "POST", headers: headers(true), body: JSON.stringify(input) }));
+}

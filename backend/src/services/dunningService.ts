@@ -126,7 +126,7 @@ export async function dunningCandidates(clinicId: string, tenantId: string, sett
     .filter(c => c.channels.length > 0)
 }
 
-async function sendNotice(notice: { id: string; clinicId: string; tenantId: string; channel: string; message: string; scheduledFor: Date; financialEntryId: string }, destination: string, contactName: string) {
+async function sendNotice(notice: { id: string; clinicId: string; tenantId: string; channel: string; message: string; scheduledFor: Date; financialEntryId: string }, destination: string, contactName: string, waVars?: string[]) {
   const channel = notice.channel as RevahChannel
   const fail = async (message: string) => {
     // Tenta de novo a cada 30 minutos por até 24h; depois desiste e deixa FAILED para o gestor ver.
@@ -144,7 +144,7 @@ async function sendNotice(notice: { id: string; clinicId: string; tenantId: stri
   if (!Object.keys(credentials).length || credentials.simulated === true) return fail(`Credenciais reais de ${channel} ainda não configuradas.`)
   const address = sender ? sender.address : 'CompletoDonto <contato@dentalpos.com.br>'
   try {
-    const result = await dispatchRevah(channel, destination, notice.message, channel === 'EMAIL' ? { ...credentials, subject: 'Aviso de pagamento em atraso' } : credentials, address)
+    const result = await dispatchRevah(channel, destination, notice.message, channel === 'EMAIL' ? { ...credentials, subject: 'Aviso de pagamento em atraso' } : credentials, address, { purpose: 'COBRANCA', vars: waVars })
     if (result.simulated) return fail(`O provedor ${result.provider} está em modo simulado.`)
     await prisma.$transaction([
       prisma.dunningNotice.update({ where: { id: notice.id }, data: { status: 'SENT', sentAt: new Date(), errorMessage: null } }),
@@ -195,7 +195,14 @@ export async function processDunning(clinicId?: string, nowOverride?: Date) {
         if (!entry || ['PAID', 'CANCELLED'].includes(entry.status)) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'CANCELLED', errorMessage: 'Lançamento quitado ou cancelado.' } }); continue }
         const destination = n.channel === 'EMAIL' ? entry.patient?.email || '' : entry.patient?.phone || ''
         if (!destination) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'FAILED', errorMessage: 'Paciente sem contato cadastrado.' } }); continue }
-        await sendNotice(n, destination, entry.patient?.fullName || '')
+        // Variáveis do modelo de cobrança do WhatsApp: nome, valor, vencimento e link de pagamento.
+        let waVars: string[] | undefined
+        if (n.channel === 'WHATSAPP') {
+          const full = await prisma.financialEntry.findFirst({ where: { id: n.financialEntryId, clinicId: n.clinicId }, select: { amount: true, dueDate: true } })
+          const charge = await prisma.receivableCharge.findFirst({ where: { clinicId: n.clinicId, financialEntryId: n.financialEntryId, status: { notIn: ['PAGO', 'CANCELADO'] } }, select: { invoiceUrl: true }, orderBy: { createdAt: 'desc' } }).catch(() => null)
+          if (full) waVars = [(entry.patient?.fullName || '').trim().split(/\s+/)[0] || 'paciente', brl(Number(full.amount)), dmy(full.dueDate.toISOString().slice(0, 10)), charge?.invoiceUrl || 'fale com a nossa recepção']
+        }
+        await sendNotice(n, destination, entry.patient?.fullName || '', waVars)
       }
     }
   } finally {

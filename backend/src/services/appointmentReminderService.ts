@@ -195,7 +195,15 @@ export async function processDueAppointmentReminders() {
           : message
 
         const finalText = text + cashbacksmartFooter(channel, reminder.type, appointment.status)
-        const result = await dispatchRevah(channel, destination, finalText, credentials, sender?.address)
+        // Modelo do WhatsApp: confirmação (ao agendar) ou lembrete. Variáveis: nome, data, hora, dentista.
+        const brt = { timeZone: 'America/Sao_Paulo' } as const
+        const waVars = [
+          appointment.patient.fullName.trim().split(/\s+/)[0] || 'paciente',
+          appointment.scheduledAt.toLocaleDateString('pt-BR', { ...brt, day: '2-digit', month: '2-digit', year: 'numeric' }),
+          appointment.scheduledAt.toLocaleTimeString('pt-BR', { ...brt, hour: '2-digit', minute: '2-digit' }),
+          formatDoctorName(appointment.doctor),
+        ]
+        const result = await dispatchRevah(channel, destination, finalText, credentials, sender?.address, { purpose: reminder.type === 'ON_BOOKING' ? 'CONFIRMACAO' : 'LEMBRETE', vars: waVars })
 
         if (result.simulated) {
           await postponeWithError(reminder.id, `O provedor ${result.provider} está em modo simulado.`)
