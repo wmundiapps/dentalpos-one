@@ -690,6 +690,7 @@ router.get('/accounting/accountant-access', requirePermission('accounting.portal
 router.post('/accounting/accountant-access', requirePermission('accounting.portal'), backofficeController.createAccountantAccess)
 router.put('/accounting/accountant-access/:id', requirePermission('accounting.portal'), backofficeController.updateAccountantAccess)
 router.get('/fiscal/summary', requirePermission('accounting.view'), fiscalController.summary)
+router.get('/fiscal/month-pending', requirePermission('accounting.view'), fiscalController.monthPending)
 router.get('/fiscal/documents', requirePermission('accounting.view'), fiscalController.documents)
 router.get('/fiscal/alerts', requirePermission('accounting.view'), fiscalController.alerts)
 router.get('/fiscal/sends', requirePermission('accounting.view'), fiscalController.sends)

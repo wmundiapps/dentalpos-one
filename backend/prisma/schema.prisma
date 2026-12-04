@@ -2502,6 +2502,10 @@ model FiscalRule {
   issRate                   Decimal? @db.Decimal(5, 2)
   accountantEmail           String?
   adminEmail                String?
+  noticeEmails              String?
+  lastNoticeOn              String?
+  lastAutoOn                String?
+  autoReceipt               Boolean  @default(false)
   createdAt                 DateTime @default(now()) @db.Timestamp(3)
   updatedAt                 DateTime @default(now()) @db.Timestamp(3)
 }

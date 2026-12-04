@@ -12,7 +12,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import PageHeader from "../components/PageHeader";
 import ReceitaSaudeLoteDialog from "../components/ReceitaSaudeLoteDialog";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
-import { FiscalApi, type FiscalAlertRow, type FiscalDoc, type FiscalRuleData, type FiscalSendRow, type FiscalSummaryData } from "../services/FiscalApi";
+import { FiscalApi, type FiscalAlertRow, type FiscalDoc, type FiscalMonthPending, type FiscalRuleData, type FiscalSendRow, type FiscalSummaryData } from "../services/FiscalApi";
 
 type Cor = "default" | "success" | "info" | "warning" | "error";
 const STATUS: Record<string, { label: string; color: Cor }> = {
@@ -35,6 +35,7 @@ const hora = (v?: string | null) => (v ? new Date(v).toLocaleString("pt-BR") : "
 
 export default function FiscalAutomation() {
   const [summary, setSummary] = useState<FiscalSummaryData | null>(null);
+  const [monthly, setMonthly] = useState<FiscalMonthPending | null>(null);
   const [docs, setDocs] = useState<FiscalDoc[]>([]);
   const [alerts, setAlerts] = useState<FiscalAlertRow[]>([]);
   const [sends, setSends] = useState<FiscalSendRow[]>([]);
@@ -52,6 +53,7 @@ export default function FiscalAutomation() {
     try {
       const [s, d, a, e] = await Promise.all([FiscalApi.summary(), FiscalApi.documents(grupo), FiscalApi.alerts(), FiscalApi.sends(sendFilter)]);
       setSummary(s); setDocs(d); setAlerts(a); setSends(e);
+      FiscalApi.monthPending().then(setMonthly).catch(() => setMonthly(null));
     } catch (err) { setError(err instanceof Error ? err.message : "Erro ao carregar."); }
   }, [grupo, sendFilter]);
   useEffect(() => { void load(); }, [load]);
@@ -92,6 +94,20 @@ export default function FiscalAutomation() {
       <Alert severity="warning" sx={{ mb: 3 }}>{"Receita Sa\u00fade: gere o arquivo em lote aqui e importe no Carn\u00ea-Le\u00e3o Web (ou lance no app da Receita) e registre o n\u00famero do recibo aqui. NFS-e emitida fora do sistema tamb\u00e9m \u00e9 registrada aqui, com o n\u00famero da nota."}</Alert>
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice("")}>{notice}</Alert>}
+
+      {monthly && monthly.totalPending > 0 && (
+        <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 3, borderColor: "warning.main" }}>
+          <Typography sx={{ fontWeight: 900, mb: 0.5 }}>Falta emitir: {monthly.totalPending} documento(s) — {monthly.totalAmount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Por mês de competência. Nos dois últimos dias do mês o sistema também avisa por e-mail.</Typography>
+          {monthly.months.map((m) => (
+            <Box key={m.competence} sx={{ display: "flex", justifyContent: "space-between", gap: 2, py: 0.6, borderTop: "1px solid", borderColor: "divider", flexWrap: "wrap" }}>
+              <Typography sx={{ fontWeight: 800 }}>{m.competence === "sem-competencia" ? "Sem competência" : `${m.competence.slice(5, 7)}/${m.competence.slice(0, 4)}`}{m.competence === monthly.currentMonth ? " (mês atual)" : ""}</Typography>
+              <Typography variant="body2">{Object.entries(m.byKind).map(([k, v]) => `${v.count} ${k === "NFSE" ? "NFS-e" : k === "RECIBO" ? "recibo(s)" : "Receita Saúde"}`).join(" • ")}</Typography>
+              <Typography sx={{ fontWeight: 800 }}>{m.total} • {m.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Typography>
+            </Box>
+          ))}
+        </Paper>
+      )}
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)", xl: "repeat(5, 1fr)" }, gap: 2, mb: 3 }}>
         <Resumo titulo="Pagamentos confirmados" valor={String(summary?.confirmedPayments ?? "-")} icone={<PaymentsIcon />} onClick={() => filtrar("")} />
@@ -213,6 +229,8 @@ export default function FiscalAutomation() {
             <TextField label="Canais de envio (EMAIL, WHATSAPP, SMS)" value={rules.sendChannels} onChange={(e) => setRules({ ...rules, sendChannels: e.target.value })} helperText={"Separe por v\u00edrgula. E-mail funciona mesmo sem canal configurado."} />
             <TextField type="email" label="E-mail do contador (recebe c\u00f3pia de cada documento)" value={rules.accountantEmail || ""} onChange={(e) => setRules({ ...rules, accountantEmail: e.target.value })} />
             <TextField type="email" label="E-mail do administrativo (recebe c\u00f3pia de cada documento)" value={rules.adminEmail || ""} onChange={(e) => setRules({ ...rules, adminEmail: e.target.value })} />
+            <TextField label="E-mails que recebem o aviso de fim de mês" value={rules.noticeEmails || ""} onChange={(e) => setRules({ ...rules, noticeEmails: e.target.value })} helperText="Nos dois últimos dias do mês avisamos o que falta emitir. Separe vários e-mails por vírgula. Também recebem o contador e o administrativo acima." />
+            <FormControlLabel control={<Switch checked={Boolean(rules.autoReceipt)} onChange={(e) => setRules({ ...rules, autoReceipt: e.target.checked })} />} label="Emitir e enviar o recibo ao paciente automaticamente (documentos do tipo Recibo)" />
             <TextField label={"C\u00f3digo do servi\u00e7o (NFS-e)"} value={rules.serviceCode || ""} onChange={(e) => setRules({ ...rules, serviceCode: e.target.value })} />
             <TextField type="number" label={"Al\u00edquota de ISS (%)"} value={rules.issRate ?? ""} onChange={(e) => setRules({ ...rules, issRate: e.target.value === "" ? null : Number(e.target.value) })} />
           </DialogContent>

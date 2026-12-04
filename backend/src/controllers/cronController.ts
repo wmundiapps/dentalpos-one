@@ -6,6 +6,7 @@ import { processDueAppointmentReminders } from '../services/appointmentReminderS
 import { processDunning } from '../services/dunningService'
 import { processDailyLabRisk, processDueLabNotifications } from '../services/labNotificationService'
 import { processFollowUps } from '../services/followUpService'
+import { processFiscalDaily, processMonthEndNotice } from '../services/fiscalService'
 import { processDueReminders } from '../services/dueRemindersService'
 import { processSubscriptionJobs } from '../services/subscriptionService'
 import { verifyGithubToken } from '../services/githubOidc'
@@ -28,6 +29,8 @@ export async function reminders(req: Request, res: Response) {
     await processDailyLabRisk().then(() => processDueLabNotifications()).catch((e) => console.error('Avisos do laboratório:', e))
     await processDunning().catch((e) => console.error('Régua de cobrança:', e))
     await processAbsenceRecalls().catch((e) => console.error('Retorno de pacientes ausentes:', e))
+    await processFiscalDaily().catch((e) => console.error('Rotina fiscal:', e))
+    await processMonthEndNotice().catch((e) => console.error('Aviso fiscal de fim de mês:', e))
     await processDueReminders().catch((e) => console.error('Lembretes de vencimento:', e))
     await processSubscriptionJobs().catch((e) => console.error('Assinaturas:', e))
     await processMembershipBilling().catch((e) => console.error('Assinatura de pacientes:', e))

@@ -20,6 +20,14 @@ function cleanEmail(v: any) {
   return e
 }
 
+// Lista de e-mails separados por vírgula, ponto e vírgula ou espaço (guardada com vírgula).
+function cleanEmailList(v: any) {
+  const list = String(v || "").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
+  const bad = list.find((e) => !EMAIL_RE.test(e))
+  if (bad) throw new Error(`E-mail invalido: ${bad}`)
+  return list.length ? [...new Set(list)].join(",") : null
+}
+
 export async function getRule(c: Ctx) {
   const found = await prisma.fiscalRule.findUnique({ where: { clinicId: c.clinicId } })
   if (found) return found
@@ -41,6 +49,8 @@ export async function saveRule(c: Ctx, body: any) {
       serviceCode: body?.serviceCode ? String(body.serviceCode) : null,
       accountantEmail: cleanEmail(body?.accountantEmail),
       adminEmail: cleanEmail(body?.adminEmail),
+      noticeEmails: cleanEmailList(body?.noticeEmails),
+      autoReceipt: Boolean(body?.autoReceipt),
       issRate: body?.issRate !== undefined && body?.issRate !== null && body?.issRate !== "" ? Number(body.issRate) : null,
       updatedAt: new Date(),
     },
@@ -270,4 +280,117 @@ export async function processPending(c: Ctx) {
   for (const t of todos) await refreshAlerts(c, t.id)
   const aguardando = await prisma.fiscalDocument.count({ where: { clinicId: c.clinicId, status: { in: PENDENTES } } })
   return { importados: sync.criados, liberados: liberados.count, enviados, aguardandoEmissao: aguardando }
+}
+
+// ===== Automação diária e aviso de fim de mês =====
+const brtNow = (d = new Date()) => new Date(d.getTime() - 3 * 3600000)
+const brtISO = (d = new Date()) => brtNow(d).toISOString().slice(0, 10)
+const monthLabel = (ym: string) => `${ym.slice(5, 7)}/${ym.slice(0, 4)}`
+const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+// Pendências por competência (mês), separadas por tipo de documento. Base do painel "pendentes do mês" e do aviso por e-mail.
+export async function monthPending(c: Ctx, months = 3) {
+  const docs = await prisma.fiscalDocument.findMany({
+    where: { clinicId: c.clinicId, status: { in: PENDENTES } },
+    select: { competence: true, kind: true, amount: true, paymentDate: true },
+    take: 5000,
+  })
+  const by = new Map<string, { competence: string; total: number; amount: number; byKind: Record<string, { count: number; amount: number }> }>()
+  for (const d of docs) {
+    const key = d.competence || "sem-competencia"
+    const row = by.get(key) || { competence: key, total: 0, amount: 0, byKind: {} }
+    row.total += 1
+    row.amount += Number(d.amount)
+    const k = (row.byKind[d.kind] = row.byKind[d.kind] || { count: 0, amount: 0 })
+    k.count += 1
+    k.amount += Number(d.amount)
+    by.set(key, row)
+  }
+  const list = [...by.values()].sort((a, b) => b.competence.localeCompare(a.competence))
+  const current = brtISO().slice(0, 7)
+  return { currentMonth: current, months: list.slice(0, Math.max(1, months + 6)), totalPending: docs.length, totalAmount: docs.reduce((s, d) => s + Number(d.amount), 0) }
+}
+
+async function sendPlainEmail(c: Ctx, to: string, subject: string, text: string, fromName: string) {
+  const sender = await senderFor(c, "EMAIL")
+  let creds: any = sender ? decryptSecret<any>(sender.encryptedCredentials) || {} : null
+  let remetente = sender?.address
+  if (!creds && process.env.RESEND_API_KEY) { creds = { apiKey: process.env.RESEND_API_KEY }; remetente = `${fromName} <contato@dentalpos.com.br>` }
+  if (!creds) throw new Error("Canal EMAIL nao configurado em Canais de Envio.")
+  const r = await dispatchRevah("EMAIL" as RevahChannel, to, text, { ...creds, subject }, remetente)
+  if (r.simulated) throw new Error("Envio simulado: canal de e-mail sem credenciais reais.")
+}
+
+// Recibo automático: documentos do tipo RECIBO recebem numeração sequencial da clínica e vão por e-mail ao paciente.
+async function autoIssueReceipts(c: Ctx) {
+  const abertos = await prisma.fiscalDocument.findMany({ where: { clinicId: c.clinicId, kind: "RECIBO", status: "AGUARDANDO_EMISSAO" }, orderBy: { paymentDate: "asc" }, take: 100 })
+  let emitidos = 0
+  for (const d of abertos) {
+    const ano = (d.paymentDate || new Date()).getFullYear()
+    const ultimos = await prisma.fiscalDocument.count({ where: { clinicId: c.clinicId, kind: "RECIBO", documentNumber: { startsWith: `R-${ano}-` } } })
+    const numero = `R-${ano}-${String(ultimos + 1).padStart(5, "0")}`
+    await prisma.fiscalDocument.update({ where: { id: d.id }, data: { status: "EMITIDO", issuedAt: new Date(), documentNumber: numero, failureReason: null, updatedAt: new Date() } })
+    await sendDocument(c, d.id).catch(() => [])
+    emitidos++
+  }
+  return emitidos
+}
+
+// Roda uma vez por dia (a partir das 7h de Brasília) para cada clínica: importa os pagamentos recebidos, libera os programados e, se ligado, emite os recibos.
+export async function processFiscalDaily(now = new Date()) {
+  const hoje = brtISO(now)
+  if (brtNow(now).getUTCHours() < 7) return
+  const rules = await prisma.fiscalRule.findMany({ select: { clinicId: true, tenantId: true, autoReceipt: true, lastAutoOn: true } })
+  for (const r of rules) {
+    if (r.lastAutoOn === hoje) continue
+    const c: Ctx = { clinicId: r.clinicId, tenantId: r.tenantId, actorId: "SISTEMA" }
+    try {
+      await processPending(c)
+      if (r.autoReceipt) await autoIssueReceipts(c)
+      await prisma.fiscalRule.update({ where: { clinicId: r.clinicId }, data: { lastAutoOn: hoje } })
+    } catch (e) { console.error("Rotina fiscal diaria:", e) }
+  }
+}
+
+// Nos dois últimos dias do mês (a partir das 9h de Brasília), avisa por e-mail o que ainda falta emitir. Um aviso por dia, por clínica.
+export async function processMonthEndNotice(now = new Date()) {
+  const b = brtNow(now)
+  if (b.getUTCHours() < 9) return
+  const hoje = brtISO(now)
+  const diasNoMes = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 0)).getUTCDate()
+  if (b.getUTCDate() < diasNoMes - 1) return
+  const mes = hoje.slice(0, 7)
+  const rules = await prisma.fiscalRule.findMany()
+  for (const r of rules) {
+    if (r.lastNoticeOn === hoje) continue
+    const c: Ctx = { clinicId: r.clinicId, tenantId: r.tenantId, actorId: "SISTEMA" }
+    try {
+      // Destinatários: lista própria + administrativo + contador; sem nenhum, os administradores da clínica.
+      let to = [...String(r.noticeEmails || "").split(","), r.adminEmail || "", r.accountantEmail || ""].map((e) => e.trim().toLowerCase()).filter(Boolean)
+      if (!to.length) {
+        const admins = await prisma.user.findMany({ where: { clinicId: r.clinicId, role: "ADMIN", isActive: true }, select: { email: true }, take: 5 }).catch(() => [])
+        to = admins.map((a) => a.email.toLowerCase())
+      }
+      to = [...new Set(to)]
+      if (!to.length) continue
+      await processPending(c)
+      const p = await monthPending(c)
+      if (!p.totalPending) { await prisma.fiscalRule.update({ where: { clinicId: r.clinicId }, data: { lastNoticeOn: hoje } }); continue }
+      const clinic = await prisma.clinic.findUnique({ where: { id: r.clinicId }, select: { name: true } })
+      const nome = clinic?.name || "CompletoDonto"
+      const nomes: Record<string, string> = { NFSE: "notas fiscais (NFS-e)", RECEITA_SAUDE: "Receita Saúde", RECIBO: "recibos" }
+      const linhas = p.months.map((m) => `• ${m.competence === "sem-competencia" ? "Sem competência" : monthLabel(m.competence)}: ${m.total} documento(s), ${brl(m.amount)} — ${Object.entries(m.byKind).map(([k, v]) => `${v.count} ${nomes[k] || k}`).join(", ")}`)
+      const texto = [
+        `Atenção: o mês de ${monthLabel(mes)} está terminando e ainda há notas e recibos de pacientes sem emitir em ${nome}.`,
+        "",
+        `Total pendente: ${p.totalPending} documento(s), ${brl(p.totalAmount)}.`,
+        ...linhas,
+        "",
+        "Abra Fiscal e Contabilidade > Automação fiscal e emita (ou registre a emissão) antes da virada do mês.",
+      ].join("\n")
+      let enviados = 0
+      for (const dest of to) { try { await sendPlainEmail(c, dest, `Falta emitir ${p.totalPending} nota(s)/recibo(s) — ${nome}`, texto, nome); enviados++ } catch (e) { console.error("Aviso fiscal de fim de mes:", e) } }
+      if (enviados > 0) await prisma.fiscalRule.update({ where: { clinicId: r.clinicId }, data: { lastNoticeOn: hoje } })
+    } catch (e) { console.error("Aviso fiscal de fim de mes:", e) }
+  }
 }
