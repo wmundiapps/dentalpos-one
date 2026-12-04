@@ -664,6 +664,7 @@ router.post('/billing/subscription/cancel', requirePermission('settings.edit'), 
 router.post('/billing/subscription/reactivate', subscriptionController.reactivate)
 router.post('/billing/subscription/card', subscriptionController.addCard)
 router.put('/revah/senders', requirePermission('marketing.send'), revahSenderController.upsert)
+router.post('/revah/senders/test', requirePermission('marketing.send'), revahSenderController.testSend)
 router.get('/revah-bridge/status', requirePermission('marketing.view'), revahBridgeController.status)
 router.post('/revah-bridge/sso', requirePermission('marketing.view'), revahBridgeController.sso)
 router.post('/revah-bridge/sync', requirePermission('marketing.send'), revahBridgeController.syncNow)
