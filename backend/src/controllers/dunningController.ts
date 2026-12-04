@@ -43,6 +43,7 @@ export async function updateSettings(req: AuthRequest, res: Response) {
     const b = req.body || {}
     const next = { ...current }
     if (typeof b.includeOlder === 'boolean') next.includeOlder = b.includeOlder
+    if (typeof b.onlyWithCharge === 'boolean') next.onlyWithCharge = b.onlyWithCharge
     if (Array.isArray(b.channels)) {
       const picked = [...new Set((b.channels as unknown[]).map(String))].filter(c => (DUNNING_CHANNELS as readonly string[]).includes(c)) as typeof next.channels
       if (!picked.length) return res.status(400).json({ error: 'Escolha pelo menos um canal de envio.' })

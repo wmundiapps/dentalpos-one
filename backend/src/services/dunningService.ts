@@ -13,7 +13,7 @@ const LEGAL_UNTIL = 60
 const START_HOUR_BRT = 9
 let running = false
 
-export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[] }
+export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[]; onlyWithCharge: boolean }
 
 // Vários canais por aviso exigem o índice único (lançamento, etapa, canal). Sem ele, só o primeiro canal é usado (não perde nem duplica aviso).
 const MULTI_INDEX = 'DunningNotice_financialEntryId_stage_channel_key'
@@ -60,18 +60,19 @@ export function dunningMessage(stage: string, c: DunningCtx) {
 
 export async function loadDunningSettings(clinicId: string): Promise<DunningSettings> {
   const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: FLAG_KEY } } })
-  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown }
+  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown; onlyWithCharge?: boolean }
   const valid = (c: unknown): c is RevahChannel => (DUNNING_CHANNELS as readonly string[]).includes(String(c))
   let channels = Array.isArray(meta.channels) ? [...new Set(meta.channels.filter(valid))] : []
   if (!channels.length && valid(meta.channel)) channels = [meta.channel]
   // Padrão e-mail: é o único canal que funciona sem configurar nada.
   if (!channels.length) channels = ['EMAIL']
   // Padrão desligado: a régua só começa a enviar quando o gestor liga.
-  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels }
+  // Padrão: só cobra quem tem boleto/cobrança gerada aqui (parcelas sem cobrança, como as migradas, ficam de fora).
+  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels, onlyWithCharge: meta.onlyWithCharge !== false }
 }
 
 export async function saveDunningSettings(clinicId: string, tenantId: string, s: DunningSettings) {
-  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0] }
+  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0], onlyWithCharge: s.onlyWithCharge }
   await prisma.tenantFeatureFlag.upsert({
     where: { clinicId_key: { clinicId, key: FLAG_KEY } },
     update: { enabled: s.enabled, metadata },
@@ -92,11 +93,18 @@ export async function dunningCandidates(clinicId: string, tenantId: string, sett
     select: { id: true, patientId: true, origin: true, originId: true, amount: true, dueDate: true, patient: { select: { fullName: true, phone: true, email: true } } },
     take: 1000
   })
+  // Só entra quem tem boleto (ou link de pagamento) ativo gerado no CompletoDonto.
+  let withCharge: Set<string> | null = null
+  if (settings.onlyWithCharge && entries.length) {
+    const charges = await prisma.receivableCharge.findMany({ where: { clinicId, financialEntryId: { in: entries.map(e => e.id) }, status: { notIn: ['PAGO', 'CANCELADO'] }, billingType: { in: ['BOLETO', 'UNDEFINED'] } }, select: { financialEntryId: true } })
+    withCharge = new Set(charges.map(c => c.financialEntryId))
+  }
   const out: Candidate[] = []
   const studentIds = [...new Set(entries.filter((e) => !e.patientId && e.origin === 'ACADEMICO' && e.originId).map((e) => e.originId as string))]
   const students = studentIds.length ? await prisma.academicEnrollment.findMany({ where: { id: { in: studentIds }, clinicId, status: 'ACTIVE' }, select: { id: true, studentName: true, phone: true, email: true } }) : []
   const student = new Map(students.map((x) => [x.id, x]))
   for (const e of entries) {
+    if (withCharge && !withCharge.has(e.id)) continue
     const who = e.patient ?? (e.originId ? student.get(e.originId) : undefined)
     if (!who) continue
     const patientName = 'fullName' in who ? who.fullName : who.studentName
