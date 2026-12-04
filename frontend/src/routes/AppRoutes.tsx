@@ -54,6 +54,7 @@ const Notifications = lazy(() => import("../pages/Notifications"));
 const Operations = lazy(() => import("../pages/Operations"));
 const OperationalEvidence = lazy(() => import("../pages/OperationalEvidence"));
 const PatientFlow = lazy(() => import("../pages/PatientFlow"));
+const Vault = lazy(() => import("../pages/Vault"));
 const PatientJourney = lazy(() => import("../pages/PatientJourney"));
 const PaymentCenter = lazy(() => import("../pages/PaymentCenter"));
 const Revah = lazy(() => import("../pages/Revah"));
@@ -263,6 +264,8 @@ export default function AppRoutes() {
         path="/orcamentos-tratamentos"
         element={<TreatmentPlanning />}
       />
+
+      <Route path="/cofre" element={<Vault />} />
 
       <Route
         path="/painel-atendimentos"
