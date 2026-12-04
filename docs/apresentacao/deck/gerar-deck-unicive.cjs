@@ -248,9 +248,9 @@ slide('dark', `
 <div class="kk w">EQUIPE À DISPOSIÇÃO</div>
 <h2 class="big w" style="font-size:62px">Acompanhamento próximo, do primeiro ao último dia</h2>
 <div class="sec">
-  <div class="sc"><b>6 horas por dia</b>Um profissional da WMundi® à disposição da Unicive, todos os dias, durante a implantação</div>
-  <div class="sc"><b>Visitas presenciais</b>Presença na Unicive durante o processo de instalação, sem custo adicional nos 6 primeiros meses</div>
-  <div class="sc"><b>Depois dos 6 meses</b>A Unicive paga somente deslocamento, estadia e alimentação quando precisar de assistência presencial</div>
+  <div class="sc"><b>2 horas presenciais por dia</b>Um profissional da WMundi® presente na Unicive, todos os dias, durante a implantação</div>
+  <div class="sc"><b>Assistência remota</b>Em horário comercial, ou em outro horário combinado com a Unicive</div>
+  <div class="sc"><b>Suporte</b>Equipe WMundi® à disposição por telefone e WhatsApp sempre que precisar</div>
 </div>
 <p class="note" style="background:rgba(255,255,255,.12);color:#fff;border-left-color:#D9A94F;margin-top:40px">Após os 90 dias, os demais módulos entram por ordem de prioridade definida com a Diretoria, com a mesma equipe de acompanhamento.</p>`);
 
@@ -266,7 +266,7 @@ slide('light', `
 <div class="inv2">
   <div><b>IA, WhatsApp, SMS e e-mail</b> contratados e pagos direto aos fornecedores, sem margem da WMundi®</div>
   <div><b>Aplicativos Apple e Android (opcional)</b> desenvolvimento e hospedagem: valores a definir em conjunto com a Diretoria</div>
-  <div><b>Equipe dedicada</b> 6 horas diárias à disposição da Unicive, com visitas presenciais, sem custo adicional nos 6 primeiros meses</div>
+  <div><b>Equipe dedicada</b> 2 horas presenciais por dia durante a implantação, mais assistência remota em horário comercial ou a combinar</div>
   <div><b>Polos e unidades avançadas</b> módulos adicionais com orçamento combinado previamente</div>
 </div>`);
 
