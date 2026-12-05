@@ -1,17 +1,18 @@
-import React, { useState } from 'react';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Screen, Card, H, H2, P, Btn, Field, Chips, Check, AlertBox } from '../src/ui/kit';
 import { ProfessionalInput, ProfessionalKind, KIND_COUNCIL, UFS, Mode, validateProfessional, CURRENT_TERM_VERSION } from '../src/pro/types';
 import { submitProfessional } from '../src/pro/api';
 import { PROFESSIONAL_LABEL } from '../src/profile/health';
+import { useDraft, getAccepted } from '../src/state/draft';
 
 export default function Profissional() {
   const r = useRouter();
-  const [kind, setKind] = useState<ProfessionalKind>('educador_fisico');
-  const [name, setName] = useState(''); const [num, setNum] = useState(''); const [cuf, setCuf] = useState('');
-  const [city, setCity] = useState(''); const [uf, setUf] = useState(''); const [email, setEmail] = useState('');
-  const [modes, setModes] = useState<Mode[]>(['online']); const [val, setVal] = useState('');
-  const [bio, setBio] = useState(''); const [term, setTerm] = useState(false); const [accV, setAccV] = useState(false);
+  const [d, setD] = useDraft('profissional', { kind: 'educador_fisico' as ProfessionalKind, name: '', num: '', cuf: '', city: '', uf: '', email: '', modes: ['online'] as Mode[], val: '', bio: '', term: false, accV: false });
+  const { kind, name, num, cuf, city, uf, email, modes, val, bio, term, accV } = d;
+  const put = (k: keyof typeof d) => (v: any) => setD((p) => ({ ...p, [k]: v }));
+  const setKind = put('kind'), setName = put('name'), setNum = put('num'), setCuf = put('cuf'), setCity = put('city'), setUf = put('uf'), setEmail = put('email'), setModes = put('modes'), setVal = put('val'), setBio = put('bio'), setTerm = put('term'), setAccV = put('accV');
+  useFocusEffect(useCallback(() => { getAccepted().then((a) => setTerm(a['termo-profissional'] === CURRENT_TERM_VERSION)); }, []));
   const [errs, setErrs] = useState<string[]>([]); const [res, setRes] = useState('');
 
   const send = async () => {
@@ -43,8 +44,7 @@ export default function Profissional() {
       <Field label="Valor da primeira avaliação (R$, entre 30 e 1.000)" keyboardType="decimal-pad" value={val} onChangeText={setVal} />
       <Field label="Apresentação curta (opcional)" value={bio} onChangeText={setBio} multiline />
       <Card>
-        <Btn title="Ler termo de adesão do profissional" kind="ghost" onPress={() => r.push({ pathname: '/documento', params: { id: 'termo-profissional' } })} />
-        <Check label="Li e aceito o termo de adesão do profissional" value={term} onChange={setTerm} />
+        <Check label="Toque para ler e aceitar o termo de adesão do profissional" value={term} onChange={() => r.push({ pathname: '/documento', params: { id: 'termo-profissional', aceitar: '1' } })} />
         <Check label="Aceito o valor da primeira avaliação informado acima e a forma de repasse" value={accV} onChange={setAccV} />
       </Card>
       {errs.map((e) => <AlertBox key={e} level="atencao" text={e} />)}

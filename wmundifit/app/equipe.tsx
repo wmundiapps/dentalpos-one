@@ -44,6 +44,7 @@ export default function Equipe() {
         </Card>
       ))}
       {!!msg && <AlertBox level="atencao" text={msg} />}
+      <Btn title="Ir para meu planejamento" onPress={() => r.replace('/(tabs)/treinar')} />
       <Btn title="Sou profissional e quero participar" kind="ghost" onPress={() => r.push('/profissional')} />
     </Screen>
   );

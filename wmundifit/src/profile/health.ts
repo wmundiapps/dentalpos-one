@@ -14,7 +14,7 @@ export type ConditionId = typeof CONDITIONS[number]['id'];
 
 export interface HealthForm {
   birthDate: string; // AAAA-MM-DD
-  sex: 'feminino' | 'masculino' | 'outro' | 'nao-informar';
+  sex: 'feminino' | 'masculino' | '';
   weightKg: number; heightCm: number;
   goal: GoalId; level: LevelId;
   minutesPerDay: number; daysPerWeek: number;
@@ -27,7 +27,7 @@ export interface HealthForm {
 }
 
 export const EMPTY_FORM: HealthForm = {
-  birthDate: '', sex: 'nao-informar', weightKg: 0, heightCm: 0, goal: 'bem-estar', level: 'bem-estar',
+  birthDate: '', sex: '', weightKg: 0, heightCm: 0, goal: 'bem-estar', level: 'bem-estar',
   minutesPerDay: 30, daysPerWeek: 3, conditions: [], otherNotes: '', mealsPerDay: 3, waterLiters: 1.5,
   fruitVegDaily: false, ultraProcessedOften: false, sleepHours: 7, smoker: false, alcohol: 'nunca',
   currentActivity: 'sedentario', sittingHours: 6, stress: 'medio', climate: 'temperado', city: '',
@@ -89,6 +89,7 @@ export function screen(f: HealthForm, age: number): Screening {
 export function validateForm(f: HealthForm): string[] {
   const e: string[] = [];
   if (!isValidAge(ageFromBirth(f.birthDate))) e.push('Data de nascimento inválida (idade entre 10 e 80 anos).');
+  if (f.sex !== 'feminino' && f.sex !== 'masculino') e.push('Informe o sexo (masculino ou feminino).');
   if (f.weightKg < 25 || f.weightKg > 300) e.push('Peso fora do intervalo (25 a 300 kg).');
   if (f.heightCm < 100 || f.heightCm > 230) e.push('Altura fora do intervalo (100 a 230 cm).');
   if (f.minutesPerDay < 5 || f.minutesPerDay > 180) e.push('Tempo por dia entre 5 e 180 minutos.');

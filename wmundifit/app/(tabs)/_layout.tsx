@@ -7,7 +7,7 @@ const icon = (e: string) => () => <Text style={{ fontSize: 20 }}>{e}</Text>;
 export default function TabsLayout() {
   const t = useTheme();
   return (
-    <Tabs screenOptions={{ headerStyle: { backgroundColor: t.card }, headerTintColor: t.text, tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line }, tabBarActiveTintColor: t.primary, tabBarInactiveTintColor: t.sub }}>
+    <Tabs backBehavior="history" screenOptions={{ headerStyle: { backgroundColor: t.card }, headerTintColor: t.text, tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line }, tabBarActiveTintColor: t.primary, tabBarInactiveTintColor: t.sub }}>
       <Tabs.Screen name="inicio" options={{ title: 'Início', tabBarIcon: icon('🏠') }} />
       <Tabs.Screen name="medir" options={{ title: 'Medir', tabBarIcon: icon('❤️') }} />
       <Tabs.Screen name="treinar" options={{ title: 'Treinar', tabBarIcon: icon('🏋️') }} />

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen, Card, H, H2, P, Btn, Field, Chips, Check, AlertBox } from '../src/ui/kit';
 import { useApp } from '../src/state/AppState';
+import { useDraft } from '../src/state/draft';
 import { CONDITIONS, HealthForm, GOALS, LEVELS, validateForm, screen, bmi, bmiLabel, ageFromBirth, PROFESSIONAL_LABEL } from '../src/profile/health';
 
 const num = (s: string) => Number(s.replace(',', '.')) || 0;
@@ -10,12 +11,14 @@ const num = (s: string) => Number(s.replace(',', '.')) || 0;
 export default function Saude() {
   const { form: saved, update } = useApp();
   const r = useRouter();
-  const [f, setF] = useState<HealthForm>(saved);
-  const [w, setW] = useState(saved.weightKg ? String(saved.weightKg) : '');
-  const [h, setH] = useState(saved.heightCm ? String(saved.heightCm) : '');
+  const [dr, setDr] = useDraft('saude', { f: saved, w: saved.weightKg ? String(saved.weightKg) : '', h: saved.heightCm ? String(saved.heightCm) : '' });
+  const f = { ...saved, ...dr.f, birthDate: saved.birthDate || dr.f.birthDate };
+  const w = dr.w, h = dr.h;
+  const setW = (v: string) => setDr((p) => ({ ...p, w: v }));
+  const setH = (v: string) => setDr((p) => ({ ...p, h: v }));
   const [errs, setErrs] = useState<string[]>([]);
   const [done, setDone] = useState(false);
-  const set = <K extends keyof HealthForm>(k: K, v: HealthForm[K]) => setF((p) => ({ ...p, [k]: v }));
+  const set = <K extends keyof HealthForm>(k: K, v: HealthForm[K]) => setDr((p) => ({ ...p, f: { ...p.f, [k]: v } }));
   const age = ageFromBirth(f.birthDate);
   const full = { ...f, weightKg: num(w), heightCm: num(h) };
   const sc = screen(full, age);
@@ -31,7 +34,7 @@ export default function Saude() {
   if (done) {
     const b = bmi(full.weightKg, full.heightCm);
     return (
-      <Screen>
+      <Screen onBack={() => setDone(false)}>
         <H>Seu resumo</H>
         {b && <Card><P>IMC: {b}</P><P sub>{bmiLabel(b, age)}</P></Card>}
         {sc.needsMedicalClearance && <AlertBox level="atencao" text={`Antes de começar a treinar, converse com um médico e peça liberação. Motivos: ${sc.reasons.join('; ')}.`} />}
@@ -41,8 +44,8 @@ export default function Saude() {
           <P sub>Recomendamos sempre contar com profissionais assinantes do app para a primeira avaliação.</P>
         </Card>
         <Card><H2>Dicas para o seu clima</H2>{sc.tips.map((t) => <P key={t}>• {t}</P>)}</Card>
-        <Btn title="Ver minha equipe" onPress={() => r.replace('/equipe')} />
-        <Btn title="Ir para o app" kind="ghost" onPress={() => r.replace('/(tabs)/inicio')} />
+        <Btn title="Ver minha equipe" onPress={() => r.push('/equipe')} />
+        <Btn title="Ir para meu planejamento" kind="ghost" onPress={() => r.replace('/(tabs)/treinar')} />
       </Screen>
     );
   }
@@ -54,7 +57,7 @@ export default function Saude() {
         <Field label="Peso (kg)" keyboardType="decimal-pad" value={w} onChangeText={setW} />
         <Field label="Altura (cm)" keyboardType="number-pad" value={h} onChangeText={setH} />
         <P sub>Sexo</P>
-        <Chips value={f.sex} onChange={(v) => set('sex', v)} options={[{ id: 'feminino', label: 'Feminino' }, { id: 'masculino', label: 'Masculino' }, { id: 'outro', label: 'Outro' }, { id: 'nao-informar', label: 'Prefiro não informar' }]} />
+        <Chips value={f.sex} onChange={(v) => set('sex', v)} options={[{ id: 'feminino', label: 'Feminino' }, { id: 'masculino', label: 'Masculino' }]} />
       </Card>
       <Card><H2>Objetivo</H2>
         <Chips value={f.goal} onChange={(v) => set('goal', v)} options={GOALS.map((g) => ({ id: g.id, label: g.name }))} />

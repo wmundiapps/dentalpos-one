@@ -14,5 +14,5 @@ describe('formulário de saúde', () => {
     expect(screen(EMPTY_FORM, 30).team).toContain('educador_fisico');
   });
   it('clima gera dicas', () => { expect(screen({ ...EMPTY_FORM, climate: 'quente' }, 30).tips.join(' ')).toMatch(/água/); });
-  it('validação', () => { expect(validateForm(EMPTY_FORM).length).toBeGreaterThan(0); expect(validateForm({ ...EMPTY_FORM, birthDate: '2000-01-01', weightKg: 70, heightCm: 170 })).toEqual([]); });
+  it('validação', () => { expect(validateForm(EMPTY_FORM).length).toBeGreaterThan(0); expect(validateForm({ ...EMPTY_FORM, sex: 'masculino', birthDate: '2000-01-01', weightKg: 70, heightCm: 170 })).toEqual([]); });
 });

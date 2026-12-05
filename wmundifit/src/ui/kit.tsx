@@ -1,13 +1,29 @@
 import React, { ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Switch, StyleProp, ViewStyle, TextInputProps } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useTheme } from './theme';
 import { LegalFooter } from './LegalFooter';
 
-export function Screen({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
+export function BackBar({ onBack }: { onBack?: () => void }) {
+  const t = useTheme();
+  const r = useRouter();
+  const go = onBack ?? (() => (r.canGoBack() ? r.back() : r.replace('/(tabs)/inicio')));
+  if (!onBack && !r.canGoBack()) return null;
+  return (
+    <Pressable onPress={go} accessibilityRole="button" accessibilityLabel="Voltar para a tela anterior"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}>
+      <Text style={{ color: t.primary, fontSize: 18, fontWeight: '800' }}>← Voltar</Text>
+    </Pressable>
+  );
+}
+export function Screen({ children, footer = true, back = true, onBack }: { children: ReactNode; footer?: boolean; back?: boolean; onBack?: () => void }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">{children}{footer && <LegalFooter />}</ScrollView>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+        {back && <BackBar onBack={onBack} />}
+        {children}{footer && <LegalFooter />}
+      </ScrollView>
     </View>
   );
 }

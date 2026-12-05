@@ -4,10 +4,10 @@ import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './theme';
 
 /** Assinatura desenhada com o dedo; devolve o caminho SVG (fica só no aparelho). */
-export function SignaturePad({ onChange }: { onChange: (svgPath: string) => void }) {
+export function SignaturePad({ onChange, initial = '' }: { onChange: (svgPath: string) => void; initial?: string }) {
   const t = useTheme();
-  const [d, setD] = useState('');
-  const cur = useRef('');
+  const [d, setD] = useState(initial);
+  const cur = useRef(initial);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
