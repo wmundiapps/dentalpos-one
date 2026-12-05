@@ -73,6 +73,10 @@
       "eas": {
         "projectId": "SUBSTITUIR-APOS-eas-init"
       }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

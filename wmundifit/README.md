@@ -47,3 +47,6 @@ eas build --profile production --platform all      # AAB (Google Play) e IPA (Ap
 **Google Play** (conta de desenvolvedor, taxa única): crie o app, preencha Política de privacidade (URL pública do texto de `docs/legal`), Segurança dos dados (coleta de saúde e condicional), classificação etária e a declaração de **app de saúde** (informe que não é dispositivo médico). Envie o AAB com `eas submit -p android` e faça os testes fechados exigidos antes da produção.
 **App Store** (conta Apple Developer, anual): crie o app com o bundle `br.com.wmundi.fit`, ative HealthKit, preencha "Privacidade do app" (dados de saúde e condicionais), informe idade mínima e que não há diagnóstico. Envie com `eas submit -p ios`. Inclua nas notas de revisão: "Estimativas de bem-estar; não é dispositivo médico".
 Antes de publicar: revisão jurídica dos termos, aprovação do texto das lojas (`docs/LOJAS.md`), teste em aparelhos reais (veja `docs/TESTES-NO-APARELHO.md`) e revisão do posicionamento regulatório (a medição de SpO2 e pressão pode ser enquadrada como produto para saúde se houver alegação clínica; mantenha o posicionamento de bem-estar).
+
+## Prévia no navegador
+`npm run web` abre uma prévia das telas no navegador (câmera, Bluetooth, Saúde e notificações não funcionam nela, e os dados ficam só em memória). Serve para ver o visual; o teste de verdade é no celular.
