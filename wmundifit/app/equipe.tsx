@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Screen, Card, H, H2, P, Btn, Chips, AlertBox } from '../src/ui/kit';
+import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips, AlertBox } from '../src/ui/kit';
 import { useApp } from '../src/state/AppState';
 import { screen, PROFESSIONAL_LABEL, Professional } from '../src/profile/health';
 import { searchProfessionals, requestEvaluation, PublicProfessional } from '../src/pro/api';
@@ -25,6 +25,7 @@ export default function Equipe() {
 
   return (
     <Screen>
+      <Eyebrow>Equipe</Eyebrow>
       <H>Sua equipe</H>
       <Card>
         <P>Recomendamos acompanhamento de profissionais assinantes do app. A primeira avaliação (presencial ou on-line) é coberta por uma parte da primeira parcela das mensalidades.</P>

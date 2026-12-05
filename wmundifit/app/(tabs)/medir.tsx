@@ -11,7 +11,7 @@ import { evaluateVitals } from '../../src/vitals/alerts';
 import { addMeasurement } from '../../src/db';
 import { useApp } from '../../src/state/AppState';
 import { useTheme } from '../../src/ui/theme';
-import { Screen, Card, P, Btn, Chips, Field, AlertBox } from '../../src/ui/kit';
+import { Screen, Card, Eyebrow, P, Btn, Chips, Field, AlertBox } from '../../src/ui/kit';
 
 export default function Medir() {
   const t = useTheme();
@@ -57,7 +57,8 @@ export default function Medir() {
 
   return (
     <Screen>
-      <Card>
+      <Eyebrow>Batimentos e oxigenação</Eyebrow>
+      <Card tinted>
         <P sub>{st.message}</P>
         <Text accessibilityLiveRegion="polite" style={{ color: t.text, fontSize: 56, fontWeight: '800' }}>
           {bpm ?? '--'} <Text style={{ fontSize: 18, color: t.sub }}>bpm</Text>

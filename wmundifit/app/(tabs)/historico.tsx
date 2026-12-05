@@ -3,7 +3,7 @@ import { View, Text, Pressable, Alert, useWindowDimensions } from 'react-native'
 import { useFocusEffect } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Screen, Card, H2, P, Btn, Chips } from '../../src/ui/kit';
+import { Screen, Card, Eyebrow, H2, P, Btn, Chips } from '../../src/ui/kit';
 import { LineChart } from '../../src/ui/LineChart';
 import { listMeasurements, deleteMeasurement } from '../../src/db';
 import { Measurement, Kind, Range, series, summary } from '../../src/vitals/stats';
@@ -37,6 +37,7 @@ export default function Historico() {
 
   return (
     <Screen>
+      <Eyebrow>Sua evolução</Eyebrow>
       <Chips value={kind} onChange={setKind} options={[{ id: 'bpm', label: 'Batimentos' }, { id: 'spo2', label: 'SpO2' }, { id: 'pressao', label: 'Pressão' }]} />
       <Chips value={range} onChange={setRange} options={[{ id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
       <Card>

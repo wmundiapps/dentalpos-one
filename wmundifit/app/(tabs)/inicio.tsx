@@ -1,8 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
-import { Screen, Card, H, H2, P, Btn, AlertBox } from '../../src/ui/kit';
+import { View, Text } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Screen, Card, Eyebrow, H, P, Btn, AlertBox, NavCard } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
+import { useTheme } from '../../src/ui/theme';
 import { listMeasurements } from '../../src/db';
 import { Measurement } from '../../src/vitals/stats';
 import { evaluateVitals } from '../../src/vitals/alerts';
@@ -11,6 +12,7 @@ import { LEGAL_FOOTER } from '../../src/core/constants';
 
 export default function Inicio() {
   const { name, form, age } = useApp();
+  const t = useTheme();
   const r = useRouter();
   const [list, setList] = useState<Measurement[]>([]);
   useFocusEffect(useCallback(() => { listMeasurements().then(setList); }, []));
@@ -18,26 +20,38 @@ export default function Inicio() {
   const bpm = lastOf('bpm'), sp = lastOf('spo2'), pr = lastOf('pressao');
   const verdict = evaluateVitals({ age: age || 30, bpm: bpm?.context === 'repouso' ? bpm.v1 : null, spo2: sp?.v1, systolic: pr?.v1, diastolic: pr?.v2 });
   const sc = form.birthDate ? screen(form, age) : null;
+  const stat = (label: string, v: string) => (
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={{ color: t.sub, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' }}>{label}</Text>
+      <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 }}>{v}</Text>
+    </View>
+  );
 
   return (
     <Screen>
-      <H>Olá{name ? `, ${name}` : ''}!</H>
-      <Card><P style={{ fontWeight: '700' }}>{LEGAL_FOOTER}</P></Card>
-      {!form.weightKg && <Card><P>Complete seu formulário de saúde para receber treinos adequados.</P><Btn title="Preencher agora" onPress={() => r.push('/saude')} /></Card>}
+      <Card style={{ padding: 24, gap: 12 }} tinted>
+        <Eyebrow>WMundi Fit</Eyebrow>
+        <H>{name ? `${name}, seu bem-estar com acompanhamento.` : 'Seu bem-estar com acompanhamento.'}</H>
+        <P sub>Exercícios para a sua idade e objetivo, medições pela câmera e uma equipe de profissionais ao seu lado.</P>
+        <Btn title="Medir batimentos" onPress={() => r.push('/(tabs)/medir')} />
+      </Card>
+      <Card>
+        <Eyebrow>Últimas medições</Eyebrow>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          {stat('Batimentos', bpm ? `${bpm.v1}` : '--')}
+          {stat('SpO2 estimada', sp ? `${sp.v1}%` : '--')}
+          {stat('Pressão', pr ? `${pr.v1}/${pr.v2}` : '--')}
+        </View>
+      </Card>
+      {!form.weightKg && <NavCard eyebrow="Primeiro passo" title="Formulário de saúde" desc="Conte sobre você para receber treinos adequados." onPress={() => r.push('/saude')} tinted />}
       {sc?.needsMedicalClearance && <AlertBox level="atencao" text="Antes de treinar, converse com um médico e peça liberação (informações do seu formulário)." />}
       {verdict.items.map((i, k) => <AlertBox key={k} level={i.level === 'ok' ? 'atencao' : i.level} text={i.text} />)}
-      <Card>
-        <H2>Últimas medições</H2>
-        <P>Batimentos: {bpm ? `${bpm.v1} bpm` : '--'}</P>
-        <P>SpO2 (estimativa): {sp ? `${sp.v1}%` : '--'}</P>
-        <P>Pressão: {pr ? `${pr.v1}/${pr.v2} mmHg` : '--'}</P>
-      </Card>
-      <Btn title="Medir batimentos e SpO2" onPress={() => r.push('/(tabs)/medir')} />
-      <Btn title="Registrar pressão arterial" kind="ghost" onPress={() => r.push('/pressao')} />
-      <Btn title="Treinar hoje" kind="ghost" onPress={() => r.push('/(tabs)/treinar')} />
-      <Btn title="Meus exames" kind="ghost" onPress={() => r.push('/exames')} />
-      <Btn title="Minha equipe de profissionais" kind="ghost" onPress={() => r.push('/equipe')} />
-      <Btn title="Quando procurar ajuda" kind="ghost" onPress={() => r.push('/alertas')} />
+      <NavCard eyebrow="Disponível agora" title="Treinar hoje" desc="Treino do dia, por faixa etária e objetivo, com a figura dos músculos." onPress={() => r.push('/(tabs)/treinar')} tinted />
+      <NavCard eyebrow="Acompanhe" title="Pressão arterial" desc="Lance manualmente, receba do aparelho de braço ou importe da Saúde." onPress={() => r.push('/pressao')} />
+      <NavCard eyebrow="Seus exames" title="Exames e restrições" desc="Envie ou preencha seus exames e veja o que ajustar nos treinos." onPress={() => r.push('/exames')} />
+      <NavCard eyebrow="Equipe" title="Profissionais" desc="Professor, médico, nutricionista e fisioterapeuta para a primeira avaliação." onPress={() => r.push('/equipe')} />
+      <NavCard eyebrow="Segurança" title="Quando procurar ajuda" desc="Sinais de alerta e telefones de emergência." onPress={() => r.push('/alertas')} />
+      <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center', paddingHorizontal: 12 }}>{LEGAL_FOOTER}</Text>
     </Screen>
   );
 }

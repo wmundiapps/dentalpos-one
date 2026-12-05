@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, Card, H, H2, P, Btn, Chips, AlertBox } from '../../src/ui/kit';
+import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips, AlertBox } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
 import { useTheme } from '../../src/ui/theme';
 import { recommend, buildWorkout, ageBandOf } from '../../src/exercises/recommend';
@@ -31,9 +31,11 @@ export default function Treinar() {
   const plan = useMemo(() => applyFlags(rawPlan, flags).kept, [rawPlan, flags]);
   const clearance = form.birthDate ? screen(form, age).needsMedicalClearance : false;
 
-  if (!valid) return (<Screen><H>Treinar</H><Card><P>Preencha seu formulário de saúde para receber treinos da sua faixa etária.</P><Btn title="Preencher" onPress={() => r.push('/saude')} /></Card></Screen>);
+  if (!valid) return (<Screen><Eyebrow>Seu plano</Eyebrow>
+      <H>Treinar</H><Card><P>Preencha seu formulário de saúde para receber treinos da sua faixa etária.</P><Btn title="Preencher" onPress={() => r.push('/saude')} /></Card></Screen>);
   return (
     <Screen>
+      <Eyebrow>Seu plano</Eyebrow>
       <H>Treinar</H>
       <P sub>Faixa etária: {ageBandOf(age)} anos</P>
       {clearance && <AlertBox level="atencao" text="Pelo seu formulário, converse com um médico e peça liberação antes de treinar. Vá devagar e pare se sentir qualquer sinal de alerta." />}
@@ -46,9 +48,9 @@ export default function Treinar() {
           <Btn title="Ver meus exames" kind="ghost" onPress={() => r.push('/exames')} />
         </Card>)}
       {suspended && <AlertBox level="procure-ajuda" text="Seus exames indicam que você deve falar com seu médico antes de treinar. Os treinos ficam bloqueados até você atualizar os exames com a liberação." />}
-      <H2>Objetivo</H2>
+      <Eyebrow>Objetivo</Eyebrow>
       <Chips value={goal} onChange={setGoal} options={GOALS.map((g) => ({ id: g, label: GOAL_LABEL[g] }))} />
-      <H2>Nível</H2>
+      <Eyebrow>Nível</Eyebrow>
       <Chips value={level} onChange={setLevel} options={LEVELS.map((l) => ({ id: l, label: LEVEL_LABEL[l] }))} />
       <Card>
         <H2>Treino de hoje ({minutes} min)</H2>

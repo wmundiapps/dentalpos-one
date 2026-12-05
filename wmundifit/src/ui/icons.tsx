@@ -3,7 +3,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 
 export type IconName = 'home' | 'heart' | 'dumbbell' | 'chart' | 'user';
 export function Icon({ name, color, size = 24 }: { name: IconName; color: string; size?: number }) {
-  const p = { stroke: color, strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const p = { stroke: color, strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {name === 'home' && (<><Path {...p} d="M3 11l9-8 9 8" /><Path {...p} d="M5 10v10h5v-6h4v6h5V10" /></>)}

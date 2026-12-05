@@ -12,7 +12,7 @@ interface AppData {
 interface Ctx extends AppData {
   update: (patch: Partial<AppData>) => Promise<void>;
 }
-const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'auto', accent: 'verde' };
+const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'escuro', accent: 'verde' };
 const C = createContext<Ctx>({ ...initial, update: async () => {} });
 export const useApp = () => useContext(C);
 
@@ -22,7 +22,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (async () => {
       const [onboarded, name, form, reminders, calibration, theme, accent] = await Promise.all([
         getKv('onboarded', false), getKv('name', ''), getKv('form', EMPTY_FORM), getKv('reminders', DEFAULT_REMINDERS),
-        getKv('calibration', DEFAULT_CALIBRATION), getKv<ThemeMode>('theme', 'auto'), getKv<AccentId>('accent', 'verde'),
+        getKv('calibration', DEFAULT_CALIBRATION), getKv<ThemeMode>('theme', 'escuro'), getKv<AccentId>('accent', 'verde'),
       ]);
       setThemeMode(theme); setAccent(accent);
       setD({ ready: true, onboarded, name, form, age: ageFromBirth(form.birthDate) || 0, reminders, calibration, theme, accent });

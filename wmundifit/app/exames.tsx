@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Platform, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
-import { Screen, Card, H, H2, P, Btn, Field, Chips, Check, AlertBox } from '../src/ui/kit';
+import { Screen, Card, Eyebrow, H, H2, P, Btn, Field, Chips, Check, AlertBox } from '../src/ui/kit';
 import { Exam, ExamValues, NUMERIC_FIELDS, CATEGORY_FIELDS, FLAG_LABEL, Flag } from '../src/exams/types';
 import { evaluateExam } from '../src/exams/rules';
 import { analyzeExam, MAX_FILE_BYTES } from '../src/exams/api';
@@ -75,6 +75,7 @@ export default function Exames() {
 
   return (
     <Screen>
+      <Eyebrow>Saúde</Eyebrow>
       <H>Meus exames</H>
       <Card><P sub>Envie a foto ou o PDF de um exame, ou preencha os valores. O app usa isso só para escolher exercícios com mais cuidado e dizer quando falar com seu médico. Não é laudo nem diagnóstico.</P></Card>
       {!adding && (<>

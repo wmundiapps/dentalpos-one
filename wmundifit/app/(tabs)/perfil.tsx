@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { Screen, Card, H, H2, P, Btn, Chips } from '../../src/ui/kit';
+import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
 import { bmi, bmiLabel, screen, GOALS, LEVELS, PROFESSIONAL_LABEL } from '../../src/profile/health';
 
@@ -11,6 +11,7 @@ export default function Perfil() {
   const sc = form.birthDate ? screen(form, age) : null;
   return (
     <Screen>
+      <Eyebrow>Seu perfil</Eyebrow>
       <H>{name || 'Meu perfil'}</H>
       <Card>
         <P>Idade: {age || '--'} anos</P>
