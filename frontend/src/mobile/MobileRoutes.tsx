@@ -5,7 +5,8 @@ import AppRoutes from "../routes/AppRoutes";
 import MobileAgenda from "./MobileAgenda";
 import MobilePatients from "./MobilePatients";
 import MobileFinance from "./MobileFinance";
-import PatientFlow from "../pages/PatientFlow";
+import MobileFlow from "./MobileFlow";
+import MobileFace from "./MobileFace";
 
 // Telas próprias do celular. As que ainda não têm versão de celular caem na tela comum (dentro do menu do celular).
 export default function MobileRoutes() {
@@ -14,7 +15,8 @@ export default function MobileRoutes() {
       <Routes>
         <Route path="/agenda" element={<MobileAgenda />} />
         <Route path="/pacientes" element={<MobilePatients />} />
-        <Route path="/painel-atendimentos" element={<PatientFlow />} />
+        <Route path="/painel-atendimentos" element={<MobileFlow />} />
+        <Route path="/chegada-por-rosto" element={<MobileFace />} />
         <Route path="/financeiro" element={<MobileFinance />} />
         <Route path="*" element={<AppRoutes />} />
       </Routes>
