@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "WMundi Fit",
+    "slug": "wmundifit",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "wmundifit",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "br.com.wmundi.fit",
+      "supportsTablet": false,
+      "infoPlist": { "NSCameraUsageDescription": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado." }
+    },
+    "android": {
+      "package": "br.com.wmundi.fit",
+      "permissions": ["CAMERA", "FLASHLIGHT"]
+    },
+    "plugins": [
+      "expo-router",
+      ["react-native-vision-camera", { "cameraPermissionText": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado.", "enableMicrophonePermission": false }]
+    ]
+  }
+}
