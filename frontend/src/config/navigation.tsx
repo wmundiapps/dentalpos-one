@@ -134,6 +134,7 @@ export const navigationGroups:NavigationGroup[] = [
     icon:tile(<AccountBalanceWalletIcon/>,"#F0A020"),
     items:[
       item("Visão geral","/financeiro",<PaymentsIcon/>),
+      item("Recebíveis","/recebiveis",<PaymentsIcon/>),
       item("Contas a Receber","/financeiro?tipo=Receita",<PaymentsIcon/>),
       item("Contas a Pagar","/financeiro?tipo=Despesa",<ReceiptLongIcon/>),
       item("Cobranças","/pagamentos",<CreditCardIcon/>),
