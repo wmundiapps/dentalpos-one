@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Toolbar, Typography } from "@mui/material";
+import { Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Toolbar, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import EventIcon from "@mui/icons-material/Event";
 import QueueIcon from "@mui/icons-material/HowToReg";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
@@ -26,6 +28,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
   const loc = useLocation();
   const menuAccess = useMenuAccess();
   const [open, setOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState("");
   const blocked = !pathAllowed(loc.pathname, menuAccess);
   const current = TABS.findIndex((t) => loc.pathname === t.path || loc.pathname.startsWith(`${t.path}/`));
   const clinic = (() => { try { return JSON.parse(localStorage.getItem("dentalpos.clinic.identity.v1") || "{}").name || "CompletoDonto"; } catch { return "CompletoDonto"; } })();
@@ -51,27 +54,37 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
         </BottomNavigation>
       </Paper>
 
-      <Drawer anchor="left" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: "min(86vw, 340px)" } } }}>
-        <Box sx={{ p: 2 }}><Typography sx={{ fontWeight: 900, fontSize: 18 }}>{clinic}</Typography></Box>
-        <Divider />
-        <Box sx={{ overflowY: "auto", flex: 1 }}>
+      <Drawer anchor="left" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: "min(88vw, 360px)", bgcolor: "#0B1226", color: "#fff" } } }}>
+        <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1 }}><Typography sx={{ fontWeight: 900, fontSize: 17, flex: 1 }}>{clinic}</Typography></Box>
+        <Divider sx={{ borderColor: "#24304F" }} />
+        <Box sx={{ overflowY: "auto", flex: 1, p: 1 }}>
           {navigationGroups.map((g) => {
             const items = g.items.filter((i) => pathAllowed(i.path.split("?")[0], menuAccess));
             if (!items.length) return null;
+            const isOpen = openGroup === g.label;
             return (
-              <List key={g.label} dense subheader={<Box sx={{ px: 2, pt: 1.5, pb: 0.5, display: "flex", alignItems: "center", gap: 1 }}>{g.icon}<Typography sx={{ fontSize: 12.5, fontWeight: 900, color: g.color || "text.secondary", textTransform: "uppercase", letterSpacing: 0.4 }}>{g.label}</Typography></Box>}>
-                {items.map((i) => (
-                  <ListItemButton key={`${g.label}-${i.path}-${i.label}`} onClick={() => { setOpen(false); nav(i.path); }}>
-                    <ListItemIcon sx={{ minWidth: 36, color: g.color || "inherit" }}>{i.icon}</ListItemIcon>
-                    <ListItemText primary={i.label} />
-                  </ListItemButton>
-                ))}
-              </List>
+              <Box key={g.label}>
+                <ListItemButton onClick={() => setOpenGroup(isOpen ? "" : g.label)} sx={{ borderRadius: 3, minHeight: 56, my: 0.3, color: "#fff", bgcolor: isOpen ? "rgba(59,130,246,.18)" : "transparent" }}>
+                  <ListItemIcon sx={{ minWidth: 52, color: "inherit" }}>{g.icon}</ListItemIcon>
+                  <ListItemText primary={<Typography component="span" sx={{ fontWeight: 800, fontSize: 16 }}>{g.label}</Typography>} />
+                  {isOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                </ListItemButton>
+                <Collapse in={isOpen} timeout="auto" unmountOnExit>
+                  <List dense disablePadding sx={{ pl: 1, pb: 0.5 }}>
+                    {items.map((i) => (
+                      <ListItemButton key={`${g.label}-${i.path}-${i.label}`} onClick={() => { setOpen(false); nav(i.path); }} sx={{ borderRadius: 2.5, minHeight: 44, color: "#CBD5E9" }}>
+                        <ListItemIcon sx={{ minWidth: 38, color: g.color || "inherit" }}>{i.icon}</ListItemIcon>
+                        <ListItemText primary={<Typography component="span" sx={{ fontSize: 14.5, fontWeight: 600 }}>{i.label}</Typography>} />
+                      </ListItemButton>
+                    ))}
+                  </List>
+                </Collapse>
+              </Box>
             );
           })}
         </Box>
-        <Divider />
-        <Box sx={{ p: 1.5 }}><Button fullWidth variant="outlined" onClick={() => setVersao("computador")}>Usar a versão para computador</Button></Box>
+        <Divider sx={{ borderColor: "#24304F" }} />
+        <Box sx={{ p: 1.5 }}><Button fullWidth variant="outlined" sx={{ color: "#fff", borderColor: "#3A4A73" }} onClick={() => setVersao("computador")}>Usar a versão para computador</Button></Box>
       </Drawer>
     </Box>
   );

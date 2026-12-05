@@ -59,7 +59,7 @@ const ToothIcon = createSvgIcon(
 
 /** Icone do grupo: quadrado colorido com simbolo branco (legivel no menu escuro e no item selecionado). */
 const tile = (icon: ReactNode, color: string): ReactNode => (
-  <Box component="span" sx={{ width: 26, height: 26, borderRadius: "8px", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", background: `linear-gradient(135deg, ${color}B3, ${color})`, boxShadow: `0 2px 6px ${color}66`, "& svg": { fontSize: 17 } }}>
+  <Box component="span" sx={{ width: 36, height: 36, borderRadius: "11px", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", background: `linear-gradient(135deg, ${color}B3, ${color})`, boxShadow: `0 3px 10px ${color}66`, "& svg": { fontSize: 21 } }}>
     {icon}
   </Box>
 );
