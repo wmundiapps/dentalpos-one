@@ -3608,3 +3608,29 @@ model VaultTransfer {
 
   @@index([clinicId])
 }
+
+// Baixa (pagamento recebido) pedida por quem lançou e autorizada por Dr. Robson, Dra. Cássia ou Márcia (finance.approve).
+model SettlementRequest {
+  id               String    @id @default(cuid())
+  clinicId         String
+  tenantId         String
+  financialEntryId String
+  status           String    @default("PENDENTE") // PENDENTE | APROVADA | RECUSADA
+  method           String
+  paidAt           DateTime  @db.Timestamp(3)
+  amount           Decimal   @db.Decimal(12, 2)
+  details          Json?
+  proofs           Json?
+  note             String?
+  requestedById    String
+  requestedByName  String
+  decidedById      String?
+  decidedByName    String?
+  decidedAt        DateTime? @db.Timestamp(3)
+  decisionNote     String?
+  createdAt        DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @db.Timestamp(3)
+
+  @@index([clinicId, status])
+  @@index([financialEntryId])
+}

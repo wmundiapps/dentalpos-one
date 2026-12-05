@@ -5,9 +5,10 @@ import { emitBudgetBoletos } from "../../utils/boletoPdf";
 import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Menu, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import ChargeDialog, { type ChargeEntry } from "../ChargeDialog";
 import NewChargeDialog, { type ChargeMethod } from "./NewChargeDialog";
-import { cancelFinancialEntry, loadFinancialEntries, settleFinancialEntry, type FinancialEntry } from "../../services/FinancialApi";
+import { cancelFinancialEntry, loadFinancialEntries, type FinancialEntry } from "../../services/FinancialApi";
 import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
+import SettlementRequestDialog from "../SettlementRequestDialog";
 import { errorMessage, toast } from "../../utils/toast";
 
 type Row = FinancialEntry & { fiscalDocumentType?: string | null; documentNumber?: string | null };
@@ -77,12 +78,9 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
     return t;
   }, [rows]);
 
-  const receive = async (row: Row, method: string) => {
-    setMenu(null);
-    if (!window.confirm(`Confirmar o recebimento de ${brl(row.amount)} (${method})?`)) return;
-    try { await settleFinancialEntry(row.id, { paymentMethod: method, settlementNote: `Recebido: ${method}.` }); toast.success("Recebimento registrado."); load(); }
-    catch (e) { toast.error(errorMessage(e, "Não foi possível registrar o recebimento.")); }
-  };
+  // Baixa só com forma de pagamento, destino do dinheiro e comprovante, e depende de autorização.
+  const [baixaRow, setBaixaRow] = useState<Row | null>(null);
+  const receive = async (row: Row, _method: string) => { setMenu(null); setBaixaRow(row); };
 
   const confirmCancel = async () => {
     if (!cancelRow || cancelReason.trim().length < 5) return;
@@ -175,6 +173,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
         </DialogActions>
       </Dialog>
       <NewChargeDialog patient={patient} open={Boolean(newMethod)} initialMethod={newMethod || undefined} onClose={() => setNewMethod(null)} onDone={load} />
+      <SettlementRequestDialog open={!!baixaRow} entry={baixaRow} onClose={() => setBaixaRow(null)} onDone={() => { toast.success("Baixa enviada para autorização."); load(); }} />
       <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter((r) => r.type !== "EXPENSE" && situation(r).label === "Atrasado")} onClose={() => setDebtOpen(false)} />
       <ChargeDialog entry={charging} onClose={() => setCharging(null)} onChanged={load} />
     </Box>

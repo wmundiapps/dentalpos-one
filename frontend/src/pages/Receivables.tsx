@@ -6,6 +6,8 @@ import {
 import { useNavigate, useSearchParams } from "react-router-dom";
 import SearchIcon from "@mui/icons-material/Search";
 import { loadFinancialEntries, type FinancialEntry } from "../services/FinancialApi";
+import SettlementRequestDialog from "../components/SettlementRequestDialog";
+import { SettlementApi } from "../services/SettlementApi";
 import { loadBackendAppointments, loadBackendDoctors, type BackendDoctor } from "../services/AppointmentApi";
 
 const money = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -17,12 +19,13 @@ const ymd = (iso: string) => {
 const todayBR = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const brDate = (iso: string) => { const y = ymd(iso); return y ? `${y.slice(8, 10)}/${y.slice(5, 7)}/${y.slice(0, 4)}` : "—"; };
 
-type Situation = "Pago" | "Atrasada" | "A vencer";
+type Situation = "Pago" | "Atrasada" | "A vencer" | "Sem registro";
 const situation = (e: FinancialEntry): Situation => {
-  if (e.status === "PAID") return "Pago";
+  // Pago de verdade = tem forma de pagamento, comprovante ou foi baixa automática. Pago sem nenhum registro de onde o dinheiro entrou não conta como recebido.
+  if (e.status === "PAID") return e.paymentMethod || e.paymentReceipt || e.settledByName ? "Pago" : "Sem registro";
   return ymd(e.dueDate) < todayBR() ? "Atrasada" : "A vencer";
 };
-const color = (s: Situation): "success" | "error" | "warning" => (s === "Pago" ? "success" : s === "Atrasada" ? "error" : "warning");
+const color = (s: Situation): "success" | "error" | "warning" => (s === "Pago" ? "success" : s === "Atrasada" || s === "Sem registro" ? "error" : "warning");
 const parcel = (e: FinancialEntry) => (e.installment && e.installments ? `${e.installment}/${e.installments}` : "1/1");
 const key = (e: FinancialEntry) => e.patientId || `nome:${e.personName}`;
 
@@ -75,6 +78,10 @@ export default function Receivables() {
     else { setDFrom(""); setDTo(""); }
   };
   const [selected, setSelected] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  const [baixa, setBaixa] = useState<FinancialEntry | null>(null);
+  const reloadPending = () => { SettlementApi.list("PENDENTE").then((l) => setPendingIds(new Set(l.map((x) => x.financialEntryId)))).catch(() => undefined); };
+  useEffect(reloadPending, []);
 
   useEffect(() => {
     loadFinancialEntries()
@@ -98,8 +105,8 @@ export default function Receivables() {
       const s = situation(e);
       if (s === "Pago") { p.paid++; p.paidTotal += e.amount; }
       else if (s === "Atrasada") { p.late++; p.lateTotal += e.amount; }
-      else { p.toPay++; p.toPayTotal += e.amount; }
-      if (s !== "Pago") { const d = ymd(e.dueDate); if (!p.nextDue || d < p.nextDue) p.nextDue = d; }
+      else if (s === "A vencer") { p.toPay++; p.toPayTotal += e.amount; }
+      if (s === "A vencer" || s === "Atrasada") { const d = ymd(e.dueDate); if (!p.nextDue || d < p.nextDue) p.nextDue = d; }
       map.set(k, p);
     }
     return [...map.values()].sort((a, b) => b.late - a.late || a.name.localeCompare(b.name));
@@ -115,8 +122,17 @@ export default function Receivables() {
   const soon = entries.filter((e) => situation(e) === "A vencer");
   const lateAll = entries.filter((e) => situation(e) === "Atrasada");
   const paidAll = entries.filter((e) => situation(e) === "Pago");
+  const noTrace = entries.filter((e) => situation(e) === "Sem registro");
   const title = filter === "Atrasada" ? "Atrasados" : filter === "Todas" ? "Todas as parcelas" : filter === "Pago" ? "Parcelas pagas" : "Recebíveis (a vencer)";
   const subtitle = filter === "Atrasada" ? "Parcelas que já passaram do vencimento e não foram pagas. Não são recebíveis: são atrasadas." : filter === "A vencer" ? "Parcelas que ainda vão vencer." : "Todas as parcelas dos pacientes, de qualquer data.";
+
+  const baixaAction = (e: FinancialEntry) => {
+    const s = situation(e);
+    if (s === "Pago") return null;
+    if (pendingIds.has(e.id)) return <Chip size="small" variant="outlined" color="warning" label="Baixa pendente de autorização" />;
+    return <Button size="small" variant="outlined" onClick={() => setBaixa(e)}>Dar baixa</Button>;
+  };
+  const label = (e: FinancialEntry) => { const s = situation(e); return s === "Sem registro" ? "Pago sem registro" : s; };
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 } }}>
@@ -125,6 +141,7 @@ export default function Receivables() {
         {subtitle} Clique no nome do paciente para ver quantas estão a vencer, pagas e atrasadas.
       </Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {noTrace.length > 0 && <Alert severity="warning" sx={{ mb: 2, borderRadius: 3 }} action={<Button color="inherit" size="small" onClick={() => { setDSit("Sem registro"); setFilter("Sem registro"); }}>Conferir</Button>}><b>{noTrace.length} parcela(s) marcadas como pagas sem registro de como e onde o dinheiro entrou</b> ({money(sum(noTrace))}). Não contam como recebidas. Confira e, se foi pago, registre a baixa com comprovante.</Alert>}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.5, mb: 2 }}>
         <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}><Typography variant="caption">A vencer</Typography><Typography sx={{ fontWeight: 900, fontSize: 20 }}>{soon.length} • {money(sum(soon))}</Typography></Paper>
         <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}><Typography variant="caption" color="error.main">Atrasadas</Typography><Typography sx={{ fontWeight: 900, fontSize: 20 }} color="error.main">{lateAll.length} • {money(sum(lateAll))}</Typography></Paper>
@@ -140,6 +157,7 @@ export default function Receivables() {
               <MenuItem value="A vencer">A vencer</MenuItem>
               <MenuItem value="Atrasada">Atrasadas</MenuItem>
               <MenuItem value="Pago">Pagas</MenuItem>
+              <MenuItem value="Sem registro">Pagas sem registro (conferir)</MenuItem>
             </TextField>
             <TextField select size="small" label="Profissional" value={dDoc} onChange={(e) => setDDoc(e.target.value)} helperText="Pelo profissional da última consulta do paciente">
               <MenuItem value="">Todos os profissionais</MenuItem>
@@ -168,16 +186,16 @@ export default function Receivables() {
                 <Box key={e.id} sx={{ p: 1.5, textAlign: "left", borderBottom: "1px solid", borderColor: "divider" }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "flex-start" }}>
                     <Button size="small" sx={{ textTransform: "none", fontWeight: 800, textAlign: "left", p: 0, minWidth: 0, justifyContent: "flex-start" }} onClick={() => setSelected(key(e))}>{e.personName}</Button>
-                    <Chip size="small" color={color(s)} label={s} />
+                    <Chip size="small" color={color(s)} label={label(e)} />
                   </Box>
                   <Typography variant="body2" color="text.secondary">Parcela {parcel(e)} • vence {brDate(e.dueDate)}{e.paidAt ? ` • pago ${brDate(e.paidAt)}` : ""}</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{money(e.amount)}</Typography>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mt: 0.5 }}><Typography sx={{ fontWeight: 800 }}>{money(e.amount)}</Typography>{baixaAction(e)}</Box>
                 </Box>); })}
               {!rows.length && <Typography sx={{ p: 2, textAlign: "center" }}>Nenhuma parcela encontrada.</Typography>}
             </Box>
           ) : (
             <Table size="small">
-              <TableHead><TableRow><TableCell>Paciente</TableCell><TableCell>Parcela</TableCell><TableCell>Vencimento</TableCell><TableCell align="right">Valor</TableCell><TableCell>Situação</TableCell><TableCell>Origem</TableCell><TableCell>Pagamento</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>Paciente</TableCell><TableCell>Parcela</TableCell><TableCell>Vencimento</TableCell><TableCell align="right">Valor</TableCell><TableCell>Situação</TableCell><TableCell>Origem</TableCell><TableCell>Pagamento</TableCell><TableCell>Ação</TableCell></TableRow></TableHead>
               <TableBody>
                 {rows.map((e) => { const s = situation(e); return (
                   <TableRow key={e.id} hover>
@@ -185,16 +203,18 @@ export default function Receivables() {
                     <TableCell>{parcel(e)}</TableCell>
                     <TableCell>{brDate(e.dueDate)}</TableCell>
                     <TableCell align="right">{money(e.amount)}</TableCell>
-                    <TableCell><Chip size="small" color={color(s)} label={s} /></TableCell>
+                    <TableCell><Chip size="small" color={color(s)} label={label(e)} /></TableCell>
                     <TableCell>{e.description}</TableCell>
                     <TableCell>{e.paidAt ? brDate(e.paidAt) : ""}</TableCell>
+                    <TableCell>{baixaAction(e)}</TableCell>
                   </TableRow>); })}
-                {!rows.length && <TableRow><TableCell colSpan={7} align="center">Nenhuma parcela encontrada.</TableCell></TableRow>}
+                {!rows.length && <TableRow><TableCell colSpan={8} align="center">Nenhuma parcela encontrada.</TableCell></TableRow>}
               </TableBody>
             </Table>
                     )}
         </Paper>
       )}
+      <SettlementRequestDialog open={!!baixa} entry={baixa} onClose={() => setBaixa(null)} onDone={reloadPending} />
       <Dialog open={!!current} onClose={() => setSelected(null)} fullWidth maxWidth="sm" scroll="body">
         {current && (
           <>
@@ -209,7 +229,7 @@ export default function Receivables() {
                 <TableHead><TableRow><TableCell>Parcela</TableCell><TableCell>Vencimento</TableCell><TableCell align="right">Valor</TableCell><TableCell>Situação</TableCell></TableRow></TableHead>
                 <TableBody>
                   {[...current.entries].sort((a, b) => ymd(a.dueDate).localeCompare(ymd(b.dueDate))).map((e) => { const s = situation(e); return (
-                    <TableRow key={e.id}><TableCell>{parcel(e)} {e.description ? `• ${e.description}` : ""}</TableCell><TableCell>{brDate(e.dueDate)}</TableCell><TableCell align="right">{money(e.amount)}</TableCell><TableCell><Chip size="small" color={color(s)} label={s === "Pago" && e.paidAt ? `Pago ${brDate(e.paidAt)}` : s} /></TableCell></TableRow>); })}
+                    <TableRow key={e.id}><TableCell>{parcel(e)} {e.description ? `• ${e.description}` : ""}</TableCell><TableCell>{brDate(e.dueDate)}</TableCell><TableCell align="right">{money(e.amount)}</TableCell><TableCell><Chip size="small" color={color(s)} label={s === "Pago" && e.paidAt ? `Pago ${brDate(e.paidAt)}` : label(e)} /> {baixaAction(e)}</TableCell></TableRow>); })}
                 </TableBody>
               </Table>
             </DialogContent>

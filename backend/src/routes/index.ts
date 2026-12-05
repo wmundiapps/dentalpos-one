@@ -33,6 +33,7 @@ import * as evolutionSignatureController from '../controllers/evolutionSignature
 import * as appointmentMarkerController from '../controllers/appointmentMarkerController'
 import * as nextProcedureController from '../controllers/nextProcedureController'
 import * as financialController from '../controllers/financialController'
+import * as settlementController from '../controllers/settlementController'
 import * as financialPlanningController from '../controllers/financialPlanningController'
 import * as paymentProviderController from '../controllers/paymentProviderController'
 import * as feedbackController from '../controllers/feedbackController'
@@ -530,6 +531,11 @@ router.get('/payout-accounts', requirePermission('finance.view'), payoutControll
 router.put('/payout-accounts/:doctorId', requirePermission('finance.approve'), payoutController.saveAccount)
 router.get('/payouts', requirePermission('finance.view'), payoutController.statement)
 router.post('/financial-entries/purge-cancelled', requirePermission('finance.approve'), financialController.purgeCancelled)
+router.post('/financial-entries/:id/settlement-requests', requirePermission('finance.edit'), settlementController.create)
+router.get('/settlement-requests', requirePermission('finance.view'), settlementController.list)
+router.get('/settlement-requests/:id', requirePermission('finance.view'), settlementController.get)
+router.post('/settlement-requests/:id/approve', requirePermission('finance.approve'), settlementController.approve)
+router.post('/settlement-requests/:id/reject', requirePermission('finance.approve'), settlementController.reject)
 router.post('/financial-entries/:id/settle', requirePermission('finance.approve'), financialController.settle)
 router.put('/financial-entries/:id/destination', requirePermission('finance.edit'), financialController.setDestination)
 router.delete('/financial-entries/:id', requirePermission('finance.approve'), financialController.remove)
