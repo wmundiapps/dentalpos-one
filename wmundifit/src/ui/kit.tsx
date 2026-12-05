@@ -2,7 +2,7 @@ import React, { ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Switch, StyleProp, ViewStyle, TextInputProps, StyleSheet, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments, Link } from 'expo-router';
 import { useTheme } from './theme';
 import { LegalFooter } from './LegalFooter';
 
@@ -28,15 +28,31 @@ export function GlassBackground() {
     </View>
   );
 }
+export function FooterNav() {
+  const t = useTheme();
+  const seg = useSegments();
+  const first = String(seg[0] ?? '');
+  if (first === '(tabs)' || first === 'onboarding' || first === 'treino') return null;
+  const item = { flex: 1, minHeight: 48, justifyContent: 'center' as const, alignItems: 'center' as const };
+  const txt = { color: t.accentText, fontWeight: '800' as const, fontSize: 15, textAlign: 'center' as const };
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.dark ? 'rgba(5,11,20,0.98)' : 'rgba(234,248,251,0.98)', flexDirection: 'row', paddingBottom: 6, paddingTop: 4 }}>
+      <Link href="/(tabs)/inicio" replace style={item as any}><Text style={txt}>🏠 Início</Text></Link>
+      <Link href="/(tabs)/treinar" replace style={item as any}><Text style={txt}>🏋️ Planejamento</Text></Link>
+      <Link href="/(tabs)/medir" replace style={item as any}><Text style={txt}>❤️ Medir</Text></Link>
+    </View>
+  );
+}
 export function Screen({ children, footer = true, back = true, onBack }: { children: ReactNode; footer?: boolean; back?: boolean; onBack?: () => void }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GlassBackground />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90, gap: 12 }} keyboardShouldPersistTaps="handled">
         {back && <BackBar onBack={onBack} />}
         {children}{footer && <LegalFooter />}
       </ScrollView>
+      <FooterNav />
     </View>
   );
 }

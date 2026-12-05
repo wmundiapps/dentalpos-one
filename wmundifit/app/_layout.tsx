@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
 import { AppProvider, useApp } from '../src/state/AppState';
 import { useTheme } from '../src/ui/theme';
+import { AccentFab } from '../src/ui/AccentFab';
 
 function Gate() {
   const { ready, onboarded } = useApp();
@@ -17,6 +18,7 @@ function Gate() {
   }, [ready, onboarded, seg, router]);
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator /></View>;
   return (
+    <View style={{ flex: 1 }}>
     <Stack screenOptions={{ headerStyle: { backgroundColor: t.dark ? '#08121E' : '#EAF8FB' }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: 'Boas-vindas' }} />
@@ -31,6 +33,8 @@ function Gate() {
       <Stack.Screen name="treino" options={{ title: 'Treino', gestureEnabled: false }} />
       <Stack.Screen name="exercicio/[id]" options={{ title: 'Exercício' }} />
     </Stack>
+    <AccentFab />
+    </View>
   );
 }
 export default function Layout() {

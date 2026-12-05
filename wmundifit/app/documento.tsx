@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { BackBar, Card, H, P, Btn, Check } from '../src/ui/kit';
+import { BackBar, Card, H, P, Btn, Check, FooterNav, GlassBackground } from '../src/ui/kit';
 import { getDocument } from '../src/legal';
 import { getAccepted, setAccepted } from '../src/state/draft';
 import { useTheme } from '../src/ui/theme';
@@ -16,7 +16,8 @@ export default function Documento() {
   const confirm = async () => { await setAccepted(doc.id, ok ? doc.version : null); r.back(); };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <GlassBackground />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90, gap: 12 }}>
         <BackBar />
         <H>{doc.title}</H>
         <P sub>Versão {doc.version} · {doc.status}</P>
@@ -28,6 +29,7 @@ export default function Documento() {
           </Card>
         )}
       </ScrollView>
+      <FooterNav />
     </View>
   );
 }
