@@ -24,6 +24,7 @@ import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
+import * as vault from '../controllers/vaultController'
 import * as tvPanelController from '../controllers/tvPanelController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
@@ -145,6 +146,8 @@ router.get('/public/tv-panel', tvPanelController.publicPanel)
 router.post('/public/checkin/face', checkinController.byFace)
 router.post('/public/checkin/cpf', checkinController.byCpf)
 router.post('/public/checkin/confirm', checkinController.confirm)
+router.post('/public/checkin/enroll-check', checkinController.enrollCheck)
+router.post('/public/checkin/enroll', checkinController.enrollSave)
 router.get('/public/avaliacao/:token', clubController.publicSurvey)
 router.post('/public/avaliacao/:token', clubController.publicSurveySubmit)
 router.get('/public/ponto/:slug', hrTime.poloInfo)
@@ -409,6 +412,18 @@ router.get('/appointments', requirePermission('agenda.view'), appointmentControl
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
 router.post('/appointments', requirePermission('agenda.create'), appointmentController.store)
 router.put('/appointment/:id', requirePermission('agenda.edit'), appointmentController.update)
+router.get('/vault/status', requirePermission('finance.approve'), vault.status)
+router.post('/vault/setup/request', requirePermission('finance.approve'), vault.setupRequest)
+router.post('/vault/setup/confirm', requirePermission('finance.approve'), vault.setupConfirm)
+router.post('/vault/unlock', requirePermission('finance.approve'), vault.unlock)
+router.get('/vault/balance', requirePermission('finance.approve'), vault.requireVault, vault.balance)
+router.get('/vault/destinations', requirePermission('finance.approve'), vault.requireVault, vault.listDestinations)
+router.post('/vault/destinations/request', requirePermission('finance.approve'), vault.requireVault, vault.destinationRequest)
+router.post('/vault/destinations/confirm', requirePermission('finance.approve'), vault.requireVault, vault.destinationConfirm)
+router.delete('/vault/destinations/:id', requirePermission('finance.approve'), vault.requireVault, vault.destinationRemove)
+router.post('/vault/transfers/request', requirePermission('finance.approve'), vault.requireVault, vault.transferRequest)
+router.post('/vault/transfers/confirm', requirePermission('finance.approve'), vault.requireVault, vault.transferConfirm)
+router.get('/vault/transfers', requirePermission('finance.approve'), vault.requireVault, vault.listTransfers)
 router.post('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.createLink)
 router.delete('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.revokeLinks)
 router.put('/appointment/:id/flow', requirePermission('agenda.edit'), appointmentController.flowAction)
@@ -662,6 +677,7 @@ router.post('/billing/subscription/cancel', requirePermission('settings.edit'), 
 router.post('/billing/subscription/reactivate', subscriptionController.reactivate)
 router.post('/billing/subscription/card', subscriptionController.addCard)
 router.put('/revah/senders', requirePermission('marketing.send'), revahSenderController.upsert)
+router.post('/revah/senders/test', requirePermission('marketing.send'), revahSenderController.testSend)
 router.get('/revah-bridge/status', requirePermission('marketing.view'), revahBridgeController.status)
 router.post('/revah-bridge/sso', requirePermission('marketing.view'), revahBridgeController.sso)
 router.post('/revah-bridge/sync', requirePermission('marketing.send'), revahBridgeController.syncNow)
@@ -688,6 +704,7 @@ router.get('/accounting/accountant-access', requirePermission('accounting.portal
 router.post('/accounting/accountant-access', requirePermission('accounting.portal'), backofficeController.createAccountantAccess)
 router.put('/accounting/accountant-access/:id', requirePermission('accounting.portal'), backofficeController.updateAccountantAccess)
 router.get('/fiscal/summary', requirePermission('accounting.view'), fiscalController.summary)
+router.get('/fiscal/month-pending', requirePermission('accounting.view'), fiscalController.monthPending)
 router.get('/fiscal/documents', requirePermission('accounting.view'), fiscalController.documents)
 router.get('/fiscal/alerts', requirePermission('accounting.view'), fiscalController.alerts)
 router.get('/fiscal/sends', requirePermission('accounting.view'), fiscalController.sends)

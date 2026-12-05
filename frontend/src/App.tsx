@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 import Layout from "./components/Layout";
 import AppRoutes from "./routes/AppRoutes";
+import MobileLayout from "./mobile/MobileLayout";
+import MobileRoutes from "./mobile/MobileRoutes";
+import { useVersao } from "./mobile/useDevice";
 import Login from "./pages/Login";
 import PublicBooking from "./pages/PublicBooking";
 import SignupTrial from "./pages/SignupTrial";
@@ -41,6 +44,7 @@ function clearSession() {
 }
 
 export default function App() {
+  const versao = useVersao();
   const appPath = currentAppPath().replace(/\/$/, "") || "/";
   const [session, setSession] = useState<SessionState>(() =>
     localStorage.getItem("dentalpos.token") ? "checking" : "invalid",
@@ -225,6 +229,8 @@ export default function App() {
       </Box>
     );
   }
+
+  if (versao === "celular") return <MobileLayout><MobileRoutes /></MobileLayout>;
 
   return (
     <Layout>

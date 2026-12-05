@@ -4,6 +4,7 @@ import { Alert, Autocomplete, Box, Button, Checkbox, CircularProgress, FormContr
 import PageHeader from "../components/PageHeader";
 import { appointmentFlowAction } from "../services/AppointmentApi";
 import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
+import { useCamera } from "../utils/faceCamera";
 import { enrollFace, faceStatus, identifyFace, removeFace, type FaceMatch } from "../services/FaceApi";
 
 type FaceApiModule = typeof import("@vladmandic/face-api");
@@ -26,27 +27,6 @@ function loadFaceApi() {
 
 const ELIGIBLE = ["SCHEDULED", "CONFIRMED", "NO_SHOW"];
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-function useCamera(active: boolean) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!active) return;
-    let stream: MediaStream | null = null;
-    let cancelled = false;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
-      .then((s) => {
-        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
-        stream = s;
-        if (videoRef.current) { videoRef.current.srcObject = s; void videoRef.current.play().then(() => setReady(true)); }
-      })
-      .catch(() => setError("Não consegui abrir a câmera. Permita o uso da câmera no navegador (cadeado ao lado do endereço) e tente de novo."));
-    if (!navigator.mediaDevices) setError("Este navegador não permite usar a câmera.");
-    return () => { cancelled = true; setReady(false); stream?.getTracks().forEach((t) => t.stop()); };
-  }, [active]);
-  return { videoRef, ready, error };
-}
 
 async function describe(faceapi: FaceApiModule, video: HTMLVideoElement) {
   const found = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.6 })).withFaceLandmarks(true).withFaceDescriptors();

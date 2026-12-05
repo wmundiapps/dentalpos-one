@@ -3,7 +3,7 @@ import { importedOriginsToSkip } from './importedHold'
 import { decryptSecret } from './secretVault'
 import { dispatchRevah, type RevahChannel } from './revahProviderService'
 
-// Régua de cobrança do paciente: todo dia do 1º ao 15º dia de atraso, depois no 20º e no 30º, e por fim o aviso de que
+// Régua de cobrança do paciente: nos dias 1, 3, 5, 7, 10, 15, 20 e 30 de atraso, e por fim o aviso de que
 // a cobrança saiu da base administrativa e está com o departamento jurídico (a partir do 31º dia, uma única vez).
 export const FLAG_KEY = 'DUNNING'
 export const DUNNING_CHANNELS = ['WHATSAPP', 'SMS', 'EMAIL'] as const
@@ -13,7 +13,7 @@ const LEGAL_UNTIL = 60
 const START_HOUR_BRT = 9
 let running = false
 
-export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[] }
+export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[]; onlyWithCharge: boolean }
 
 // Vários canais por aviso exigem o índice único (lançamento, etapa, canal). Sem ele, só o primeiro canal é usado (não perde nem duplica aviso).
 const MULTI_INDEX = 'DunningNotice_financialEntryId_stage_channel_key'
@@ -35,10 +35,10 @@ const daysBetween = (fromISO: string, toISO: string) => Math.round((new Date(`${
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 const brl = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+// Avisos nos dias 1, 3, 5, 7, 10, 15, 20 e 30 de atraso (menos insistente que todo dia) e o aviso do jurídico do 31º ao 60º dia.
+export const DUNNING_DAYS = [1, 3, 5, 7, 10, 15, 20, 30]
 export function stageFor(daysOverdue: number): string | null {
-  if (daysOverdue >= 1 && daysOverdue <= 15) return `D${daysOverdue}`
-  if (daysOverdue === 20) return 'D20'
-  if (daysOverdue === 30) return 'D30'
+  if (DUNNING_DAYS.includes(daysOverdue)) return `D${daysOverdue}`
   if (daysOverdue >= LEGAL_FROM && daysOverdue <= LEGAL_UNTIL) return 'LEGAL'
   return null
 }
@@ -60,18 +60,19 @@ export function dunningMessage(stage: string, c: DunningCtx) {
 
 export async function loadDunningSettings(clinicId: string): Promise<DunningSettings> {
   const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: FLAG_KEY } } })
-  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown }
+  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown; onlyWithCharge?: boolean }
   const valid = (c: unknown): c is RevahChannel => (DUNNING_CHANNELS as readonly string[]).includes(String(c))
   let channels = Array.isArray(meta.channels) ? [...new Set(meta.channels.filter(valid))] : []
   if (!channels.length && valid(meta.channel)) channels = [meta.channel]
   // Padrão e-mail: é o único canal que funciona sem configurar nada.
   if (!channels.length) channels = ['EMAIL']
   // Padrão desligado: a régua só começa a enviar quando o gestor liga.
-  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels }
+  // Padrão: só cobra quem tem boleto/cobrança gerada aqui (parcelas sem cobrança, como as migradas, ficam de fora).
+  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels, onlyWithCharge: meta.onlyWithCharge !== false }
 }
 
 export async function saveDunningSettings(clinicId: string, tenantId: string, s: DunningSettings) {
-  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0] }
+  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0], onlyWithCharge: s.onlyWithCharge }
   await prisma.tenantFeatureFlag.upsert({
     where: { clinicId_key: { clinicId, key: FLAG_KEY } },
     update: { enabled: s.enabled, metadata },
@@ -79,7 +80,7 @@ export async function saveDunningSettings(clinicId: string, tenantId: string, s:
   })
 }
 
-type Candidate = { entryId: string; patientId: string; patientName: string; phone: string; email: string | null; amount: number; dueISO: string; daysOverdue: number; stage: string; channels: RevahChannel[] }
+type Candidate = { entryId: string; patientId: string | null; patientName: string; phone: string; email: string | null; amount: number; dueISO: string; daysOverdue: number; stage: string; channels: RevahChannel[] }
 
 // Lançamentos a receber em atraso que têm aviso a enviar hoje (sem duplicar o que já foi enviado).
 export async function dunningCandidates(clinicId: string, tenantId: string, settings: DunningSettings, now = new Date(), channels: RevahChannel[] = settings.channels, multi = true): Promise<Candidate[]> {
@@ -87,20 +88,33 @@ export async function dunningCandidates(clinicId: string, tenantId: string, sett
   const from = new Date(now.getTime() - (LEGAL_UNTIL + 3) * DAY)
   const skip = await importedOriginsToSkip(clinicId)
   const entries = await prisma.financialEntry.findMany({
-    where: { clinicId, tenantId, type: 'INCOME', status: { notIn: ['PAID', 'CANCELLED'] }, patientId: { not: null }, dueDate: { gte: from, lt: now }, ...(skip.length ? { origin: { notIn: skip } } : {}) },
-    select: { id: true, patientId: true, amount: true, dueDate: true, patient: { select: { fullName: true, phone: true, email: true } } },
+    // Pacientes e também as mensalidades dos alunos do Acadêmico (que não têm paciente, o contato vem da matrícula).
+    where: { clinicId, tenantId, type: 'INCOME', status: { notIn: ['PAID', 'CANCELLED'] }, OR: [{ patientId: { not: null } }, { origin: 'ACADEMICO' }], dueDate: { gte: from, lt: now }, ...(skip.length ? { origin: { notIn: skip } } : {}) },
+    select: { id: true, patientId: true, origin: true, originId: true, amount: true, dueDate: true, patient: { select: { fullName: true, phone: true, email: true } } },
     take: 1000
   })
+  // Só entra quem tem boleto (ou link de pagamento) ativo gerado no CompletoDonto.
+  let withCharge: Set<string> | null = null
+  if (settings.onlyWithCharge && entries.length) {
+    const charges = await prisma.receivableCharge.findMany({ where: { clinicId, financialEntryId: { in: entries.map(e => e.id) }, status: { notIn: ['PAGO', 'CANCELADO'] }, billingType: { in: ['BOLETO', 'UNDEFINED'] } }, select: { financialEntryId: true } })
+    withCharge = new Set(charges.map(c => c.financialEntryId))
+  }
   const out: Candidate[] = []
+  const studentIds = [...new Set(entries.filter((e) => !e.patientId && e.origin === 'ACADEMICO' && e.originId).map((e) => e.originId as string))]
+  const students = studentIds.length ? await prisma.academicEnrollment.findMany({ where: { id: { in: studentIds }, clinicId, status: 'ACTIVE' }, select: { id: true, studentName: true, phone: true, email: true } }) : []
+  const student = new Map(students.map((x) => [x.id, x]))
   for (const e of entries) {
-    if (!e.patientId || !e.patient) continue
+    if (withCharge && !withCharge.has(e.id)) continue
+    const who = e.patient ?? (e.originId ? student.get(e.originId) : undefined)
+    if (!who) continue
+    const patientName = 'fullName' in who ? who.fullName : who.studentName
     // Datas do vencimento ficam ao meio-dia de Brasília; as antigas à meia-noite UTC. O dia UTC vale para as duas.
     const dueISO = e.dueDate.toISOString().slice(0, 10)
     if (!settings.includeOlder && settings.since && dueISO < settings.since) continue
     const daysOverdue = daysBetween(dueISO, today)
     const stage = stageFor(daysOverdue)
     if (!stage) continue
-    out.push({ entryId: e.id, patientId: e.patientId, patientName: e.patient.fullName, phone: e.patient.phone || '', email: e.patient.email, amount: Number(e.amount), dueISO, daysOverdue, stage, channels: [] })
+    out.push({ entryId: e.id, patientId: e.patientId, patientName, phone: who.phone || '', email: who.email, amount: Number(e.amount), dueISO, daysOverdue, stage, channels: [] })
   }
   if (!out.length) return out
   const done = await prisma.dunningNotice.findMany({ where: { financialEntryId: { in: out.map(c => c.entryId) } }, select: { financialEntryId: true, stage: true, channel: true } })
@@ -112,7 +126,7 @@ export async function dunningCandidates(clinicId: string, tenantId: string, sett
     .filter(c => c.channels.length > 0)
 }
 
-async function sendNotice(notice: { id: string; clinicId: string; tenantId: string; channel: string; message: string; scheduledFor: Date; financialEntryId: string }, destination: string, contactName: string) {
+async function sendNotice(notice: { id: string; clinicId: string; tenantId: string; channel: string; message: string; scheduledFor: Date; financialEntryId: string }, destination: string, contactName: string, waVars?: string[]) {
   const channel = notice.channel as RevahChannel
   const fail = async (message: string) => {
     // Tenta de novo a cada 30 minutos por até 24h; depois desiste e deixa FAILED para o gestor ver.
@@ -130,7 +144,7 @@ async function sendNotice(notice: { id: string; clinicId: string; tenantId: stri
   if (!Object.keys(credentials).length || credentials.simulated === true) return fail(`Credenciais reais de ${channel} ainda não configuradas.`)
   const address = sender ? sender.address : 'CompletoDonto <contato@dentalpos.com.br>'
   try {
-    const result = await dispatchRevah(channel, destination, notice.message, channel === 'EMAIL' ? { ...credentials, subject: 'Aviso de pagamento em atraso' } : credentials, address)
+    const result = await dispatchRevah(channel, destination, notice.message, channel === 'EMAIL' ? { ...credentials, subject: 'Aviso de pagamento em atraso' } : credentials, address, { purpose: 'COBRANCA', vars: waVars })
     if (result.simulated) return fail(`O provedor ${result.provider} está em modo simulado.`)
     await prisma.$transaction([
       prisma.dunningNotice.update({ where: { id: notice.id }, data: { status: 'SENT', sentAt: new Date(), errorMessage: null } }),
@@ -172,11 +186,23 @@ export async function processDunning(clinicId?: string, nowOverride?: Date) {
       // 2) envia os pendentes (inclui tentativas anteriores que falharam)
       const pending = await prisma.dunningNotice.findMany({ where: { clinicId: flag.clinicId, status: 'PENDING', scheduledFor: { lte: now } }, orderBy: { scheduledFor: 'asc' }, take: 100 })
       for (const n of pending) {
-        const entry = await prisma.financialEntry.findFirst({ where: { id: n.financialEntryId, clinicId: n.clinicId }, select: { status: true, patient: { select: { fullName: true, phone: true, email: true } } } })
+        const entry0 = await prisma.financialEntry.findFirst({ where: { id: n.financialEntryId, clinicId: n.clinicId }, select: { status: true, origin: true, originId: true, patient: { select: { fullName: true, phone: true, email: true } } } })
+        let entry: { status: string; patient: { fullName: string; phone: string | null; email: string | null } | null } | null = entry0 ? { status: entry0.status, patient: entry0.patient } : null
+        if (entry0 && !entry0.patient && entry0.origin === 'ACADEMICO' && entry0.originId) {
+          const st = await prisma.academicEnrollment.findFirst({ where: { id: entry0.originId, clinicId: n.clinicId }, select: { studentName: true, phone: true, email: true } })
+          if (st) entry = { status: entry0.status, patient: { fullName: st.studentName, phone: st.phone, email: st.email } }
+        }
         if (!entry || ['PAID', 'CANCELLED'].includes(entry.status)) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'CANCELLED', errorMessage: 'Lançamento quitado ou cancelado.' } }); continue }
         const destination = n.channel === 'EMAIL' ? entry.patient?.email || '' : entry.patient?.phone || ''
         if (!destination) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'FAILED', errorMessage: 'Paciente sem contato cadastrado.' } }); continue }
-        await sendNotice(n, destination, entry.patient?.fullName || '')
+        // Variáveis do modelo de cobrança do WhatsApp: nome, valor, vencimento e link de pagamento.
+        let waVars: string[] | undefined
+        if (n.channel === 'WHATSAPP') {
+          const full = await prisma.financialEntry.findFirst({ where: { id: n.financialEntryId, clinicId: n.clinicId }, select: { amount: true, dueDate: true } })
+          const charge = await prisma.receivableCharge.findFirst({ where: { clinicId: n.clinicId, financialEntryId: n.financialEntryId, status: { notIn: ['PAGO', 'CANCELADO'] } }, select: { invoiceUrl: true }, orderBy: { createdAt: 'desc' } }).catch(() => null)
+          if (full) waVars = [(entry.patient?.fullName || '').trim().split(/\s+/)[0] || 'paciente', brl(Number(full.amount)), dmy(full.dueDate.toISOString().slice(0, 10)), charge?.invoiceUrl || 'fale com a nossa recepção']
+        }
+        await sendNotice(n, destination, entry.patient?.fullName || '', waVars)
       }
     }
   } finally {

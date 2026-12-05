@@ -144,6 +144,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Assinatura do paciente","/assinaturas",<CreditCardIcon/>),
       item("Digitalizar Financeiro","/financeiro/digitalizar",<ReceiptLongIcon/>),
       item("Fechamento de caixa","/fechamento-caixa",<PaymentsIcon/>),
+      item("Cofre (resgate Asaas)","/cofre",<AccountBalanceIcon/>),
       item("Rateio do condomínio","/rateio-condominio",<AccountBalanceIcon/>),
     ]
   },

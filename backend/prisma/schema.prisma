@@ -2502,6 +2502,10 @@ model FiscalRule {
   issRate                   Decimal? @db.Decimal(5, 2)
   accountantEmail           String?
   adminEmail                String?
+  noticeEmails              String?
+  lastNoticeOn              String?
+  lastAutoOn                String?
+  autoReceipt               Boolean  @default(false)
   createdAt                 DateTime @default(now()) @db.Timestamp(3)
   updatedAt                 DateTime @default(now()) @db.Timestamp(3)
 }
@@ -3541,6 +3545,66 @@ model TvPanelLink {
   createdById String?
   createdAt   DateTime  @default(now())
   lastSeenAt  DateTime?
+
+  @@index([clinicId])
+}
+
+// ===== Cofre: resgate do saldo do Asaas (só o gestor, com senha própria e código por e-mail) =====
+model VaultCredential {
+  id             String    @id @default(cuid())
+  clinicId       String    @unique
+  userId         String
+  passwordHash   String
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+model VaultDestination {
+  id           String    @id @default(cuid())
+  clinicId     String
+  label        String
+  ownerName    String
+  cpfCnpj      String
+  bankCode     String
+  agency       String
+  account      String
+  accountDigit String
+  accountType  String    @default("CONTA_CORRENTE")
+  activeFrom   DateTime
+  createdById  String?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([clinicId])
+}
+
+model VaultChallenge {
+  id        String    @id @default(cuid())
+  clinicId  String
+  userId    String
+  purpose   String
+  codeHash  String
+  payload   Json?
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([clinicId])
+}
+
+model VaultTransfer {
+  id              String   @id @default(cuid())
+  clinicId        String
+  userId          String
+  destinationId   String
+  amount          Decimal  @db.Decimal(12, 2)
+  asaasTransferId String?
+  status          String   @default("PENDENTE")
+  error           String?
+  createdAt       DateTime @default(now())
 
   @@index([clinicId])
 }

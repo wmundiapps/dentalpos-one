@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { createHash } from 'crypto'
 import jwt from 'jsonwebtoken'
 import { prisma } from '../lib/prisma'
+import { writeAudit } from '../services/auditService'
 
 // Autoatendimento de chegada (tablet na recepção). Link fixo sem login, só com permissão de marcar chegada de quem tem consulta hoje.
 // O rosto é comparado só com pacientes que deram consentimento; fora isso o paciente pode digitar o CPF e confirmar.
@@ -131,5 +132,51 @@ export async function confirm(req: Request, res: Response) {
   } catch (e) {
     console.error('Erro no autoatendimento (confirmar):', e)
     return res.status(500).json({ error: 'Erro ao confirmar. Procure a recepção.' })
+  }
+}
+
+// Cadastro do próprio rosto no tablet. Só para quem acerta CPF + data de nascimento e ainda NÃO tem rosto cadastrado
+// (quem já tem precisa da recepção, para ninguém sobrescrever o rosto de outra pessoa).
+export async function enrollCheck(req: Request, res: Response) {
+  try {
+    const link = await linkOf(req)
+    if (!link) return res.status(401).json({ error: 'Link do tablet inválido ou revogado.' })
+    if (!allow(`e:${link.id}`, 10)) return res.status(429).json({ error: 'Muitas tentativas. Procure a recepção.' })
+    const digits = String(req.body?.cpf || '').replace(/\D/g, '')
+    const birth = String(req.body?.birthDate || '').slice(0, 10)
+    if (digits.length !== 11 || !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return res.status(400).json({ error: 'Informe o CPF e a data de nascimento.' })
+    const rows = await prisma.$queryRaw<Array<{ id: string; fullName: string; birthDate: Date | null }>>`SELECT "id", "fullName", "birthDate" FROM "Patient" WHERE "clinicId" = ${link.clinicId} AND "cpf" IS NOT NULL AND regexp_replace("cpf", '[^0-9]', '', 'g') = ${digits} LIMIT 2`
+    const p = rows.length === 1 ? rows[0] : null
+    // Mesma resposta para "não achei" e "data não confere": não revela quem é paciente.
+    if (!p || !p.birthDate || new Date(p.birthDate).toISOString().slice(0, 10) !== birth) return res.json({ status: 'NO_MATCH' })
+    const has = await prisma.patientFace.findUnique({ where: { clinicId_patientId: { clinicId: link.clinicId, patientId: p.id } }, select: { id: true } })
+    if (has) return res.json({ status: 'ALREADY', firstName: firstName(p.fullName) })
+    const ticket = jwt.sign({ k: 'enroll', l: link.clinicId, p: p.id }, secret(), { expiresIn: '10m' })
+    return res.json({ status: 'OK', firstName: firstName(p.fullName), ticket })
+  } catch (e) {
+    console.error('Erro no cadastro de rosto (conferir):', e)
+    return res.status(500).json({ error: 'Erro ao conferir. Procure a recepção.' })
+  }
+}
+
+export async function enrollSave(req: Request, res: Response) {
+  try {
+    const link = await linkOf(req)
+    if (!link) return res.status(401).json({ error: 'Link do tablet inválido ou revogado.' })
+    if (!allow(`s:${link.id}`, 10)) return res.status(429).json({ error: 'Muitas tentativas. Procure a recepção.' })
+    if (req.body?.consent !== true) return res.status(400).json({ error: 'É preciso aceitar a autorização para cadastrar o rosto.' })
+    let claims: { k?: string; l?: string; p?: string }
+    try { claims = jwt.verify(String(req.body?.ticket || ''), secret()) as typeof claims } catch { return res.status(401).json({ error: 'Tempo esgotado. Comece de novo.' }) }
+    if (claims.k !== 'enroll' || claims.l !== link.clinicId || !claims.p) return res.status(401).json({ error: 'Tempo esgotado. Comece de novo.' })
+    const samples = req.body?.samples
+    if (!Array.isArray(samples) || samples.length < 1 || samples.length > 5 || !samples.every(validVector)) return res.status(400).json({ error: 'Captura do rosto inválida. Tente de novo.' })
+    const exists = await prisma.patientFace.findUnique({ where: { clinicId_patientId: { clinicId: link.clinicId, patientId: claims.p } }, select: { id: true } })
+    if (exists) return res.status(409).json({ error: 'Seu rosto já está cadastrado. Procure a recepção.' })
+    await prisma.patientFace.create({ data: { clinicId: link.clinicId, tenantId: link.tenantId, patientId: claims.p, samples: samples as never, consentAt: new Date() } })
+    await writeAudit({ clinicId: link.clinicId, tenantId: link.tenantId, module: 'patients', action: 'FACE_ENROLL_SELF', entityType: 'Patient', entityId: claims.p, summary: 'Paciente cadastrou o próprio rosto no tablet (CPF + data de nascimento conferidos, com consentimento).', ipAddress: req.ip }).catch(() => {})
+    return res.status(201).json({ ok: true })
+  } catch (e) {
+    console.error('Erro no cadastro de rosto (salvar):', e)
+    return res.status(500).json({ error: 'Erro ao salvar. Procure a recepção.' })
   }
 }
