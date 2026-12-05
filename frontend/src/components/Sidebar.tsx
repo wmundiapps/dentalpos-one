@@ -108,8 +108,6 @@ export default function Sidebar(){
   },[activeGroup]);
   useEffect(()=>{localStorage.setItem(OPEN_GROUPS_KEY,JSON.stringify(openGroups))},[openGroups]);
 
-  const [menuOpen,setMenuOpen]=useState(()=>{try{return localStorage.getItem("dentalpos.menu.open")==="1"}catch{return false}});
-  useEffect(()=>{try{localStorage.setItem("dentalpos.menu.open",menuOpen?"1":"0")}catch{/* sem armazenamento */}},[menuOpen]);
   const sidebarWidth=collapsed?58:isMobile?300:224;
   const initials=`${sessionUser?.firstName?.[0]||""}${sessionUser?.lastName?.[0]||""}`.toUpperCase()||"DP";
   const displayName=[sessionUser?.firstName,sessionUser?.lastName].filter(Boolean).join(" ")||"Usuário";
@@ -177,11 +175,6 @@ export default function Sidebar(){
     <Divider sx={{borderColor:"#334155"}}/>
 
     {/* Menu em hambúrguer: a lista de grupos só aparece ao tocar. Logo abaixo ficam os alertas críticos. */}
-    {!collapsed&&!isMobile&&<ListItemButton onClick={()=>setMenuOpen(v=>!v)} sx={{flexGrow:0,flexShrink:0,mx:1,mt:.8,borderRadius:2,minHeight:40,color:"#fff",bgcolor:"#1E293B","&:hover":{bgcolor:"#273449"}}}>
-      <ListItemIcon sx={{color:"inherit",minWidth:34}}><MenuIcon fontSize="small"/></ListItemIcon>
-      <ListItemText primary={<Typography component="span" sx={{fontWeight:800,fontSize:13}}>Menu</Typography>}/>
-      {menuOpen?<ExpandLessIcon fontSize="small"/>:<ExpandMoreIcon fontSize="small"/>}
-    </ListItemButton>}
     <AlertsMenu collapsed={collapsed}/>
     {!collapsed&&legend.length>0&&location.pathname.startsWith("/agenda")&&<Box sx={{mx:1,mb:.8,px:1.2,py:1,borderRadius:2,bgcolor:"#1E293B",border:"1px solid #334155"}}>
       <Typography sx={{fontSize:11,fontWeight:800,color:"#94A3B8",mb:.6,letterSpacing:.4}}>DENTISTAS DA AGENDA</Typography>
@@ -191,7 +184,7 @@ export default function Sidebar(){
       </Box>)}
     </Box>}
 
-    {(collapsed||menuOpen||isMobile)&&<List sx={{mt:.5,px:collapsed?.4:.7}}>
+    {<List sx={{mt:.5,px:collapsed?.4:.7}}>
       {visibleGroups.map(group=>{
         const selected=group.items.some(i=>pathMatches(i.path,location.pathname,location.search));
         const open=Boolean(openGroups[group.label]);
