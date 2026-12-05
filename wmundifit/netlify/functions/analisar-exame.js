@@ -31,7 +31,7 @@ exports.handler = async (event) => {
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: process.env.EXAM_MODEL || 'claude-sonnet-5-5', max_tokens: 1500, system: SYSTEM, messages: [{ role: 'user', content: [block, { type: 'text', text: 'Leia este exame e responda só com o JSON.' }] }] }),
     });
-    if (!r.ok) return { statusCode: 502, headers: HEAD, body: JSON.stringify({ error: 'servico' }) };
+    if (!r.ok) return { statusCode: 502, headers: HEAD, body: JSON.stringify({ error: 'servico', status: r.status }) };
     const j = await r.json();
     const text = (j.content || []).map((c) => c.text || '').join('');
     const m = text.match(/\{[\s\S]*\}/);
