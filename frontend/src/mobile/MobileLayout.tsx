@@ -57,10 +57,10 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
             const items = g.items.filter((i) => pathAllowed(i.path.split("?")[0], menuAccess));
             if (!items.length) return null;
             return (
-              <List key={g.label} dense subheader={<Typography sx={{ px: 2, pt: 1.5, fontSize: 12, fontWeight: 800, color: "text.secondary", textTransform: "uppercase" }}>{g.label}</Typography>}>
+              <List key={g.label} dense subheader={<Box sx={{ px: 2, pt: 1.5, pb: 0.5, display: "flex", alignItems: "center", gap: 1 }}>{g.icon}<Typography sx={{ fontSize: 12.5, fontWeight: 900, color: g.color || "text.secondary", textTransform: "uppercase", letterSpacing: 0.4 }}>{g.label}</Typography></Box>}>
                 {items.map((i) => (
                   <ListItemButton key={`${g.label}-${i.path}-${i.label}`} onClick={() => { setOpen(false); nav(i.path); }}>
-                    <ListItemIcon sx={{ minWidth: 36 }}>{i.icon}</ListItemIcon>
+                    <ListItemIcon sx={{ minWidth: 36, color: g.color || "inherit" }}>{i.icon}</ListItemIcon>
                     <ListItemText primary={i.label} />
                   </ListItemButton>
                 ))}
