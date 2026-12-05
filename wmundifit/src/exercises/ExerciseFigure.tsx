@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect } from 'react-native-svg';
-import { dark, useTheme } from '../ui/theme';
+import { useTheme } from '../ui/theme';
 import { BODY_NEUTRAL, MUSCLE_COLOR, MUSCLE_SEGMENTS, type SegmentId } from './muscles';
 import { describeMuscles, MuscleLegend } from './MuscleLegend';
 import { JOINTS, type Accessory, type Exercise, type MuscleId, type Point, type Pose } from './types';
@@ -101,7 +101,7 @@ function AccessoryShape({ acc, pose, line }: { acc?: Accessory; pose: Pose; line
 /** Boneco de articulações que alterna entre a pose A e a pose B, destacando os músculos trabalhados. */
 export function ExerciseFigure({ exercise, size = 280, paused = false }: Props) {
   const t = useTheme();
-  const isDark = t === dark;
+  const isDark = t.dark;
   const neutral = isDark ? BODY_NEUTRAL.dark : BODY_NEUTRAL.light;
   const joint = isDark ? '#8FA0B0' : '#5C6B7A';
   const [k, setK] = useState(0);

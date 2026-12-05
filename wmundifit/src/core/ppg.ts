@@ -138,7 +138,7 @@ export function computeBpm(samples: PpgSample[]): BpmResult {
   const raw = samples.map((s) => s.red);
   const dc = raw.reduce((a, b) => a + b, 0) / raw.length;
   // dedo fora da lente: vermelho baixo
-  if (dc < 100) return empty('sinal-fraco', 'Cubra totalmente a lente e o flash com o dedo.');
+  if (dc < 25) return empty('sinal-fraco', 'Cubra totalmente a lente e o flash com o dedo.');
 
   const filtered = bandpass(raw, fs);
   const peaks = detectPeaks(filtered, fs);

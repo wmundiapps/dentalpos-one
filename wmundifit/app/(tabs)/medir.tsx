@@ -1,9 +1,9 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, Text, Platform, useWindowDimensions } from 'react-native';
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
-import { useKeepAwake } from 'expo-keep-awake';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, useWindowDimensions } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { MeasureSession, SessionState, FrameSampleRGB, DURATION_S } from '../../src/measure/session';
-import { useFrameSampler } from '../../src/measure/useFrames';
+import { CameraSource, CameraInfo } from '../../src/measure/CameraSource';
+import { FINGER_MIN_RED_NO_TORCH } from '../../src/measure/session';
 import { Waveform } from '../../src/ui/Waveform';
 import { qualityLabel } from '../../src/core/ppg';
 import { estimateSpo2 } from '../../src/vitals/spo2';
@@ -17,8 +17,6 @@ export default function Medir() {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const { calibration, age } = useApp();
-  const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice('back');
   const session = useRef(new MeasureSession()).current;
   const [st, setSt] = useState<SessionState>(session.getState());
   const [active, setActive] = useState(false);
@@ -26,8 +24,9 @@ export default function Medir() {
   const [note, setNote] = useState('');
   const [saved, setSaved] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [noTorch, setNoTorch] = useState(false);
   const last = useRef(0);
-  if (active) useKeepAwake();
+  useEffect(() => { if (!active) return; activateKeepAwakeAsync('medir').catch(() => {}); return () => { deactivateKeepAwake('medir').catch(() => {}); }; }, [active]);
 
   const onSample = useCallback((s: FrameSampleRGB) => {
     const next = session.feed(s);
@@ -35,10 +34,10 @@ export default function Medir() {
     if (now - last.current > 66 || next.phase === 'concluido') { last.current = now; setSt(next); }
     if (next.phase === 'concluido') setActive(false);
   }, [session]);
-  const frameProcessor = useFrameSampler(onSample);
+  const onInfo = useCallback((i: CameraInfo) => { setNoTorch(!i.torch); session.setMinRed(i.torch ? 100 : FINGER_MIN_RED_NO_TORCH); }, [session]);
+  const onDenied = useCallback(() => { setDenied(true); setActive(false); }, []);
 
-  const start = async () => {
-    if (!hasPermission && !(await requestPermission())) { setDenied(true); return; }
+  const start = () => {
     setDenied(false); setSaved(false);
     session.reset(); setSt(session.getState()); setActive(true);
   };
@@ -46,7 +45,7 @@ export default function Medir() {
 
   const done = st.phase === 'concluido';
   const bpm = done ? st.result!.bpm : null;
-  const spo2 = useMemo(() => (done ? estimateSpo2(session.getSamples(), calibration) : null), [done, session, calibration]);
+  const spo2 = useMemo(() => (done ? (noTorch ? { spo2: null, ratio: null, quality: 0, message: 'A oximetria precisa do flash ligado: use o aplicativo instalado.' } : estimateSpo2(session.getSamples(), calibration)) : null), [done, session, calibration, noTorch]);
   const verdict = useMemo(() => (done ? evaluateVitals({ age: age || 30, context: ctx, bpm, spo2: spo2?.spo2 }) : null), [done, age, ctx, bpm, spo2]);
 
   const save = async () => {
@@ -63,7 +62,7 @@ export default function Medir() {
         <Text accessibilityLiveRegion="polite" style={{ color: t.text, fontSize: 56, fontWeight: '800' }}>
           {bpm ?? '--'} <Text style={{ fontSize: 18, color: t.sub }}>bpm</Text>
         </Text>
-        <Waveform data={st.wave} color={t.primary} width={width - 66} />
+        <Waveform data={st.wave} color={t.accentText} width={width - 66} />
         <View style={{ height: 8, backgroundColor: t.line, borderRadius: 4 }}>
           <View style={{ height: 8, width: `${Math.round(st.progress * 100)}%`, backgroundColor: t.primary, borderRadius: 4 }} />
         </View>
@@ -82,9 +81,8 @@ export default function Medir() {
       {denied && <AlertBox level="atencao" text="Sem a permissão da câmera não é possível medir. Libere em Ajustes do aparelho > WMundi Fit > Câmera." />}
       {verdict?.items.map((i, k) => <AlertBox key={k} level={i.level === 'ok' ? 'atencao' : i.level} text={i.text} />)}
 
-      {device && hasPermission && active && Platform.OS !== 'web' && (
-        <Camera style={{ width: 1, height: 1, opacity: 0 }} device={device} isActive={active} torch="on" fps={30} frameProcessor={frameProcessor} pixelFormat="yuv" />
-      )}
+      <CameraSource active={active} onSample={onSample} onDenied={onDenied} onInfo={onInfo} />
+      {active && noTorch && <AlertBox level="atencao" text="Este aparelho ou navegador não liga o flash. Aponte a câmera traseira para uma luz forte (lâmpada ou janela), cubra a lente com a ponta do dedo e fique bem parado. A medição fica menos precisa; no aplicativo instalado o flash liga sozinho." />}
 
       {done && !saved && (
         <Card>

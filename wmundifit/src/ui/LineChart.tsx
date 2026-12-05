@@ -27,9 +27,9 @@ export function LineChart({ points, width, height = 180, bands, label, second }:
           </React.Fragment>
         ))}
         {bands && <Line x1={L} x2={width - R} y1={y(bands[1])} y2={y(bands[1])} stroke={t.warn} strokeDasharray="4 4" />}
-        <Polyline points={poly((p) => p.v1)} fill="none" stroke={t.primary} strokeWidth={2.5} />
+        <Polyline points={poly((p) => p.v1)} fill="none" stroke={t.accentText} strokeWidth={2.5} />
         {second && <Polyline points={poly((p) => p.v2)} fill="none" stroke={t.warn} strokeWidth={2.5} />}
-        {points.map((p, i) => <Circle key={p.key} cx={x(i)} cy={y(p.v1)} r={3.5} fill={t.primary} />)}
+        {points.map((p, i) => <Circle key={p.key} cx={x(i)} cy={y(p.v1)} r={3.5} fill={t.accentText} />)}
       </Svg>
     </View>
   );

@@ -22,7 +22,7 @@ export function estimateSpo2(samples: FrameSampleRGB[], cal: Spo2Calibration = D
   const r = samples.map((s) => s.r);
   const g = samples.map((s) => s.g);
   const dcR = mean(r), dcG = mean(g);
-  if (dcR < 100 || dcG < 3) return { spo2: null, ratio: null, quality: 0, message: 'Sinal fraco. Cubra lente e flash.' };
+  if (dcR < 25 || dcG < 1.5) return { spo2: null, ratio: null, quality: 0, message: 'Sinal fraco. Cubra lente e flash.' };
   const acR = rms(bandpass(r, fs));
   const acG = rms(bandpass(g, fs));
   if (acR < 0.05 || acG < 0.01) return { spo2: null, ratio: null, quality: 0, message: 'Pulso não detectado.' };

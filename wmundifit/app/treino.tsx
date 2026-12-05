@@ -8,6 +8,10 @@ import { buildWorkout } from '../src/exercises/recommend';
 import { Goal, Level } from '../src/exercises/types';
 import { ExerciseFigure } from '../src/exercises/ExerciseFigure';
 import { addWorkout } from '../src/db';
+import { loadExams } from '../src/exams/store';
+import { activeFlags } from '../src/exams/rules';
+import { applyFlags } from '../src/exams/tags';
+import { Flag } from '../src/exams/types';
 
 type Step = { kind: 'trabalho' | 'descanso'; idx: number; set: number; secs: number };
 
@@ -17,7 +21,9 @@ export default function Treino() {
   const { age, form } = useApp();
   const r = useRouter();
   const { width } = useWindowDimensions();
-  const plan = useMemo(() => buildWorkout({ age, goal, level, minutes: Math.max(10, Math.min(90, form.minutesPerDay || 30)) }), [age, goal, level, form.minutesPerDay]);
+  const [flags, setFlags] = useState<Flag[] | null>(null);
+  useEffect(() => { loadExams().then((l) => setFlags(activeFlags(l))); }, []);
+  const plan = useMemo(() => (flags ? applyFlags(buildWorkout({ age, goal, level, minutes: Math.max(10, Math.min(90, form.minutesPerDay || 30)) }), flags).kept : []), [age, goal, level, form.minutesPerDay, flags]);
   const steps = useMemo<Step[]>(() => plan.flatMap((p, idx) => Array.from({ length: p.sets }).flatMap((_, s) => [
     { kind: 'trabalho' as const, idx, set: s + 1, secs: p.exercise.workSec },
     ...(s < p.sets - 1 || idx < plan.length - 1 ? [{ kind: 'descanso' as const, idx, set: s + 1, secs: p.exercise.restSec }] : []),
@@ -43,7 +49,7 @@ export default function Treino() {
   useEffect(() => { if (!finished && left === 0) setLeft(steps[i].secs); }, [i, left, finished, steps]);
   useEffect(() => { if (finished && steps.length) addWorkout(`${goal} · ${level}`, total.current, plan.length); }, [finished]);
 
-  if (!plan.length) return <Screen><P>Não foi possível montar o treino.</P></Screen>;
+  if (!flags || !plan.length || flags.includes('suspender-ate-liberacao')) return <Screen><P>{flags ? 'Não há treino seguro para montar agora. Veja seus exames e converse com seu médico.' : 'Carregando...'}</P></Screen>;
   if (finished) return (
     <Screen>
       <H>Treino concluído!</H>

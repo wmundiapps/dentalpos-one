@@ -35,6 +35,7 @@ export default function Inicio() {
       <Btn title="Medir batimentos e SpO2" onPress={() => r.push('/(tabs)/medir')} />
       <Btn title="Registrar pressão arterial" kind="ghost" onPress={() => r.push('/pressao')} />
       <Btn title="Treinar hoje" kind="ghost" onPress={() => r.push('/(tabs)/treinar')} />
+      <Btn title="Meus exames" kind="ghost" onPress={() => r.push('/exames')} />
       <Btn title="Minha equipe de profissionais" kind="ghost" onPress={() => r.push('/equipe')} />
       <Btn title="Quando procurar ajuda" kind="ghost" onPress={() => r.push('/alertas')} />
     </Screen>

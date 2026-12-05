@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
-import { dark, useTheme } from '../ui/theme';
+import { useTheme } from '../ui/theme';
 import { MUSCLE_COLOR } from './muscles';
 import { describeMuscles, MuscleLegend } from './MuscleLegend';
 import type { MuscleId } from './types';
@@ -72,7 +72,7 @@ interface Props {
 /** Gravura esquemática frente/costas com os músculos do exercício em cores diferentes. */
 export function BodyMap({ muscles, size = 300 }: Props) {
   const t = useTheme();
-  const isDark = t === dark;
+  const isDark = t.dark;
   const neutral = isDark ? '#2A3744' : '#DCE3EA';
   const outline = isDark ? '#0B1117' : '#FFFFFF';
   const sec = muscles.secondary.filter((m) => !muscles.primary.includes(m));

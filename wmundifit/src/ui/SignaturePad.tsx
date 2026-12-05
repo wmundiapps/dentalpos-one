@@ -21,7 +21,7 @@ export function SignaturePad({ onChange, initial = '' }: { onChange: (svgPath: s
         <Svg width="100%" height="140"><Path d={d} stroke={t.text} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
       </View>
       <Pressable onPress={() => { cur.current = ''; setD(''); onChange(''); }} accessibilityRole="button" style={{ padding: 10 }}>
-        <Text style={{ color: t.primary, fontWeight: '700' }}>Limpar assinatura</Text>
+        <Text style={{ color: t.accentText, fontWeight: '700' }}>Limpar assinatura</Text>
       </Pressable>
     </View>
   );

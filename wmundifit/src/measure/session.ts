@@ -15,7 +15,8 @@ export interface SessionState {
 
 export const DURATION_S = 30;
 const FINGER_MIN_RED = 100;
-const MOTION_JUMP = 18; // salto da média do vermelho entre janelas de 1 s
+/** Sem flash (alguns navegadores), a imagem é bem mais escura. */
+export const FINGER_MIN_RED_NO_TORCH = 30;
 
 /** Máquina de estados da medição: sem câmera, testável com sinais simulados. */
 export class MeasureSession {
@@ -24,7 +25,9 @@ export class MeasureSession {
   private restarts = 0;
   private state: SessionState = this.fresh('Cubra a lente traseira e o flash com a ponta do dedo.');
 
+  private minRed = FINGER_MIN_RED;
   constructor(private duration = DURATION_S) {}
+  setMinRed(v: number) { this.minRed = v; }
 
   private fresh(message: string): SessionState {
     return { phase: 'posicione', progress: 0, message, wave: [], result: null, quality: 0, restarts: this.restarts };
@@ -45,7 +48,7 @@ export class MeasureSession {
 
   feed(s: FrameSampleRGB): SessionState {
     if (this.state.phase === 'concluido') return this.state;
-    if (s.r < FINGER_MIN_RED || s.r < s.g * 1.3) {
+    if (s.r < this.minRed || s.r < s.g * 1.3) {
       if (this.state.phase === 'medindo') this.restart('Dedo fora da lente. Recomeçando: cubra lente e flash.');
       return this.state;
     }
@@ -60,7 +63,8 @@ export class MeasureSession {
         return w.length ? w.reduce((p, q) => p + q.r, 0) / w.length : NaN;
       };
       const d = Math.abs(m(elapsed - 1, elapsed + 1) - m(elapsed - 2, elapsed - 1));
-      if (d > MOTION_JUMP) {
+      const ref = m(elapsed - 2, elapsed);
+      if (d > Math.max(8, 0.1 * (ref || 0))) {
         this.restart('Dedo se mexeu. Fique parado e recomece.');
         return this.state;
       }

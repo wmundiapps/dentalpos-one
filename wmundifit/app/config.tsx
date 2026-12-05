@@ -9,7 +9,7 @@ import { DEFAULT_CALIBRATION } from '../src/vitals/spo2';
 import { DOCUMENTS } from '../src/legal';
 
 export default function Config() {
-  const { theme, reminders, calibration, update } = useApp();
+  const { theme, accent, reminders, calibration, update } = useApp();
   const r = useRouter();
   const [cons, setCons] = useState<ConsentRow[]>([]);
   const [a, setA] = useState(String(calibration.a)); const [b, setB] = useState(String(calibration.b));
@@ -33,6 +33,9 @@ export default function Config() {
     <Screen>
       <Card><H2>Aparência</H2>
         <Chips value={theme} onChange={(v) => update({ theme: v })} options={[{ id: 'auto', label: 'Automático' }, { id: 'claro', label: 'Claro' }, { id: 'escuro', label: 'Escuro' }]} />
+      </Card>
+      <Card><H2>Cor do app</H2>
+        <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Verde neon' }, { id: 'roxo', label: 'Roxo neon' }, { id: 'azul', label: 'Azul neon' }, { id: 'rosa', label: 'Rosa neon' }]} />
       </Card>
       <Card><H2>Lembretes</H2>
         <Row label="Receber lembretes" value={reminders.enabled} onChange={toggleRem} />

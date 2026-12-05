@@ -28,7 +28,7 @@ export function evaluateVitals(v: VitalsInput): { level: AlertLevel; items: Aler
     else if (!rest && v.bpm > 220 - v.age) items.push({ level: 'atencao', text: `Batimentos acima do máximo estimado para a idade (${220 - v.age} bpm). Reduza o esforço e descanse.` });
   }
   if (v.spo2 != null) {
-    if (v.spo2 < 92) items.push({ level: 'procure-ajuda', text: `Estimativa de oxigenação de ${v.spo2}% está baixa. É só uma estimativa pela câmera: ${ASK} Com falta de ar, ligue 192.` });
+    if (v.spo2 < 92) items.push({ level: 'atencao', text: `Estimativa de oxigenação de ${v.spo2}% está baixa. A câmera não é precisa: confirme com um oxímetro certificado. Se confirmar, ou se houver falta de ar, ${ASK.toLowerCase()} (192).` });
     else if (v.spo2 < 95) items.push({ level: 'atencao', text: `Estimativa de oxigenação de ${v.spo2}% está um pouco abaixo do esperado. ${WATCH}` });
   }
   if (v.systolic != null && v.diastolic != null) {

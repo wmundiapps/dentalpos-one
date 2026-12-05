@@ -79,7 +79,7 @@ describe('idades', () => {
 
 describe('documentos', () => {
   it('todos têm versão, status e corpo', () => {
-    expect(DOCUMENTS).toHaveLength(7);
+    expect(DOCUMENTS).toHaveLength(8);
     for (const d of DOCUMENTS) {
       expect(d.version).toBe('2026-12-05');
       expect(d.status).toContain('minuta');

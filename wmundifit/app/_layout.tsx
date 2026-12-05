@@ -17,10 +17,11 @@ function Gate() {
   }, [ready, onboarded, seg, router]);
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator /></View>;
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: t.card }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
+    <Stack screenOptions={{ headerStyle: { backgroundColor: t.dark ? '#08121E' : '#EAF8FB' }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: 'Boas-vindas' }} />
       <Stack.Screen name="saude" options={{ title: 'Seu formulário de saúde' }} />
+      <Stack.Screen name="exames" options={{ title: 'Meus exames' }} />
       <Stack.Screen name="pressao" options={{ title: 'Pressão arterial' }} />
       <Stack.Screen name="equipe" options={{ title: 'Sua equipe' }} />
       <Stack.Screen name="profissional" options={{ title: 'Sou profissional' }} />

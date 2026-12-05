@@ -25,7 +25,7 @@ describe('alertas', () => {
   it('normal', () => expect(evaluateVitals({ age: 30, bpm: 70, spo2: 98, systolic: 118, diastolic: 76 }).level).toBe('ok'));
   it('atenção', () => expect(evaluateVitals({ age: 30, bpm: 110 }).level).toBe('atencao'));
   it('procure ajuda', () => {
-    expect(evaluateVitals({ age: 30, spo2: 90 }).level).toBe('procure-ajuda');
+    expect(evaluateVitals({ age: 30, spo2: 90 }).level).toBe('atencao');
     expect(evaluateVitals({ age: 50, systolic: 190, diastolic: 100 }).level).toBe('procure-ajuda');
   });
   it('bpm alto após exercício não alerta', () => expect(evaluateVitals({ age: 30, bpm: 150, context: 'apos-exercicio' }).level).toBe('ok'));
