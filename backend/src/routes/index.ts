@@ -24,6 +24,7 @@ import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
+import * as vault from '../controllers/vaultController'
 import * as tvPanelController from '../controllers/tvPanelController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
@@ -411,6 +412,18 @@ router.get('/appointments', requirePermission('agenda.view'), appointmentControl
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
 router.post('/appointments', requirePermission('agenda.create'), appointmentController.store)
 router.put('/appointment/:id', requirePermission('agenda.edit'), appointmentController.update)
+router.get('/vault/status', requirePermission('finance.approve'), vault.status)
+router.post('/vault/setup/request', requirePermission('finance.approve'), vault.setupRequest)
+router.post('/vault/setup/confirm', requirePermission('finance.approve'), vault.setupConfirm)
+router.post('/vault/unlock', requirePermission('finance.approve'), vault.unlock)
+router.get('/vault/balance', requirePermission('finance.approve'), vault.requireVault, vault.balance)
+router.get('/vault/destinations', requirePermission('finance.approve'), vault.requireVault, vault.listDestinations)
+router.post('/vault/destinations/request', requirePermission('finance.approve'), vault.requireVault, vault.destinationRequest)
+router.post('/vault/destinations/confirm', requirePermission('finance.approve'), vault.requireVault, vault.destinationConfirm)
+router.delete('/vault/destinations/:id', requirePermission('finance.approve'), vault.requireVault, vault.destinationRemove)
+router.post('/vault/transfers/request', requirePermission('finance.approve'), vault.requireVault, vault.transferRequest)
+router.post('/vault/transfers/confirm', requirePermission('finance.approve'), vault.requireVault, vault.transferConfirm)
+router.get('/vault/transfers', requirePermission('finance.approve'), vault.requireVault, vault.listTransfers)
 router.post('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.createLink)
 router.delete('/tv-panel/link', requirePermission('agenda.edit'), tvPanelController.revokeLinks)
 router.put('/appointment/:id/flow', requirePermission('agenda.edit'), appointmentController.flowAction)
