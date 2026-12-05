@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
+import { getKv } from '../src/db';
 import { AppProvider, useApp } from '../src/state/AppState';
 import { useTheme } from '../src/ui/theme';
 import { AccentFab } from '../src/ui/AccentFab';
@@ -12,15 +13,17 @@ function Gate() {
   const router = useRouter();
   const t = useTheme();
   useEffect(() => {
-    if (!ready) return;
-    const inOnb = seg[0] === 'onboarding' || seg[0] === 'documento';
-    if (!onboarded && !inOnb) router.replace('/onboarding');
+    if (!ready || (seg as string[]).length === 0) return;
+    const inOnb = ['onboarding','documento','entrar','demo'].includes(seg[0] as string);
+    if (!onboarded && !inOnb) getKv('onboarded', false).then((v) => { if (!v) router.replace('/entrar'); });
   }, [ready, onboarded, seg, router]);
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator /></View>;
   return (
     <View style={{ flex: 1 }}>
     <Stack screenOptions={{ headerStyle: { backgroundColor: t.dark ? '#0A0F1E' : '#F3F7FC' }, headerShadowVisible: false, headerTitleStyle: { fontWeight: '800', color: t.text }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="entrar" options={{ headerShown: false }} />
+      <Stack.Screen name="demo" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: 'Boas-vindas' }} />
       <Stack.Screen name="saude" options={{ title: 'Seu formulário de saúde' }} />
       <Stack.Screen name="exames" options={{ title: 'Meus exames' }} />
