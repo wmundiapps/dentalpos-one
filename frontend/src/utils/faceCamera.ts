@@ -32,7 +32,7 @@ function cameraMessage(err: unknown) {
   return "Não consegui abrir a câmera. Permita o uso da câmera no navegador (cadeado ao lado do endereço) e toque em \"Tentar de novo\".";
 }
 
-export function useCamera(active: boolean) {
+export function useCamera(active: boolean, facing: "user" | "environment" = "user") {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -46,8 +46,8 @@ export function useCamera(active: boolean) {
     const open = async () => {
       // Tenta da configuração ideal para a mais simples: algumas câmeras e navegadores recusam as restrições de tamanho/frente.
       const tries: MediaStreamConstraints[] = [
-        { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
-        { video: { facingMode: "user" }, audio: false },
+        { video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+        { video: { facingMode: facing }, audio: false },
         { video: true, audio: false },
       ];
       let lastErr: unknown = null;
@@ -69,7 +69,7 @@ export function useCamera(active: boolean) {
     };
     void open();
     return () => { cancelled = true; setReady(false); stream?.getTracks().forEach((t) => t.stop()); };
-  }, [active, attempt]);
+  }, [active, attempt, facing]);
   return { videoRef, ready, error, retry };
 }
 
