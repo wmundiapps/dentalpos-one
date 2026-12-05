@@ -149,7 +149,7 @@ export default function Sidebar(){
   const daysRemaining=demo?.daysRemaining??0;
 
   const content=<Box component="aside" sx={{
-    width:sidebarWidth,minWidth:sidebarWidth,height:"100vh",bgcolor:"#0F172A",color:"#fff",
+    width:sidebarWidth,minWidth:sidebarWidth,height:"100vh",bgcolor:"#0B1226",color:"#fff",
     display:"flex",flexDirection:"column",position:isMobile?"relative":"sticky",top:0,overflowY:"auto",overflowX:"visible",
     transition:"width .2s ease,min-width .2s ease",flexShrink:0
   }}>
@@ -192,7 +192,7 @@ export default function Sidebar(){
         if(collapsed){
           return <Tooltip key={group.label} title={group.label} placement="right" arrow>
             <ListItemButton onClick={()=>handleGroupClick(group)} selected={selected} sx={{
-              mb:.3,minHeight:42,borderRadius:2,justifyContent:"center",px:.5,color:selected?"#fff":"#CBD5E1",
+              mb:.3,minHeight:48,borderRadius:3,justifyContent:"center",px:.5,color:selected?"#fff":"#CBD5E1",
               "&.Mui-selected":{bgcolor:"#1976D2"},"&:hover":{bgcolor:"#1E293B",color:"#fff"}
             }}>
               <ListItemIcon sx={{color:"inherit",minWidth:0,justifyContent:"center"}}>{group.icon}</ListItemIcon>
@@ -205,22 +205,22 @@ export default function Sidebar(){
           const only=group.items[0];
           return <Box key={group.label} sx={{mb:.25}}>
             <ListItemButton onClick={()=>handleItemClick(only.path)} selected={selected} sx={{
-              borderRadius:2,minHeight:39,color:selected?"#fff":"#CBD5E1",
-              "&.Mui-selected":{bgcolor:"#1976D2",color:"#fff"},"&:hover":{bgcolor:"#1E293B",color:"#fff"}
+              borderRadius:3,minHeight:52,my:.3,color:"#fff",
+              "&.Mui-selected":{bgcolor:"rgba(59,130,246,.18)",color:"#fff"},"&:hover":{bgcolor:"#16203A",color:"#fff"}
             }}>
-              <ListItemIcon sx={{color:"inherit",minWidth:34}}>{group.icon}</ListItemIcon>
-              <ListItemText primary={<Typography component="span" sx={{fontWeight:selected?800:700,fontSize:13}}>{group.label}</Typography>}/>
+              <ListItemIcon sx={{color:"inherit",minWidth:50}}>{group.icon}</ListItemIcon>
+              <ListItemText primary={<Typography component="span" sx={{fontWeight:800,fontSize:15}}>{group.label}</Typography>}/>
             </ListItemButton>
           </Box>
         }
 
         return <Box key={group.label} sx={{mb:.25}}>
           <ListItemButton onClick={()=>setOpenGroups(open?{}:{[group.label]:true})} sx={{
-            borderRadius:2,minHeight:39,color:selected?"#fff":"#CBD5E1",
-            bgcolor:selected?"rgba(25,118,210,.16)":"transparent","&:hover":{bgcolor:"#1E293B"}
+            borderRadius:3,minHeight:52,my:.3,color:"#fff",
+            bgcolor:selected?"rgba(59,130,246,.18)":"transparent","&:hover":{bgcolor:"#16203A"}
           }}>
-            <ListItemIcon sx={{color:"inherit",minWidth:34}}>{group.icon}</ListItemIcon>
-            <ListItemText primary={<Typography component="span" sx={{fontWeight:selected?800:700,fontSize:13}}>{group.label}</Typography>}/>
+            <ListItemIcon sx={{color:"inherit",minWidth:50}}>{group.icon}</ListItemIcon>
+            <ListItemText primary={<Typography component="span" sx={{fontWeight:800,fontSize:15}}>{group.label}</Typography>}/>
             {open?<ExpandLessIcon fontSize="small"/>:<ExpandMoreIcon fontSize="small"/>}
           </ListItemButton>
           <Collapse in={open} timeout="auto" unmountOnExit>
@@ -229,11 +229,11 @@ export default function Sidebar(){
                 const active=pathMatches(it.path,location.pathname,location.search);
                 const inProgress=isInDevelopment(it.path);
                 return <ListItemButton key={it.path} selected={active} onClick={()=>handleItemClick(it.path)} sx={{
-                  minHeight:36,borderRadius:2,my:.15,pl:1.5,color:active?"#fff":"#94A3B8",
+                  minHeight:40,borderRadius:2.5,my:.2,pl:2.2,color:active?"#fff":"#B6C2D9",
                   "&.Mui-selected":{bgcolor:"#1976D2",color:"#fff"},"&:hover":{bgcolor:"#1E293B",color:"#fff"}
                 }}>
                   <ListItemIcon sx={{color:"inherit",minWidth:30}}>{it.icon}</ListItemIcon>
-                  <ListItemText primary={<Typography component="span" sx={{fontSize:12.5}}>{it.label}</Typography>}/>
+                  <ListItemText primary={<Typography component="span" sx={{fontSize:13.5,fontWeight:active?800:600}}>{it.label}</Typography>}/>
                   {inProgress&&<Tooltip title="Em desenvolvimento"><ConstructionOutlinedIcon sx={{fontSize:15,color:"#94A3B8",ml:.5}}/></Tooltip>}
                 </ListItemButton>
               })}
