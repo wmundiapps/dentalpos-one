@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Toolbar, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EventIcon from "@mui/icons-material/Event";
 import QueueIcon from "@mui/icons-material/HowToReg";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
@@ -34,6 +35,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
       <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
         <Toolbar sx={{ minHeight: 52, gap: 1 }}>
           <IconButton edge="start" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon /></IconButton>
+          <IconButton onClick={() => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav("/"); }} aria-label="Voltar para a página anterior" sx={{ border: "1px solid", borderColor: "divider" }}><ArrowBackIcon /></IconButton>
           <Typography sx={{ fontWeight: 900, flex: 1 }} noWrap>{clinic}</Typography>
         </Toolbar>
       </AppBar>

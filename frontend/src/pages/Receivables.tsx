@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper,
   MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, useMediaQuery, Typography,
@@ -40,19 +40,27 @@ export default function Receivables() {
   const [entries, setEntries] = useState<FinancialEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"Todas" | Situation>(initial);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [doctorId, setDoctorId] = useState("");
-  const [dSit, setDSit] = useState<"Todas" | Situation>(initial);
-  const [dFrom, setDFrom] = useState("");
-  const [dTo, setDTo] = useState("");
-  const [dDoc, setDDoc] = useState("");
-  const [dSearch, setDSearch] = useState("");
+  const storeKey = `dentalpos.recebiveis.filtros.${mode || "avencer"}`;
+  const saved = (() => { try { return JSON.parse(sessionStorage.getItem(storeKey) || "null") as { sit: "Todas" | Situation; from: string; to: string; doc: string; q: string } | null; } catch { return null; } })();
+  const [search, setSearch] = useState(saved?.q ?? "");
+  const [filter, setFilter] = useState<"Todas" | Situation>(saved?.sit ?? initial);
+  const [from, setFrom] = useState(saved?.from ?? "");
+  const [to, setTo] = useState(saved?.to ?? "");
+  const [doctorId, setDoctorId] = useState(saved?.doc ?? "");
+  const [dSit, setDSit] = useState<"Todas" | Situation>(saved?.sit ?? initial);
+  const [dFrom, setDFrom] = useState(saved?.from ?? "");
+  const [dTo, setDTo] = useState(saved?.to ?? "");
+  const [dDoc, setDDoc] = useState(saved?.doc ?? "");
+  const [dSearch, setDSearch] = useState(saved?.q ?? "");
+  const first = useRef(true);
+  useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify({ sit: filter, from, to, doc: doctorId, q: search })); } catch { /* sem armazenamento */ } }, [storeKey, filter, from, to, doctorId, search]);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const s2 = (() => { try { return JSON.parse(sessionStorage.getItem(storeKey) || "null"); } catch { return null; } })();
+    const sit = s2?.sit ?? initial; setFilter(sit); setDSit(sit);
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
   const [doctors, setDoctors] = useState<BackendDoctor[]>([]);
   const [patientDoctor, setPatientDoctor] = useState<Map<string, string>>(new Map());
-  useEffect(() => { setFilter(initial); setDSit(initial); }, [initial]);
   const apply = () => { setFilter(dSit); setFrom(dFrom); setTo(dTo); setDoctorId(dDoc); setSearch(dSearch); };
   const clear = () => { setDSit("Todas"); setDFrom(""); setDTo(""); setDDoc(""); setDSearch(""); setFilter("Todas"); setFrom(""); setTo(""); setDoctorId(""); setSearch(""); };
   const preset = (kind: "hoje" | "mes" | "anterior" | "ano" | "tudo") => {
