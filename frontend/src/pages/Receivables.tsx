@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper,
-  Table, TableBody, TableCell, TableHead, TableRow, TextField, useMediaQuery, Typography,
+  MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, useMediaQuery, Typography,
 } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import SearchIcon from "@mui/icons-material/Search";
 import { loadFinancialEntries, type FinancialEntry } from "../services/FinancialApi";
+import { loadBackendAppointments, loadBackendDoctors, type BackendDoctor } from "../services/AppointmentApi";
 
 const money = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 const ymd = (iso: string) => {
@@ -40,9 +42,29 @@ export default function Receivables() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"Todas" | Situation>(initial);
-  useEffect(() => { setFilter(initial); }, [initial]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [doctorId, setDoctorId] = useState("");
+  const [dSit, setDSit] = useState<"Todas" | Situation>(initial);
+  const [dFrom, setDFrom] = useState("");
+  const [dTo, setDTo] = useState("");
+  const [dDoc, setDDoc] = useState("");
+  const [dSearch, setDSearch] = useState("");
+  const [doctors, setDoctors] = useState<BackendDoctor[]>([]);
+  const [patientDoctor, setPatientDoctor] = useState<Map<string, string>>(new Map());
+  useEffect(() => { setFilter(initial); setDSit(initial); }, [initial]);
+  const apply = () => { setFilter(dSit); setFrom(dFrom); setTo(dTo); setDoctorId(dDoc); setSearch(dSearch); };
+  const clear = () => { setDSit("Todas"); setDFrom(""); setDTo(""); setDDoc(""); setDSearch(""); setFilter("Todas"); setFrom(""); setTo(""); setDoctorId(""); setSearch(""); };
+  const preset = (kind: "hoje" | "mes" | "anterior" | "ano" | "tudo") => {
+    const t = todayBR(); const y = Number(t.slice(0, 4)); const m = Number(t.slice(5, 7));
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const last = (yy: number, mm: number) => new Date(yy, mm, 0).getDate();
+    if (kind === "hoje") { setDFrom(t); setDTo(t); }
+    else if (kind === "mes") { setDFrom(`${y}-${pad(m)}-01`); setDTo(`${y}-${pad(m)}-${pad(last(y, m))}`); }
+    else if (kind === "anterior") { const yy = m === 1 ? y - 1 : y; const mm = m === 1 ? 12 : m - 1; setDFrom(`${yy}-${pad(mm)}-01`); setDTo(`${yy}-${pad(mm)}-${pad(last(yy, mm))}`); }
+    else if (kind === "ano") { setDFrom(`${y}-01-01`); setDTo(`${y}-12-31`); }
+    else { setDFrom(""); setDTo(""); }
+  };
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +72,12 @@ export default function Receivables() {
       .then((all) => setEntries(all.filter((e) => e.type === "INCOME" && e.status !== "CANCELLED")))
       .catch((e) => setError(e?.message || "Não foi possível carregar os recebíveis."))
       .finally(() => setLoading(false));
+    loadBackendDoctors().then(setDoctors).catch(() => undefined);
+    loadBackendAppointments().then((list) => {
+      const latest = new Map<string, { at: string; doctor: string }>();
+      for (const a of list) { const cur = latest.get(a.patientId); if (!cur || a.scheduledAt > cur.at) latest.set(a.patientId, { at: a.scheduledAt, doctor: a.doctorId }); }
+      setPatientDoctor(new Map([...latest].map(([k, v]) => [k, v.doctor])));
+    }).catch(() => undefined);
   }, []);
 
   const patients = useMemo(() => {
@@ -70,8 +98,8 @@ export default function Receivables() {
 
   const q = search.trim().toLowerCase();
   const rows = useMemo(() => entries
-    .filter((e) => (!q || e.personName.toLowerCase().includes(q)) && (filter === "Todas" || situation(e) === filter) && (!from || ymd(e.dueDate) >= from) && (!to || ymd(e.dueDate) <= to))
-    .sort((a, b) => (filter === "Pago" ? ymd(b.dueDate).localeCompare(ymd(a.dueDate)) : ymd(a.dueDate).localeCompare(ymd(b.dueDate)))), [entries, q, filter, from, to]);
+    .filter((e) => (!q || e.personName.toLowerCase().includes(q)) && (filter === "Todas" || situation(e) === filter) && (!doctorId || (e.patientId && patientDoctor.get(e.patientId) === doctorId)) && (!from || ymd(e.dueDate) >= from) && (!to || ymd(e.dueDate) <= to))
+    .sort((a, b) => (filter === "Pago" ? ymd(b.dueDate).localeCompare(ymd(a.dueDate)) : ymd(a.dueDate).localeCompare(ymd(b.dueDate)))), [entries, q, filter, from, to, doctorId, patientDoctor]);
   const current = patients.find((p) => p.key === selected) || null;
 
   const sum = (l: FinancialEntry[]) => l.reduce((t, e) => t + e.amount, 0);
@@ -94,25 +122,41 @@ export default function Receivables() {
         <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}><Typography variant="caption" color="success.main">Pagas</Typography><Typography sx={{ fontWeight: 900, fontSize: 20 }} color="success.main">{paidAll.length} • {money(sum(paidAll))}</Typography></Paper>
         <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}><Typography variant="caption">Pacientes com parcelas em aberto</Typography><Typography sx={{ fontWeight: 900, fontSize: 20 }}>{patients.filter((p) => p.toPay + p.late > 0).length}</Typography></Paper>
       </Box>
-      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", mb: 1.5 }}>
-        <TextField size="small" placeholder="Buscar paciente..." value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: { xs: "100%", md: 260 } }} />
-        {(
-          <>
-            {(["Todas", "A vencer", "Atrasada", "Pago"] as const).map((x) => <Chip key={x} label={x} color={filter === x ? "primary" : "default"} onClick={() => setFilter(x)} />)}
-            <TextField size="small" type="date" label="De" slotProps={{ inputLabel: { shrink: true } }} value={from} onChange={(e) => setFrom(e.target.value)} sx={{ width: 150 }} />
-            <TextField size="small" type="date" label="Até" slotProps={{ inputLabel: { shrink: true } }} value={to} onChange={(e) => setTo(e.target.value)} sx={{ width: 150 }} />
-            {(from || to) && <Button size="small" onClick={() => { setFrom(""); setTo(""); }}>Limpar período</Button>}
-          </>
-        )}
-        <Button size="small" onClick={() => navigate("/financeiro?tipo=Receita")}>Abrir Contas a Receber</Button>
-      </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 1.5, md: 2 }, mb: 2, borderRadius: 3, boxShadow: "0 2px 10px rgba(15,23,42,.06)" }}>
+        <Box component="form" onSubmit={(ev) => { ev.preventDefault(); apply(); }}>
+          <Typography sx={{ fontWeight: 900, mb: 1.5 }}>Filtros</Typography>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
+            <TextField select size="small" label="Situação" value={dSit} onChange={(e) => setDSit(e.target.value as "Todas" | Situation)}>
+              <MenuItem value="Todas">Todas (geral)</MenuItem>
+              <MenuItem value="A vencer">A vencer</MenuItem>
+              <MenuItem value="Atrasada">Atrasadas</MenuItem>
+              <MenuItem value="Pago">Pagas</MenuItem>
+            </TextField>
+            <TextField select size="small" label="Profissional" value={dDoc} onChange={(e) => setDDoc(e.target.value)} helperText="Pelo profissional da última consulta do paciente">
+              <MenuItem value="">Todos os profissionais</MenuItem>
+              {doctors.map((d) => <MenuItem key={d.id} value={d.id}>{`${d.user.firstName} ${d.user.lastName}`.trim()}</MenuItem>)}
+            </TextField>
+            <TextField size="small" type="date" label="Vencimento de" slotProps={{ inputLabel: { shrink: true } }} value={dFrom} onChange={(e) => setDFrom(e.target.value)} />
+            <TextField size="small" type="date" label="Vencimento até" slotProps={{ inputLabel: { shrink: true } }} value={dTo} onChange={(e) => setDTo(e.target.value)} />
+          </Box>
+          <Box sx={{ display: "flex", gap: 0.8, flexWrap: "wrap", my: 1.5 }}>
+            {([["hoje", "Hoje"], ["mes", "Este mês"], ["anterior", "Mês anterior"], ["ano", "Este ano"], ["tudo", "Todo o período"]] as const).map(([k, l]) => <Chip key={k} size="small" variant="outlined" color="primary" label={l} onClick={() => preset(k)} />)}
+          </Box>
+          <TextField fullWidth size="small" label="Paciente" placeholder="Busque pelo nome do paciente" value={dSearch} onChange={(e) => setDSearch(e.target.value)} />
+          <Box sx={{ display: "flex", gap: 1, mt: 1.5, flexWrap: "wrap" }}>
+            <Button type="submit" variant="contained" startIcon={<SearchIcon />} sx={{ flex: { xs: 1, md: "none" }, minWidth: 140, fontWeight: 800 }}>Buscar</Button>
+            <Button variant="outlined" onClick={clear}>Limpar</Button>
+            <Button onClick={() => navigate("/financeiro?tipo=Receita")}>Abrir Contas a Receber</Button>
+          </Box>
+        </Box>
+      </Paper>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{rows.length} parcela(s) • {money(rows.reduce((t, e) => t + e.amount, 0))}</Typography>
       {loading ? <Box sx={{ p: 4, textAlign: "center" }}><CircularProgress /></Box> : (
         <Paper variant="outlined" sx={{ borderRadius: 3, overflow: "auto" }}>
           {mobile ? (
             <Box>
               {rows.map((e) => { const s = situation(e); return (
-                <Box key={e.id} sx={{ p: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
+                <Box key={e.id} sx={{ p: 1.5, textAlign: "left", borderBottom: "1px solid", borderColor: "divider" }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "flex-start" }}>
                     <Button size="small" sx={{ textTransform: "none", fontWeight: 800, textAlign: "left", p: 0, minWidth: 0, justifyContent: "flex-start" }} onClick={() => setSelected(key(e))}>{e.personName}</Button>
                     <Chip size="small" color={color(s)} label={s} />
