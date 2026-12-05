@@ -1,0 +1,1 @@
+- 2026-12-05: publicação do app pedida pelo Robson.
