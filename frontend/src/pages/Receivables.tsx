@@ -35,14 +35,15 @@ export default function Receivables() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const mode = params.get("situacao");
-  const initial: "Todas" | Situation = mode === "atrasados" ? "Atrasada" : mode === "todas" ? "Todas" : "A vencer";
+  const initial: "Todas" | Situation = mode === "atrasados" ? "Atrasada" : mode === "todas" ? "Todas" : mode === "pagas" ? "Pago" : "A vencer";
+  const buscaParam = params.get("busca") || "";
   const mobile = useMediaQuery("(max-width:900px)");
   const [entries, setEntries] = useState<FinancialEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const storeKey = `dentalpos.recebiveis.filtros.${mode || "avencer"}`;
-  const saved = (() => { try { return JSON.parse(sessionStorage.getItem(storeKey) || "null") as { sit: "Todas" | Situation; from: string; to: string; doc: string; q: string } | null; } catch { return null; } })();
-  const [search, setSearch] = useState(saved?.q ?? "");
+  const saved = buscaParam ? null : (() => { try { return JSON.parse(sessionStorage.getItem(storeKey) || "null") as { sit: "Todas" | Situation; from: string; to: string; doc: string; q: string } | null; } catch { return null; } })();
+  const [search, setSearch] = useState(buscaParam || (saved?.q ?? ""));
   const [filter, setFilter] = useState<"Todas" | Situation>(saved?.sit ?? initial);
   const [from, setFrom] = useState(saved?.from ?? "");
   const [to, setTo] = useState(saved?.to ?? "");
@@ -51,7 +52,7 @@ export default function Receivables() {
   const [dFrom, setDFrom] = useState(saved?.from ?? "");
   const [dTo, setDTo] = useState(saved?.to ?? "");
   const [dDoc, setDDoc] = useState(saved?.doc ?? "");
-  const [dSearch, setDSearch] = useState(saved?.q ?? "");
+  const [dSearch, setDSearch] = useState(buscaParam || (saved?.q ?? ""));
   const first = useRef(true);
   useEffect(() => { try { sessionStorage.setItem(storeKey, JSON.stringify({ sit: filter, from, to, doc: doctorId, q: search })); } catch { /* sem armazenamento */ } }, [storeKey, filter, from, to, doctorId, search]);
   useEffect(() => {
