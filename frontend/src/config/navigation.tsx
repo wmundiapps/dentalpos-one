@@ -139,7 +139,7 @@ export const navigationGroups:NavigationGroup[] = [
     color:"#F0A020",
     items:[
       item("Visão geral","/financeiro",<PaymentsIcon/>),
-      item("Recebíveis","/recebiveis",<PaymentsIcon/>),
+      item("Recebíveis (a vencer)","/recebiveis",<PaymentsIcon/>),
       item("Atrasados","/recebiveis?situacao=atrasados",<PaymentsIcon/>),
       item("Contas a Receber","/financeiro?tipo=Receita",<PaymentsIcon/>),
       item("Contas a Pagar","/financeiro?tipo=Despesa",<ReceiptLongIcon/>),
