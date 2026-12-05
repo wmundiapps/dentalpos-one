@@ -1,0 +1,42 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useWindowDimensions } from 'react-native';
+import { Screen, Card, H, H2, P, Btn } from '../../src/ui/kit';
+import { CATALOG } from '../../src/exercises/catalog';
+import { ExerciseFigure } from '../../src/exercises/ExerciseFigure';
+import { BodyMap } from '../../src/exercises/BodyMap';
+import { MUSCLE_LABEL } from '../../src/exercises/muscles';
+
+export default function Detalhe() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const e = CATALOG.find((x) => x.id === id);
+  const { width } = useWindowDimensions();
+  const [left, setLeft] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
+  if (!e) return <Screen><P>Exercício não encontrado.</P></Screen>;
+  const start = () => {
+    if (timer.current) clearInterval(timer.current);
+    setLeft(e.workSec);
+    timer.current = setInterval(() => setLeft((s) => { if (s === null || s <= 1) { if (timer.current) clearInterval(timer.current); return 0; } return s - 1; }), 1000);
+  };
+  return (
+    <Screen>
+      <H>{e.name}</H>
+      <ExerciseFigure exercise={e} size={Math.min(width - 32, 320)} />
+      <Card>
+        <H2>Tempo</H2>
+        <P>{e.sets} série(s) de {e.workSec} s{e.reps ? ` (${e.reps} repetições)` : ''} · descanso {e.restSec} s</P>
+        <P style={{ fontSize: 34, fontWeight: '800' }}>{left === null ? '--' : left === 0 ? 'Feito!' : `${left} s`}</P>
+        <Btn title={left === null || left === 0 ? 'Iniciar cronômetro' : 'Reiniciar'} onPress={start} />
+      </Card>
+      <Card><H2>Músculos trabalhados</H2>
+        <BodyMap muscles={e.muscles} />
+        <P>Principais: {e.muscles.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}</P>
+        {e.muscles.secondary.length > 0 && <P sub>Auxiliares: {e.muscles.secondary.map((m) => MUSCLE_LABEL[m]).join(', ')}</P>}
+      </Card>
+      <Card><H2>Como fazer</H2><P>{e.description}</P>{e.steps.map((s, i) => <P key={i}>{i + 1}. {s}</P>)}</Card>
+      <Card><H2>Segurança</H2>{e.safety.map((s, i) => <P key={i}>• {s}</P>)}<P sub>Pare se sentir dor, tontura ou falta de ar fora do normal.</P></Card>
+    </Screen>
+  );
+}

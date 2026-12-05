@@ -1,5 +1,37 @@
-import { Stack } from 'expo-router';
+import React, { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View, ActivityIndicator } from 'react-native';
+import { AppProvider, useApp } from '../src/state/AppState';
+import { useTheme } from '../src/ui/theme';
+
+function Gate() {
+  const { ready, onboarded } = useApp();
+  const seg = useSegments();
+  const router = useRouter();
+  const t = useTheme();
+  useEffect(() => {
+    if (!ready) return;
+    const inOnb = seg[0] === 'onboarding' || seg[0] === 'documento';
+    if (!onboarded && !inOnb) router.replace('/onboarding');
+  }, [ready, onboarded, seg, router]);
+  if (!ready) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator /></View>;
+  return (
+    <Stack screenOptions={{ headerStyle: { backgroundColor: t.card }, headerTintColor: t.text, contentStyle: { backgroundColor: t.bg } }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ title: 'Boas-vindas', headerBackVisible: false }} />
+      <Stack.Screen name="saude" options={{ title: 'Seu formulário de saúde' }} />
+      <Stack.Screen name="pressao" options={{ title: 'Pressão arterial' }} />
+      <Stack.Screen name="equipe" options={{ title: 'Sua equipe' }} />
+      <Stack.Screen name="profissional" options={{ title: 'Sou profissional' }} />
+      <Stack.Screen name="config" options={{ title: 'Configurações' }} />
+      <Stack.Screen name="alertas" options={{ title: 'Quando procurar ajuda' }} />
+      <Stack.Screen name="documento" options={{ title: 'Documento' }} />
+      <Stack.Screen name="treino" options={{ title: 'Treino', gestureEnabled: false }} />
+      <Stack.Screen name="exercicio/[id]" options={{ title: 'Exercício' }} />
+    </Stack>
+  );
+}
 export default function Layout() {
-  return (<><StatusBar style="auto" /><Stack screenOptions={{ headerTitle: 'WMundi Fit' }} /></>);
+  return (<AppProvider><StatusBar style="auto" /><Gate /></AppProvider>);
 }

@@ -1,0 +1,102 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, Platform, useWindowDimensions } from 'react-native';
+import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
+import { useKeepAwake } from 'expo-keep-awake';
+import { MeasureSession, SessionState, FrameSampleRGB, DURATION_S } from '../../src/measure/session';
+import { useFrameSampler } from '../../src/measure/useFrames';
+import { Waveform } from '../../src/ui/Waveform';
+import { qualityLabel } from '../../src/core/ppg';
+import { estimateSpo2 } from '../../src/vitals/spo2';
+import { evaluateVitals } from '../../src/vitals/alerts';
+import { addMeasurement } from '../../src/db';
+import { useApp } from '../../src/state/AppState';
+import { useTheme } from '../../src/ui/theme';
+import { Screen, Card, P, Btn, Chips, Field, AlertBox } from '../../src/ui/kit';
+
+export default function Medir() {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const { calibration, age } = useApp();
+  const { hasPermission, requestPermission } = useCameraPermission();
+  const device = useCameraDevice('back');
+  const session = useRef(new MeasureSession()).current;
+  const [st, setSt] = useState<SessionState>(session.getState());
+  const [active, setActive] = useState(false);
+  const [ctx, setCtx] = useState<'repouso' | 'apos-exercicio' | 'outro'>('repouso');
+  const [note, setNote] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const last = useRef(0);
+  if (active) useKeepAwake();
+
+  const onSample = useCallback((s: FrameSampleRGB) => {
+    const next = session.feed(s);
+    const now = Date.now();
+    if (now - last.current > 66 || next.phase === 'concluido') { last.current = now; setSt(next); }
+    if (next.phase === 'concluido') setActive(false);
+  }, [session]);
+  const frameProcessor = useFrameSampler(onSample);
+
+  const start = async () => {
+    if (!hasPermission && !(await requestPermission())) { setDenied(true); return; }
+    setDenied(false); setSaved(false);
+    session.reset(); setSt(session.getState()); setActive(true);
+  };
+  const stop = () => { setActive(false); session.reset(); setSt(session.getState()); };
+
+  const done = st.phase === 'concluido';
+  const bpm = done ? st.result!.bpm : null;
+  const spo2 = useMemo(() => (done ? estimateSpo2(session.getSamples(), calibration) : null), [done, session, calibration]);
+  const verdict = useMemo(() => (done ? evaluateVitals({ age: age || 30, context: ctx, bpm, spo2: spo2?.spo2 }) : null), [done, age, ctx, bpm, spo2]);
+
+  const save = async () => {
+    const at = Date.now();
+    if (bpm) await addMeasurement({ kind: 'bpm', v1: bpm, quality: st.quality, context: ctx, note, source: 'camera', at });
+    if (spo2?.spo2) await addMeasurement({ kind: 'spo2', v1: spo2.spo2, quality: spo2.quality, context: ctx, note, source: 'camera-estimativa', at });
+    setSaved(true);
+  };
+
+  return (
+    <Screen>
+      <Card>
+        <P sub>{st.message}</P>
+        <Text accessibilityLiveRegion="polite" style={{ color: t.text, fontSize: 56, fontWeight: '800' }}>
+          {bpm ?? '--'} <Text style={{ fontSize: 18, color: t.sub }}>bpm</Text>
+        </Text>
+        <Waveform data={st.wave} color={t.primary} width={width - 66} />
+        <View style={{ height: 8, backgroundColor: t.line, borderRadius: 4 }}>
+          <View style={{ height: 8, width: `${Math.round(st.progress * 100)}%`, backgroundColor: t.primary, borderRadius: 4 }} />
+        </View>
+        <P sub>
+          {active ? `${Math.max(0, Math.ceil(DURATION_S * (1 - st.progress)))} s restantes` : done ? `Qualidade do sinal: ${qualityLabel(st.quality)}` : `Duração: ${DURATION_S} s`}
+          {st.restarts > 0 && !done ? `  ·  reinícios: ${st.restarts}` : ''}
+        </P>
+        {done && (
+          <View style={{ borderTopWidth: 1, borderTopColor: t.line, paddingTop: 8 }}>
+            <P>SpO2 (estimativa): <Text style={{ fontWeight: '800' }}>{spo2?.spo2 ? `${spo2.spo2}%` : '--'}</Text></P>
+            <P sub>Estimativa pela câmera; não substitui um oxímetro certificado. {spo2?.spo2 == null ? spo2?.message : ''}</P>
+          </View>
+        )}
+      </Card>
+
+      {denied && <AlertBox level="atencao" text="Sem a permissão da câmera não é possível medir. Libere em Ajustes do aparelho > WMundi Fit > Câmera." />}
+      {verdict?.items.map((i, k) => <AlertBox key={k} level={i.level === 'ok' ? 'atencao' : i.level} text={i.text} />)}
+
+      {device && hasPermission && active && Platform.OS !== 'web' && (
+        <Camera style={{ width: 1, height: 1, opacity: 0 }} device={device} isActive={active} torch="on" fps={30} frameProcessor={frameProcessor} pixelFormat="yuv" />
+      )}
+
+      {done && !saved && (
+        <Card>
+          <P>Como foi a medição?</P>
+          <Chips value={ctx} onChange={setCtx} options={[{ id: 'repouso', label: 'Em repouso' }, { id: 'apos-exercicio', label: 'Após exercício' }, { id: 'outro', label: 'Outra situação' }]} />
+          <Field label="Observação (opcional)" value={note} onChangeText={setNote} />
+          <Btn title="Salvar no histórico" onPress={save} />
+        </Card>
+      )}
+      {saved && <P sub>Medição salva no histórico.</P>}
+      <Btn title={done ? 'Medir de novo' : active ? 'Cancelar' : 'Começar'} onPress={active ? stop : start} kind={active ? 'ghost' : 'primary'} />
+      <P sub>Apoie o cotovelo, respire normalmente e cubra a lente traseira e o flash com a ponta do dedo, sem apertar demais.</P>
+    </Screen>
+  );
+}

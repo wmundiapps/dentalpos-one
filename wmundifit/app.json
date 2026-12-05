@@ -9,15 +9,70 @@
     "ios": {
       "bundleIdentifier": "br.com.wmundi.fit",
       "supportsTablet": false,
-      "infoPlist": { "NSCameraUsageDescription": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado." }
+      "infoPlist": {
+        "NSCameraUsageDescription": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado.",
+        "NSHealthShareUsageDescription": "Importar suas medições de pressão arterial do app Saúde, somente quando você pedir.",
+        "NSHealthUpdateUsageDescription": "O app não grava dados no app Saúde.",
+        "NSBluetoothAlwaysUsageDescription": "Conectar ao seu aparelho de pressão arterial de braço, somente quando você pedir.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true,
+        "com.apple.developer.healthkit.access": []
+      }
     },
     "android": {
       "package": "br.com.wmundi.fit",
-      "permissions": ["CAMERA", "FLASHLIGHT"]
+      "permissions": [
+        "CAMERA",
+        "FLASHLIGHT",
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "android.permission.health.READ_BLOOD_PRESSURE",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ]
     },
     "plugins": [
       "expo-router",
-      ["react-native-vision-camera", { "cameraPermissionText": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado.", "enableMicrophonePermission": false }]
-    ]
+      "expo-sqlite",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "A câmera traseira e o flash são usados só na hora de medir os batimentos. Nenhum vídeo é gravado nem enviado.",
+          "enableMicrophonePermission": false
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Conectar ao seu aparelho de pressão arterial de braço, somente quando você pedir."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A7F6B"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "SUBSTITUIR-APOS-eas-init"
+      }
+    }
   }
 }
