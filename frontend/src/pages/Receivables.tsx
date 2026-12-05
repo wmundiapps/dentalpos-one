@@ -3,7 +3,7 @@ import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { loadFinancialEntries, type FinancialEntry } from "../services/FinancialApi";
 
 const money = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -33,11 +33,14 @@ interface PatientSummary {
 
 export default function Receivables() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const lateOnly = params.get("situacao") === "atrasados";
   const [entries, setEntries] = useState<FinancialEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"Todas" | Situation>("Todas");
+  const [filter, setFilter] = useState<"Todas" | Situation>(lateOnly ? "Atrasada" : "Todas");
+  useEffect(() => { setFilter(lateOnly ? "Atrasada" : "Todas"); }, [lateOnly]);
   const [month, setMonth] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -75,7 +78,7 @@ export default function Receivables() {
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 } }}>
-      <Typography variant="h5" sx={{ fontWeight: 900, mb: 0.5 }}>Recebíveis</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 900, mb: 0.5 }}>{lateOnly ? "Atrasados" : "Recebíveis"}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Todas as parcelas a receber dos pacientes. Clique no nome para ver quantas estão a pagar, pagas e atrasadas.
       </Typography>
