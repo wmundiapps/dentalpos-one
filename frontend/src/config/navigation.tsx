@@ -47,7 +47,7 @@ import { createSvgIcon } from "@mui/material/utils";
 import type { ReactNode } from "react";
 
 export interface NavigationItem { label: string; path: string; icon: ReactNode; }
-export interface NavigationGroup { label: string; icon: ReactNode; items: NavigationItem[]; }
+export interface NavigationGroup { label: string; icon: ReactNode; color?: string; items: NavigationItem[]; }
 
 const item = (label:string,path:string,icon:ReactNode):NavigationItem => ({label,path,icon});
 const alphabetical = (items:NavigationItem[]) => [...items].sort((a,b)=>a.label.localeCompare(b.label,"pt-BR"));
@@ -76,6 +76,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Recepção",
     icon:tile(<SupportAgentIcon/>,"#3B6FE0"),
+    color:"#3B6FE0",
     items:alphabetical([
       item("Agenda","/agenda",<EventIcon/>),
       item("Agendamento online","/agendamento-online",<EventIcon/>),
@@ -91,6 +92,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Clínico",
     icon:tile(<ToothIcon/>,"#38A8E8"),
+    color:"#38A8E8",
     items:alphabetical([
       item("Prontuário","/prontuario",<FolderSharedIcon/>),
       item("Documentos Clínicos","/documentos-clinicos",<DescriptionIcon/>),
@@ -107,6 +109,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Laboratório",
     icon:tile(<BiotechIcon/>,"#8B5CF6"),
+    color:"#8B5CF6",
     items:[
       item("Laboratório","/laboratorio",<BiotechIcon/>),
       item("Ordens do laboratório","/ordens-laboratorio",<BiotechIcon/>),
@@ -115,6 +118,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Marketing",
     icon:tile(<SendIcon/>,"#1FB894"),
+    color:"#1FB894",
     items:alphabetical([
       item("CRM","/crm",<HubIcon/>),
       item("Comunicações","/comunicacoes",<ChatIcon/>),
@@ -132,6 +136,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Financeiro",
     icon:tile(<AccountBalanceWalletIcon/>,"#F0A020"),
+    color:"#F0A020",
     items:[
       item("Visão geral","/financeiro",<PaymentsIcon/>),
       item("Recebíveis","/recebiveis",<PaymentsIcon/>),
@@ -151,6 +156,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Administrativo",
     icon:tile(<AssignmentIcon/>,"#0E7C86"),
+    color:"#0E7C86",
     items:alphabetical([
       item("Backoffice","/backoffice",<AccountBalanceIcon/>),
       item("Contábil e Fiscal","/contabil-fiscal",<AccountBalanceIcon/>),
@@ -165,6 +171,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Gestão",
     icon:tile(<BarChartIcon/>,"#8B5CF6"),
+    color:"#8B5CF6",
     items:alphabetical([
       item("Dashboard","/",<DashboardIcon/>),
       item("Painel Executivo","/painel-executivo",<SpaceDashboardIcon/>),
@@ -179,6 +186,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"CompletoDonto Sales",
     icon:tile(<ShoppingBagIcon/>,"#E0457B"),
+    color:"#E0457B",
     items:alphabetical([
       item("Loja e Vendas","/sales",<PointOfSaleIcon/>),
       item("Estoque","/estoque",<Inventory2Icon/>),
@@ -187,6 +195,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Acadêmico",
     icon:tile(<SchoolIcon/>,"#6366F1"),
+    color:"#6366F1",
     items:alphabetical([
       item("Visão geral","/academico",<SpaceDashboardIcon/>),
       item("Alunos","/academico?secao=alunos",<PeopleAltIcon/>),
@@ -200,6 +209,7 @@ export const navigationGroups:NavigationGroup[] = [
   {
     label:"Configurações",
     icon:tile(<SettingsIcon/>,"#64748B"),
+    color:"#64748B",
     items:alphabetical([
       item("Configurações","/configuracoes",<SettingsIcon/>),
       item("Clínicas e unidades","/clinicas",<LocalHospitalIcon/>),
