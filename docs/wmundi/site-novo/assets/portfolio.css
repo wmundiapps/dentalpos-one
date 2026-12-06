@@ -50,3 +50,4 @@
 .demo-tela .sim-real iframe{height:70vh}
 .abrir-demo{align-self:flex-start}
 @media(max-width:640px){.demo-bar .demo-tit{display:none}.demo-bar{justify-content:space-between}}
+.demo-tela .sim{max-width:none;width:100%}
