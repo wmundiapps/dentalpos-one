@@ -141,6 +141,7 @@
   });
   var ov = document.createElement('div'); ov.className = 'demo-ov'; ov.hidden = true; document.body.appendChild(ov);
   function fechar() { ov.hidden = true; ov.innerHTML = ''; document.body.style.overflow = ''; }
+  var CAT = window.WM_CAT || {};
   function abrir(sl) {
     var c = porSlug[sl]; if (!c) { fechar(); return; }
     var nome = c.getAttribute('data-nome');
@@ -148,7 +149,7 @@
     var barra = function (pos) {
       return '<div class="demo-bar ' + pos + '"><a href="#portfolio-lista" class="demo-volta" data-volta="1">← Voltar ao portfólio</a>' +
         '<span class="demo-tit">' + esc(nome) + '</span>' +
-        '<a class="btn sm" href="/produtos/#pedido" data-produto="' + esc(nome) + '">Fazer o pedido</a></div>';
+        (CAT[nome] && CAT[nome].tipo !== 'consulta' ? '<a class="btn sm quero" href="' + esc(CAT[nome].url) + '" data-produto="' + esc(nome) + '">Quero esta solução</a>' : '<a class="btn sm" href="/produtos/#pedido" data-produto="' + esc(nome) + '">Pedir orçamento</a>') + '</div>';
     };
     ov.innerHTML = barra('topo') + '<div class="demo-corpo"><p class="demo-aviso">Demonstração com dados fictícios. Experimente os botões: nada é real, enviado ou salvo.</p>' +
       '<p class="demo-desc">' + (desc ? esc(desc.textContent) : '') + ' ' + (preco ? '<b>' + esc(preco.textContent) + '</b>' : '') + '</p><div class="demo-tela"></div></div>' + barra('base');

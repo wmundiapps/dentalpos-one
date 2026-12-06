@@ -51,3 +51,11 @@
 .abrir-demo{align-self:flex-start}
 @media(max-width:640px){.demo-bar .demo-tit{display:none}.demo-bar{justify-content:space-between}}
 .demo-tela .sim{max-width:none;width:100%}
+
+/* Preços e funil */
+.pc .bens{margin:6px 0;padding-left:18px;font-size:.92rem;color:#334}
+.pc .nota-preco{display:block;color:#667;font-size:.8rem;margin:2px 0 8px}
+.pc .promo-tag{background:#ffd166;color:#0b1b3f;border-radius:99px;padding:2px 8px;font-size:.75rem;font-weight:700}
+.btn.quero{background:#13b58f;color:#fff}
+.promo-banner{background:linear-gradient(90deg,#ffd166,#ffb703);color:#0b1b3f;border-radius:12px;padding:12px 16px;margin:10px 0;font-size:.95rem}
+.promo-banner{background:linear-gradient(90deg,#ffd166,#ffb703);color:#0b1b3f;border-radius:12px;padding:12px 16px;margin:10px 0;font-size:.95rem}
