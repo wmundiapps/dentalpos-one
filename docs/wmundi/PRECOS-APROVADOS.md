@@ -37,3 +37,5 @@ Fonte: planilha `TABELA-DE-PRECOS-WMUNDI-para-preenchida.xlsx` + respostas às 1
 | Adesão de parceiro | — | Brasil R$ 5.000 · EUA US$ 5.000 · Europa € 5.000 · América do Sul US$ 5.000 | |
 
 Pontos em aberto: implantação do EduMaster Pro (a planilha diz "valor do plano escolhido"); moeda do Mossad e do Controle de estoque assumida como R$.
+
+| Pague e Retire (açougues e casas de carnes) | 89 | 0 | Venda automática; demo https://acougue-pague-e-retire.vercel.app |
