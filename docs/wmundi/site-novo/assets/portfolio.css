@@ -1,8 +1,14 @@
-/* Portfólio em fila com tela de simulação ao lado */
+/* Portfólio em fila com demonstração interativa ao lado */
 .pgrid.fila{grid-template-columns:1fr;gap:22px}
+.pgrid.fila .grupo{margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line,#dfe5f2);font-size:1.15rem}
 .pgrid.fila .pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:center;padding:24px}
-.pgrid.fila .pc[hidden]{display:none}
+.pgrid.fila .pc[hidden],.pgrid.fila .pc.oculto{display:none}
 .pgrid.fila .pc .pcl{display:flex;flex-direction:column;gap:12px}
+.pgrid.fila .pc .pcl details{background:#f5f7fc;border-radius:10px;padding:8px 12px}
+.pgrid.fila .pc .pcl details summary{cursor:pointer;font-weight:700}
+.busca{margin:14px 0}
+.busca input{width:100%;max-width:520px;padding:12px 16px;border:1px solid var(--line,#cfd6e6);border-radius:12px;font:inherit}
+.sr{position:absolute;left:-9999px}
 .sim{background:#0b1b3f;border-radius:16px;padding:14px;color:#fff;box-shadow:0 10px 30px rgba(11,27,63,.18)}
 .sim .tb{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .sim .tb i{width:9px;height:9px;border-radius:50%;background:#ffffff40}
@@ -15,6 +21,12 @@
 .sim .kp b{display:block;font-size:1.05rem}
 .sim .kp span{font-size:.68rem;opacity:.8}
 .sim ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.sim li{display:flex;justify-content:space-between;background:#ffffff0d;border-radius:8px;padding:7px 10px;font-size:.8rem}
+.sim li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff0d;border-radius:8px;padding:7px 10px;font-size:.8rem}
+.sim li span{display:flex;flex-direction:column}
+.sim li small{opacity:.7;font-size:.7rem}
+.sim li.ok{background:#13b58f33}
+.sim li button{border:0;border-radius:8px;padding:5px 9px;font:inherit;font-size:.72rem;cursor:pointer;background:#ffd166;color:#0b1b3f;font-weight:700;white-space:nowrap}
+.sim li button:disabled{background:#ffffff26;color:#fff;cursor:default}
+.sim .add{margin-top:10px;border:1px dashed #ffffff80;background:transparent;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:.78rem;cursor:pointer}
 .sim .aviso{font-size:.68rem;opacity:.75;margin-top:8px}
 @media(max-width:820px){.pgrid.fila .pc{grid-template-columns:1fr}}
