@@ -1,7 +1,7 @@
 # DentalPos — regras do repositório (memória do projeto)
 
 Sistema de gestão odontológica (clínicas, laboratórios, acadêmicos). Nome do produto: **DentalPos** (sem "One" em tela, e-mail ou texto). Endereço: app.dentalpos.com.br; API: api.dentalpos.com.br.
-Monorepo: `frontend/` (React + Vite + MUI), `backend/` (Express + Prisma, Postgres no Supabase), publicado na Vercel (projetos `dentalpos-one` e `dentalpos-one-w2pa`). Outros produtos no mesmo repositório: `revah/`, `espacos/` (SpaceHour), `centralcarnes/` (demonstrativo de pagamento por QR Code e senha para a Central Carnes; ver `centralcarnes/README.md`; oferta: 6 meses de cortesia e depois R$ 297,00/mês; ainda não publicado; QR abre o WhatsApp da loja).
+Monorepo: `frontend/` (React + Vite + MUI), `backend/` (Express + Prisma, Postgres no Supabase), publicado na Vercel (projetos `dentalpos-one` e `dentalpos-one-w2pa`). Outros produtos no mesmo repositório: `revah/`, `espacos/` (SpaceHour).
 
 ## Como trabalhar com o Robson
 - Ele é dentista e dono da clínica; fala português. Quer **um passo curto por vez**, com comandos, URLs e valores em bloco de copiar e colar. Explique só quando ele perguntar.
