@@ -52,7 +52,17 @@
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  /* Demonstrações completas já prontas (aplicativo de verdade, simulado): abrem dentro do cartão */
+  var DEMO_PRONTA = { 'Pague e Retire': 'https://acougue-pague-e-retire.vercel.app' };
+
   function montarSim(nome) {
+    if (DEMO_PRONTA[nome]) {
+      var w = document.createElement('div'); w.className = 'sim sim-real';
+      w.innerHTML = '<div class="tb"><i></i><i></i><i></i><b>DEMONSTRAÇÃO · DADOS FICTÍCIOS</b></div>' +
+        '<iframe src="' + DEMO_PRONTA[nome] + '" title="Demonstração de ' + nome + '" loading="lazy" referrerpolicy="no-referrer"></iframe>' +
+        '<div class="aviso">Demonstração completa: nenhum pagamento é real. <a href="' + DEMO_PRONTA[nome] + '" target="_blank" rel="noopener" style="color:#ffd166">Abrir em tela cheia</a></div>';
+      return w;
+    }
     var abas = (D[nome] && D[nome].length) ? D[nome] : GENERICO;
     var estado = abas.map(function (t) { return t.rows.map(function (r) { return { a: r[0], b: r[1], feito: false }; }); });
     var cur = 0;
