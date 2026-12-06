@@ -2,6 +2,8 @@
  * Cria/atualiza vários usuários de demonstração, um por instituição/contato interessado (idempotente).
  * Cada um pode ter seu próprio link de acesso direto (ver PROSPECT_USERS_JSON em app.ts).
  * Variável: PROSPECT_USERS_JSON = [{"email":"...","password":"...","name":"...","accessKey":"...","expiresAt":"ISO"}, ...]
+ * O Railway limita cada variável a 32KB: quando a lista não cabe em uma, continue em
+ * PROSPECT_USERS_JSON_2, PROSPECT_USERS_JSON_3 etc. (cada uma é um array JSON completo; todas são concatenadas).
  * Sem a variável, não faz nada (não derruba os usuários já criados nem exige a variável em todo ambiente).
  */
 import bcrypt from 'bcryptjs'
@@ -15,9 +17,25 @@ interface ProspectUser {
   expiresAt?: string
 }
 
+function carregarLista(): ProspectUser[] {
+  const lista: ProspectUser[] = []
+  const chaves = ['PROSPECT_USERS_JSON', 'PROSPECT_USERS_JSON_2', 'PROSPECT_USERS_JSON_3', 'PROSPECT_USERS_JSON_4', 'PROSPECT_USERS_JSON_5']
+  for (const chave of chaves) {
+    const bruto = process.env[chave]
+    if (!bruto) continue
+    try {
+      const parte = JSON.parse(bruto)
+      if (Array.isArray(parte)) lista.push(...parte)
+      else console.log(`[prospect-demo-users] ${chave} não é um array; ignorada.`)
+    } catch {
+      console.log(`[prospect-demo-users] ${chave} inválida; ignorada.`)
+    }
+  }
+  return lista
+}
+
 async function main() {
-  let lista: ProspectUser[] = []
-  try { lista = JSON.parse(process.env.PROSPECT_USERS_JSON || '[]') } catch { console.log('[prospect-demo-users] PROSPECT_USERS_JSON inválida; nada a fazer.'); return }
+  const lista = carregarLista()
   if (!Array.isArray(lista) || !lista.length) { console.log('[prospect-demo-users] PROSPECT_USERS_JSON ausente ou vazia; nada a fazer.'); return }
 
   const tenantId = process.env.DEMO_TENANT || 'sua-instituicao'
