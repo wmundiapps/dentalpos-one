@@ -7,6 +7,7 @@ import * as D from './domain.mjs';
 import * as pay from './payments.mjs';
 import * as wa from './whatsapp.mjs';
 import { secrets, makeStaffToken, roleForPin, staffFrom, customerFrom, newCustomerToken, limited } from './auth.mjs';
+import { waLink, fmtTel } from './qr.mjs';
 import { uid, isValidCpf, onlyDigits, normalizePhone, samePhone, sha256, money, safeEqual } from './util.mjs';
 
 const WEB = new URL('../web', import.meta.url).pathname;
@@ -283,22 +284,26 @@ on('GET', '/api/admin/report', (req, res) => {
 on('GET', '/qr.svg', async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const alvo = u.searchParams.get('p');
-  const url = baseUrl(req) + '/' + (alvo && /^[\w-]{1,40}$/.test(alvo) ? `?p=${alvo}` : '');
+  const prod = alvo && db.products.find((x) => x.id === alvo);
+  const url = u.searchParams.get('modo') === 'site' ? baseUrl(req) + '/' + (prod ? `?p=${prod.id}` : '') : waLink(db.settings.whatsappStore, prod);
   send(res, 200, await QRCode.toString(url, { type: 'svg', margin: 2, errorCorrectionLevel: 'H', width: 600 }), { 'Content-Type': 'image/svg+xml' });
 });
 on('GET', '/cartaz', async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  const pid = u.searchParams.get('p');
-  const prod = pid && db.products.find((x) => x.id === pid);
-  const url = baseUrl(req) + '/' + (prod ? `?p=${prod.id}` : '');
+  const prod = db.products.find((x) => x.id === u.searchParams.get('p'));
+  const site = u.searchParams.get('modo') === 'site';
+  const url = site ? baseUrl(req) + '/' + (prod ? `?p=${prod.id}` : '') : waLink(db.settings.whatsappStore, prod);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'H' });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  send(res, 200, posterHtml({ svg, url, titulo: prod ? prod.name : 'Pague pelo celular', sub: prod ? `${prod.kind === 'peso' ? money(prod.price) + ' por kg · valor final após pesar' : money(prod.price)}` : 'e retire pela senha — sem fila no caixa', esc, loja: db.settings.storeName }), { 'Content-Type': 'text/html; charset=utf-8' });
+  send(res, 200, posterHtml({ svg, url: site ? url : `WhatsApp ${fmtTel(db.settings.whatsappStore)}`, modo: site ? 'site' : 'whatsapp', titulo: prod ? prod.name : 'Pague pelo celular', sub: prod ? `${prod.kind === 'peso' ? money(prod.price) + ' por kg · valor final após pesar' : money(prod.price)}` : 'e retire pela senha — sem fila no caixa', esc, loja: db.settings.storeName }), { 'Content-Type': 'text/html; charset=utf-8' });
 });
-export function posterHtml({ svg, url, titulo, sub, esc, loja }) {
+export function posterHtml({ svg, url, titulo, sub, esc, loja, modo = 'whatsapp' }) {
+  const passos = modo === 'whatsapp'
+    ? '<li><b>1</b> Aponte a câmera do celular para o QR Code</li><li><b>2</b> Abre o WhatsApp: toque em <b>Enviar</b></li><li><b>3</b> Toque no link que chegar, escolha e <b>pague</b> (Pix ou cartão)</li><li><b>4</b> Receba sua <b>senha</b> e retire no balcão</li>'
+    : '<li><b>1</b> Aponte a câmera do celular para o QR Code</li><li><b>2</b> Escolha o item e pague com Pix ou cartão</li><li><b>3</b> Receba sua <b>senha</b> e retire no balcão</li>';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cartaz — ${esc(loja)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/cartaz.css"></head><body>
 <main class="poster"><img class="logo" src="/assets/logo.png" alt="${esc(loja)}"><h1>${esc(titulo)}</h1><p class="sub">${esc(sub)}</p>
-<div class="qr">${svg}</div><ol class="steps"><li><b>1</b> Aponte a câmera do celular para o QR Code</li><li><b>2</b> Escolha o item e pague com Pix ou cartão</li><li><b>3</b> Receba sua <b>senha</b> e retire no balcão</li></ol>
+<div class="qr">${svg}</div><ol class="steps">${passos}</ol>
 <p class="aviso">⚠️ Pague na hora. <b>Pix agendado não vale</b> — o pedido só é liberado quando o banco confirma.</p><p class="url">${esc(url)}</p><p class="by">Tecnologia WMundi</p></main>
 <button class="noprint" id="imprimir">Imprimir</button><script src="/js/print.js"></script></body></html>`;
 }

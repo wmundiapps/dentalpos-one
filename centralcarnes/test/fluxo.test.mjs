@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-'));
 process.env.DATA_DIR = tmp; process.env.PAYMENT_MODE = 'chave'; process.env.STAFF_PIN = '111111'; process.env.ADMIN_PIN = '222222';
-process.env.WHATSAPP_APP_SECRET = 'segredo-de-teste'; process.env.WHATSAPP_VERIFY_TOKEN = 'verifica'; process.env.ASAAS_WEBHOOK_TOKEN = 'tok-asaas';
+process.env.PUBLIC_URL = 'https://pedidos.exemplo.test'; process.env.WHATSAPP_APP_SECRET = 'segredo-de-teste'; process.env.WHATSAPP_VERIFY_TOKEN = 'verifica'; process.env.ASAAS_WEBHOOK_TOKEN = 'tok-asaas';
 const { server } = await import('../server/index.mjs');
 const { db } = await import('../server/store.mjs');
 let base;
@@ -127,4 +127,23 @@ test('arquivos fora da pasta web não são servidos', async () => {
   assert.equal((await call('/..%2Fdata%2Fdb.json')).status, 404);
   assert.equal((await call('/%2e%2e/package.json')).status, 404);
   assert.equal((await call('/')).status, 200);
+});
+
+test('QR do WhatsApp: "Quero fazer meu pedido" recebe o link; mensagem de item recebe o link do item', async () => {
+  const { waLink } = await import('../server/qr.mjs');
+  assert.equal(waLink('5544997579061', null), 'https://wa.me/5544997579061?text=Quero%20fazer%20meu%20pedido');
+  assert.match(waLink('5544997579061', { id: 'frango-assado', name: 'Frango assado' }), /^https:\/\/wa\.me\/5544997579061\?text=.*%5Bitem%3Afrango-assado%5D$/);
+  const enviar = async (id, body) => {
+    const payload = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ id, from: '5544977770000', type: 'text', text: { body } }] } }] }] });
+    const sig = 'sha256=' + crypto.createHmac('sha256', 'segredo-de-teste').update(payload).digest('hex');
+    await call('/api/webhooks/whatsapp', { method: 'POST', raw: payload, headers: { 'x-hub-signature-256': sig } });
+    await new Promise((r) => setTimeout(r, 150));
+  };
+  await enviar('wamid.qr1', 'Quero fazer meu pedido');
+  await enviar('wamid.qr2', 'Quero pagar: Frango assado [item:frango-assado]');
+  const out = (await call('/api/staff/outbox', { cookie })).body.map((m) => m.text).join('\n');
+  assert.ok(out.includes('https://pedidos.exemplo.test/\n') || out.endsWith('https://pedidos.exemplo.test/') || out.includes('https://pedidos.exemplo.test/'));
+  assert.ok(out.includes('https://pedidos.exemplo.test/?p=frango-assado'));
+  // não vira "mensagem sem pedido" no tablet
+  assert.ok(!(await call('/api/staff/orders', { cookie })).body.inbox.some((m) => m.text.includes('Quero fazer meu pedido')));
 });

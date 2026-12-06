@@ -52,7 +52,7 @@ const TABS = {
       h('div', { class: 'card' }, h('h3', {}, 'Últimas mensagens de WhatsApp enviadas'), S.out.length ? S.out.map((m) => h('div', { class: 'small', style: 'padding:4px 0;border-top:1px solid #e3e6f2' }, h('b', {}, `${hhmm(m.at)} → ${m.to}`), ` (${m.via})`, h('div', { class: 'muted' }, m.text))) : h('p', { class: 'muted small' }, 'Nenhuma ainda.')));
   },
   qr() {
-    return h('div', {}, h('div', { class: 'alert info' }, 'Abra, confira o endereço escrito no cartaz e imprima (A4). O QR usa o endereço em que você está acessando agora. Para o QR definitivo, abra esta tela pelo endereço final do sistema.'),
+    return h('div', {}, h('div', { class: 'alert info' }, 'Estes QR abrem o WhatsApp da loja com a mensagem já escrita. O cliente toca em Enviar e recebe o link do pedido. Não precisa de domínio no cartaz. Confira o número em "Pagamento e WhatsApp" e imprima (A4).'),
       h('div', { class: 'card' }, h('h3', {}, 'QR da entrada'), h('p', { class: 'small muted' }, 'Abre o cardápio completo.'), h('a', { class: 'btn ouro', href: '/cartaz', target: '_blank' }, '🖨 Cartaz da entrada')),
       h('div', { class: 'card' }, h('h3', {}, 'QR por item'), h('p', { class: 'small muted' }, 'Cada QR abre direto o pagamento daquele item (ex.: frango assado no balcão).'), S.d.products.map((p) => h('div', { class: 'row sp', style: 'padding:6px 0;border-top:1px solid #e3e6f2' }, h('span', {}, p.name), h('a', { class: 'btn sm ghost', href: '/cartaz?p=' + encodeURIComponent(p.id), target: '_blank' }, 'Cartaz')))));
   },

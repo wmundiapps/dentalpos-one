@@ -1,11 +1,11 @@
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box }
 body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #eee; color: #12204f }
-.poster { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 14mm 16mm; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4mm; border-top: 12mm solid #14307f }
+.poster { width: 210mm; height: 296mm; margin: 0 auto; background: #fff; padding: 10mm 16mm; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4mm; border-top: 12mm solid #14307f }
 .logo { width: 46mm; height: 46mm; margin-top: -26mm; border: 2mm solid #fff; border-radius: 50%; box-shadow: 0 2mm 6mm #0003 }
 h1 { margin: 2mm 0 0; font-size: 15mm; line-height: 1.05; color: #14307f }
 .sub { margin: 0; font-size: 6mm; color: #7b1e2b; font-weight: 600 }
-.qr { width: 120mm; height: 120mm; padding: 4mm; border: 1.2mm solid #14307f; border-radius: 6mm; margin: 2mm 0 }
+.qr { width: 108mm; height: 108mm; padding: 4mm; border: 1.2mm solid #14307f; border-radius: 6mm; margin: 2mm 0 }
 .qr svg { width: 100%; height: 100% }
 .steps { list-style: none; padding: 0; margin: 0; font-size: 6mm; text-align: left; display: grid; gap: 3mm }
 .steps li { display: flex; gap: 4mm; align-items: center }

@@ -12,7 +12,7 @@ Demonstrativo WMundi para acabar com a fila no caixa. O cliente lê um QR Code, 
 | Tablet | `/tablet` | Atendente (PIN): fila ao vivo, pesagem, comprovantes, confirmação |
 | Painel de senhas | `/painel` | TV da loja (só primeiro nome e senha) |
 | Administração | `/admin` | Gerente (PIN): produtos, preços, horários, chave Pix, QR Codes, resumo do dia |
-| Cartaz para imprimir | `/cartaz` e `/cartaz?p=ID` | Imprimir em A4 |
+| Cartaz para imprimir | `/cartaz` e `/cartaz?p=ID` (`&modo=site` abre o site direto) | Imprimir em A4. O QR abre o WhatsApp da loja |
 
 **Fluxo:** pedido → (se tiver carne por peso: o atendente pesa e o valor sai) → pagamento Pix ou cartão → **só com o pagamento confirmado** nasce a **senha** (`P001` na loja, `O001` online) → "pronto" avisa o cliente no WhatsApp e na TV → entregue.
 
@@ -24,8 +24,9 @@ Demonstrativo WMundi para acabar com a fila no caixa. O cliente lê um QR Code, 
 cd centralcarnes
 npm install
 npm start              # http://localhost:3000, modo DEMONSTRAÇÃO
-npm test               # 13 testes
-npm run qr -- https://ENDERECO-FINAL     # gera QR Codes (SVG, PNG e cartazes A4)
+npm test               # 14 testes
+npm run qr -- whatsapp                    # QR abre o WhatsApp da loja (recomendado: não precisa de domínio)
+npm run qr -- https://ENDERECO-FINAL      # alternativa: QR abre o site direto
 ```
 
 Na primeira execução o servidor gera PINs aleatórios e **os mostra no console** (e guarda em `data/secrets.json`, que não vai para o Git). Para definir os seus, use `STAFF_PIN` e `ADMIN_PIN`.
@@ -87,7 +88,7 @@ O sistema guarda nome, CPF e WhatsApp (com aceite no cadastro) para identificar 
 
 ## Publicação
 
-Este produto **não foi publicado**. Pela regra do repositório, só se publica quando o Robson pedir, na conversa. Precisa de hospedagem com **disco persistente** (por exemplo Railway com volume) e HTTPS. O `Dockerfile` está pronto. Depois de publicar: gerar os QR definitivos com `npm run qr -- https://ENDERECO-FINAL`.
+Este produto **não foi publicado**. Pela regra do repositório, só se publica quando o Robson pedir, na conversa. Precisa de hospedagem com **disco persistente** (por exemplo Railway com volume) e HTTPS. O `Dockerfile` está pronto. Os QR definitivos (`npm run qr -- whatsapp`) **não dependem do endereço do sistema**: abrem o WhatsApp da loja, e o robô responde com o link (`PUBLIC_URL`). Por isso já podem ser impressos, desde que o WhatsApp esteja ligado (`docs/INSTRUCOES-WHATSAPP.md`).
 
 ## Arquivos
 
@@ -97,5 +98,5 @@ web/      index.html (cliente) · tablet.html · admin.html · painel.html · js
 tools/    gerar-qr.mjs
 test/     pix.test.mjs · fluxo.test.mjs
 docs/     PROPOSTA-CENTRAL-CARNES.md · INSTRUCOES-ASAAS.md · INSTRUCOES-WHATSAPP.md · GUIA-RAPIDO-ATENDENTE.md
-entregaveis/  documentos/*.pdf (para enviar) · qr-PROVISORIO/ (QR e cartazes com endereço provisório)
+entregaveis/  documentos/*.pdf (para enviar) · qr/ (QR e cartazes A4 do WhatsApp)
 ```

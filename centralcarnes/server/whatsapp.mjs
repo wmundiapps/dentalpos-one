@@ -5,6 +5,7 @@ import path from 'node:path';
 import { db, DATA_DIR } from './store.mjs';
 import { uid, normalizePhone, safeEqual, samePhone } from './util.mjs';
 import { attachReceipt, matchOrderForMessage, changed } from './domain.mjs';
+import { pedidoDoTexto } from './qr.mjs';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 export const configured = () => !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
@@ -78,6 +79,15 @@ export async function handleInbound(body) {
       const cust = db.customers.find((c) => samePhone(c.phone, from));
       if (cust) cust.lastInboundAt = new Date().toISOString();
       const media = m.image || m.document;
+      const pedido = !media && pedidoDoTexto(m.text?.body);
+      if (pedido) { // QR do cartaz: o cliente mandou "Quero fazer meu pedido" → devolve o link da tela de pedido
+        const prod = pedido.item && db.products.find((x) => x.id === pedido.item && x.available);
+        const base = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+        await notify(from, base
+          ? `Olá! 👋 Aqui é a ${db.settings.storeName}. Toque no link para ${prod ? `pagar *${prod.name}*` : 'escolher e pagar seu pedido'} pelo celular e retirar pela senha, sem fila no caixa:\n${base}/${prod ? `?p=${prod.id}` : ''}`
+          : '⚠ Link do sistema não configurado (PUBLIC_URL). Avise o gerente.');
+        continue;
+      }
       const text = m.text?.body || media?.caption || '';
       const order = matchOrderForMessage(from, text);
       try {

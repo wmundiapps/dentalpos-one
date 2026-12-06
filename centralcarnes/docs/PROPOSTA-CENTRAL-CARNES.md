@@ -11,7 +11,7 @@ Por isso a **WMundi** preparou, **como cortesia**, um sistema pronto para a Cent
 
 ### Como funciona (para o cliente)
 
-1. **Aponta a câmera** para o QR Code na entrada (ou no balcão do item).
+1. **Aponta a câmera** para o QR Code na entrada (ou no balcão do item). Ele abre o **WhatsApp da loja**, e o cliente só toca em **Enviar**. A resposta com o link de pedido chega na hora.
 2. **Escolhe o item** e a quantidade. No primeiro acesso informa só **nome, CPF e WhatsApp**.
 3. **Paga na hora** com Pix ou cartão, direto no celular, enquanto ainda está na fila ou já a caminho do balcão.
 4. **Recebe a senha** no celular e no WhatsApp, assim que o pagamento é confirmado.
@@ -58,8 +58,8 @@ As taxas dos meios de pagamento, como o **Asaas** (Pix e cartão) e a **Meta** (
 
 1. **Confirmar** o cardápio, os preços e os horários, hoje das 7h30 às 13h30, com retirada até as 13h00.
 2. **Abrir a conta no Asaas** (passo a passo no guia anexo), que é mais simples que uma conta corrente e confirma o Pix na hora.
-3. **Conectar o WhatsApp** da loja (guia anexo).
-4. **Imprimir os QR Codes** (arquivos prontos, em PDF A4) e colar na entrada e nos balcões.
+3. **Conectar o WhatsApp** da loja (guia anexo). É ele que responde ao cliente quando o QR é lido.
+4. **Imprimir os QR Codes** (arquivos prontos, em PDF A4, sem precisar de site) e colar na entrada e nos balcões.
 5. **Começar** com um dia de teste acompanhado.
 
 Posso mostrar o demonstrativo funcionando no celular, em 5 minutos, quando for melhor para vocês.
