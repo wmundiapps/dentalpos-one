@@ -111,7 +111,7 @@
       var self = this
       var cor = this.getAttribute('cor') || '#2f5bff'
       var esq = this.getAttribute('posicao') === 'esquerda'
-      var rotulo = this.getAttribute('rotulo') || 'Peça o seu agente'
+      var rotulo = this.getAttribute('rotulo') || 'Atendimento instantâneo'
       this._app = this.getAttribute('app') || 'site'
       this._endpoint = this.getAttribute('endpoint') || ''
       this._wa = (this.getAttribute('whatsapp') || '5544999466451').replace(/\D/g, '')
@@ -121,7 +121,7 @@
       var style = el('style'); style.textContent = CSS; root.appendChild(style)
       var wrap = el('div', { class: 'wrap ' + (esq ? 'esq' : 'dir'), style: '--c:' + cor }); root.appendChild(wrap)
 
-      var painel = el('div', { class: 'painel', role: 'dialog', 'aria-label': 'Peça o seu agente de IA', hidden: '' })
+      var painel = el('div', { class: 'painel', role: 'dialog', 'aria-label': 'Atendimento instantâneo', hidden: '' })
       wrap.appendChild(painel)
 
       var fab = el('button', { class: 'fab', type: 'button', 'aria-expanded': 'false', 'aria-label': rotulo })
