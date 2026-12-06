@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do parceiro WMundi® (demonstração)</title><meta name="robots" content="noindex">
+<style>:root{--ink:#0b1b3f;--blue:#2f5bff}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f7fc;color:#0e1a38}
+header{background:var(--ink);color:#fff;padding:14px clamp(16px,5vw,48px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}header b{flex:1}header a{color:#fff;background:#ffffff1f;border-radius:99px;padding:8px 14px;text-decoration:none;font-weight:700}
+main{max-width:980px;margin:0 auto;padding:20px clamp(16px,4vw,32px)}.aviso{background:#ffd166;border-radius:10px;padding:8px 14px;font-weight:700;display:inline-block}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.kp div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(11,27,63,.07)}.kp b{display:block;font-size:1.5rem}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e6ebf6;font-size:.92rem}th{background:#eef2fb}
+.btn{display:inline-block;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none}.box{background:#fff;border-radius:14px;padding:16px;margin:16px 0}
+.pill{border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}.ok{background:#d9f5ec;color:#0a7a5c}.pe{background:#fff0c9;color:#8a5a00}</style></head>
+<body><header><b>Painel do parceiro WMundi<sup>®</sup></b><a href="/parceiros/">← Voltar ao programa de parceiros</a></header>
+<main><p class="aviso">Demonstração com dados fictícios. Nada é real, enviado ou salvo.</p>
+<h1>Olá, Parceiro Exemplo Ltda.</h1>
+<div class="kp"><div><b id="k1">R$ 4.380</b>Vendas no mês</div><div><b id="k2">R$ 1.533</b>Sua parte (35%)</div><div><b>7</b>Clientes ativos</div><div><b>2</b>Propostas abertas</div></div>
+<div class="box"><b>Recebimento por divisão automática (split)</b><p>Cada pagamento do cliente é dividido na hora: 65% WMundi<sup>®</sup> e 35% para a sua conta, pelo Mercado Pago. Parceiros do exterior: 50/50, revenda com marca branca.</p></div>
+<h2>Vendas recentes</h2>
+<table><thead><tr><th>Cliente</th><th>Solução</th><th>Valor</th><th>Sua parte</th><th>Situação</th></tr></thead><tbody id="tb">
+<tr><td>Clínica Aurora</td><td>Completodonto</td><td>R$ 397</td><td>R$ 138,95</td><td><span class="pill ok">Pago e dividido</span></td></tr>
+<tr><td>Bar do Zé</td><td>SoloBar</td><td>R$ 147</td><td>R$ 51,45</td><td><span class="pill ok">Pago e dividido</span></td></tr>
+<tr><td>Academia Vida</td><td>WMundiFit</td><td>R$ 147</td><td>R$ 51,45</td><td><span class="pill pe">Aguardando pagamento</span></td></tr></tbody></table>
+<p><button class="btn" id="nova" type="button">+ Registrar nova venda (simulada)</button></p>
+<h2>Kit de divulgação</h2>
+<div class="box"><ul><li>Cartões prontos por solução (imagem 1080×1080)</li><li>Banner da semana com 10% de desconto</li><li>Textos para WhatsApp, Instagram e e-mail</li><li>Link próprio de indicação e QR Code</li></ul><a class="btn" href="/produtos/">Ver o portfólio e as demonstrações</a></div>
+<p><small>Contrato, termos e regras do programa constam na página do parceiro. Textos legais só mudam com aprovação da WMundi<sup>®</sup>.</small></p></main>
+<script>var n=0;document.getElementById('nova').onclick=function(){n++;var t=document.getElementById('tb');var r=t.insertRow(0);r.innerHTML='<td>Cliente novo '+n+'</td><td>Completodonto</td><td>R$ 197</td><td>R$ 68,95</td><td><span class="pill ok">Pago e dividido (simulado)</span></td>'}</script>
+</body></html>

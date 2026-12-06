@@ -1,4 +1,4 @@
-/* Atendimento instantâneo WMundi® — chat do site (sem logotipo de WhatsApp).
+/* Atendimento instantâneo WMundi<sup>®</sup> — chat do site (sem logotipo de WhatsApp).
    Conversa guiada e persuasiva: responde, apresenta benefício e valor, termina sempre com uma pergunta,
    e quando o interesse aparece oferece o orçamento sem compromisso.
    IA: se window.WM_IA_ENDPOINT estiver definido (função/serviço seu, com a chave guardada no servidor), cada mensagem é enviada para lá
@@ -34,7 +34,7 @@
     '.wma-n{font-size:11px;color:#667;padding:0 12px 8px;background:#fff}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var box = document.createElement('div'); box.className = 'wma-b';
-  box.innerHTML = '<div class="wma-p" hidden role="dialog" aria-label="Atendimento instantâneo"><div class="wma-t"><div><b>Atendimento instantâneo</b><small>WMundi® · resposta na hora</small></div><button type="button" aria-label="Fechar">×</button></div><div class="wma-m" aria-live="polite"></div><div class="wma-q"></div><div class="wma-i"><input type="text" placeholder="Escreva aqui" aria-label="Mensagem"><button type="button">Enviar</button></div><div class="wma-n">Conversa automática. Nada é contratado por aqui; o orçamento é sem compromisso.</div></div>' +
+  box.innerHTML = '<div class="wma-p" hidden role="dialog" aria-label="Atendimento instantâneo"><div class="wma-t"><div><b>Atendimento instantâneo</b><small>WMundi<sup>®</sup> · resposta na hora</small></div><button type="button" aria-label="Fechar">×</button></div><div class="wma-m" aria-live="polite"></div><div class="wma-q"></div><div class="wma-i"><input type="text" placeholder="Escreva aqui" aria-label="Mensagem"><button type="button">Enviar</button></div><div class="wma-n">Conversa automática. Nada é contratado por aqui; o orçamento é sem compromisso.</div></div>' +
     '<button type="button" class="wma-f" aria-expanded="false"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="#2f5bff"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></i><span>Atendimento instantâneo</span></button>';
   document.body.appendChild(box);
   var P = box.querySelector('.wma-p'), M = box.querySelector('.wma-m'), Q = box.querySelector('.wma-q'), I = box.querySelector('input'), F = box.querySelector('.wma-f');
@@ -44,7 +44,7 @@
   function opcoes(l) { Q.innerHTML = ''; l.forEach(function (o) { var b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = function () { entrada(o); }; Q.appendChild(b); }); }
   function preco(n) { var d = CAT[n]; return d ? (d.tipo === 'consulta' ? 'sob medida, com orçamento sem compromisso' : d.resumo + ', ' + d.impl) : ''; }
 
-  function abrir() { P.hidden = false; F.setAttribute('aria-expanded', 'true'); if (!est.passo) { est.passo = 1; bot('Olá! Sou o atendimento instantâneo da WMundi®. Para eu indicar a solução certa: qual é o seu tipo de negócio?'); opcoes(['Clínica odontológica', 'Bar ou restaurante', 'Comércio ou açougue', 'Quero criar um sistema', 'Outro']); } I.focus(); }
+  function abrir() { P.hidden = false; F.setAttribute('aria-expanded', 'true'); if (!est.passo) { est.passo = 1; bot('Olá! Sou o atendimento instantâneo da WMundi<sup>®</sup>. Para eu indicar a solução certa: qual é o seu tipo de negócio?'); opcoes(['Clínica odontológica', 'Bar ou restaurante', 'Comércio ou açougue', 'Quero criar um sistema', 'Outro']); } I.focus(); }
   F.onclick = function () { P.hidden ? abrir() : (P.hidden = true, F.setAttribute('aria-expanded', 'false')); };
   box.querySelector('.wma-t button').onclick = function () { P.hidden = true; F.setAttribute('aria-expanded', 'false'); };
   box.querySelector('.wma-i button').onclick = function () { var v = I.value.trim(); if (v) { I.value = ''; entrada(v); } };
@@ -59,7 +59,7 @@
   function entrada(t) {
     dizer(t, 'u'); est.historia.push({ role: 'user', content: t }); Q.innerHTML = '';
     if (est.coletando === 'nome') { est.dados.nome = t; est.coletando = 'contato'; return bot('Obrigado, ' + t.split(' ')[0] + '! Qual o melhor WhatsApp ou e-mail para enviar o orçamento?'); }
-    if (est.coletando === 'contato') { est.dados.contato = t; est.coletando = null; enviarOrcamento(); bot('Pronto! Recebemos o seu pedido e a equipe da WMundi® envia o orçamento sem compromisso. Quer já conversar com uma pessoa agora?'); return opcoes(['Falar com uma pessoa', 'Ver o portfólio']); }
+    if (est.coletando === 'contato') { est.dados.contato = t; est.coletando = null; enviarOrcamento(); bot('Pronto! Recebemos o seu pedido e a equipe da WMundi<sup>®</sup> envia o orçamento sem compromisso. Quer já conversar com uma pessoa agora?'); return opcoes(['Falar com uma pessoa', 'Ver o portfólio']); }
     if (t === 'Falar com uma pessoa') { window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent('Olá! Vim pelo atendimento instantâneo do site wmundi.com.'), '_blank', 'noopener'); return bot('Abri a conversa com a nossa equipe. Posso ajudar em mais alguma coisa por aqui?'); }
     if (t === 'Ver o portfólio') { location.href = '/#produtos'; return; }
     if (/^(sim|quero|pode|claro|ok|por favor)/i.test(norm(t)) && est.oferecido) { est.coletando = 'nome'; return bot('Perfeito! Para quem eu faço o orçamento? Pode me dizer o seu nome?'); }

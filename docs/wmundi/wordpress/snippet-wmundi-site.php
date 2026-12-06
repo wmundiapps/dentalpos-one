@@ -23,8 +23,13 @@ if ( ! function_exists( 'wmundi_site_config' ) ) {
 				'/seja-parceiro/' => '/parceiros/',
 				'/proposta/'     => '/proposta/',
 				'/obrigado/'     => '/obrigado/',
+				'/parceiros/painel/' => '/parceiros/painel/',
+				'/en/'           => '/en/',
+				'/fr/'           => '/fr/',
+				'/it/'           => '/it/',
+				'/es/'           => '/es/',
 			),
-			'formularios' => array( 'contato', 'pedido-produto', 'candidatura-parceiro', 'pedido-agente', 'proposta' ),
+			'formularios' => array( 'contato', 'pedido-produto', 'candidatura-parceiro', 'pedido-agente', 'proposta', 'orcamento-chat' ),
 			'cache'       => 300,
 		);
 	}
