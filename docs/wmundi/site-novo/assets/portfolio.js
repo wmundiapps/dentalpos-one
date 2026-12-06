@@ -129,4 +129,42 @@
   });
   new MutationObserver(atualizarGrupos).observe(g, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
   atualizarGrupos();
+
+  /* ---- Subpágina de demonstração (tela cheia, com setas para voltar e pedido) ---- */
+  function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  var porSlug = {};
+  ord.forEach(function (c) {
+    var nome = c.getAttribute('data-nome'); porSlug[slug(nome)] = c;
+    var alvo = c.querySelector('.pcl'); if (!alvo) return;
+    var b = document.createElement('a'); b.href = '#demo-' + slug(nome); b.className = 'btn sm sec abrir-demo'; b.textContent = 'Abrir demonstração em tela cheia';
+    alvo.appendChild(b);
+  });
+  var ov = document.createElement('div'); ov.className = 'demo-ov'; ov.hidden = true; document.body.appendChild(ov);
+  function fechar() { ov.hidden = true; ov.innerHTML = ''; document.body.style.overflow = ''; }
+  function abrir(sl) {
+    var c = porSlug[sl]; if (!c) { fechar(); return; }
+    var nome = c.getAttribute('data-nome');
+    var desc = c.querySelector('.pcl > p'); var preco = c.querySelector('.price');
+    var barra = function (pos) {
+      return '<div class="demo-bar ' + pos + '"><a href="#portfolio-lista" class="demo-volta" data-volta="1">← Voltar ao portfólio</a>' +
+        '<span class="demo-tit">' + esc(nome) + '</span>' +
+        '<a class="btn sm" href="/produtos/#pedido" data-produto="' + esc(nome) + '">Fazer o pedido</a></div>';
+    };
+    ov.innerHTML = barra('topo') + '<div class="demo-corpo"><p class="demo-aviso">Demonstração com dados fictícios. Experimente os botões: nada é real, enviado ou salvo.</p>' +
+      '<p class="demo-desc">' + (desc ? esc(desc.textContent) : '') + ' ' + (preco ? '<b>' + esc(preco.textContent) + '</b>' : '') + '</p><div class="demo-tela"></div></div>' + barra('base');
+    ov.querySelector('.demo-tela').appendChild(montarSim(nome));
+    ov.hidden = false; document.body.style.overflow = 'hidden'; ov.scrollTop = 0;
+  }
+  function rota() {
+    var h = location.hash || '';
+    if (h.indexOf('#demo-') === 0) abrir(h.slice(6)); else if (!ov.hidden) fechar();
+  }
+  ov.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-volta]');
+    if (a) { e.preventDefault(); if (history.length > 1 && location.hash.indexOf('#demo-') === 0) history.back(); else { location.hash = ''; fechar(); } }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ov.hidden) { if (location.hash.indexOf('#demo-') === 0) history.back(); else fechar(); } });
+  window.addEventListener('hashchange', rota);
+  g.id = g.id || 'portfolio-lista';
+  rota();
 })();
