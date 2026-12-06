@@ -1,3 +1,4 @@
+import { TREATMENT_PHASES, phaseOf } from "../utils/treatmentPhases";
 import ProcedurePicker from "../components/ProcedurePicker";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -28,7 +29,7 @@ const ITEM_STATUS: Record<string, string> = { PLANNED: "Planejado", APPROVED: "A
 const PRIORITY: Record<string, string> = { URGENT: "Urgente", HIGH: "Alta", NORMAL: "Normal", LOW: "Baixa" };
 const BUDGET_STATUS: Record<string, string> = { PENDING: "Pendente", APPROVED: "Aprovado", CANCELLED: "Cancelado", REJECTED: "Recusado", EXPIRED: "Vencido" };
 const PAYMENT_METHODS = ["PIX", "Cartão", "Boleto", "Transferência", "Dinheiro", "Promissória", "Cheque"];
-const EMPTY_ITEM = { procedure: "", tooth: "", region: "", phase: "1", priority: "NORMAL", specialty: "", professionalName: "", estimatedMinutes: 60, unitValue: "", laboratoryRequired: false, status: "PLANNED" };
+const EMPTY_ITEM = { procedure: "", tooth: "", region: "", phase: "URGENCIA", priority: "NORMAL", specialty: "", professionalName: "", estimatedMinutes: 60, unitValue: "", laboratoryRequired: false, status: "PLANNED" };
 const EMPTY_TERMS = { discountPercent: "0", discountValue: "", entryAmount: "", installments: "1", paymentMethod: "PIX", validDays: "30" };
 const txt = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
@@ -55,6 +56,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
   const [scope, setScope] = useState<BudgetScope>("FULL");
   const [picked, setPicked] = useState<string[]>([]);
   const [ack, setAck] = useState(false);
+  const [phaseNotes, setPhaseNotes] = useState<Record<string, string>>({});
 
   const patient = patients.find((p) => p.id === patientId);
   const activeItems = useMemo(() => items.filter((i) => i.status !== "CANCELLED"), [items]);
@@ -62,6 +64,11 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
   const sumOf = (list: TreatmentPlanItem[]) => list.reduce((s, i) => s + Number(((i.planningData || {}) as Planning).unitValue || 0), 0);
   const chosenItems = useMemo(() => (scope === "FULL" ? activeItems : activeItems.filter((i) => picked.includes(i.id))), [scope, activeItems, picked]);
   const budgetTotal = sumOf(chosenItems);
+  const phasesInBudget = useMemo(() => {
+    const seen = new Map<string, ReturnType<typeof phaseOf>>();
+    chosenItems.forEach((i) => { const ph = phaseOf(((i.planningData || {}) as Planning).phase); if (!seen.has(ph.id)) seen.set(ph.id, ph); });
+    return [...seen.values()];
+  }, [chosenItems]);
   const alternatives: BudgetAlternative[] = useMemo(() => {
     const urgentItems = activeItems.filter(urgent);
     return [
@@ -152,11 +159,11 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
       paymentMethod: terms.paymentMethod,
       paymentProvider: "MANUAL",
       validUntil: valid.toISOString(),
-      optionsJson: { treatmentItemIds: chosenItems.map((i) => i.id), grossTotal: budgetTotal, versioned: true, scope, alternatives, limitedPlanAcknowledged: limited ? ack : undefined },
+      optionsJson: { treatmentItemIds: chosenItems.map((i) => i.id), grossTotal: budgetTotal, versioned: true, scope, alternatives, limitedPlanAcknowledged: limited ? ack : undefined, phaseNotes: Object.fromEntries(Object.entries(phaseNotes).filter(([, v]) => v.trim())) },
     });
     setBudgetOpen(false);
     setTerms(EMPTY_TERMS); setDiscMode("pct");
-    setScope("FULL"); setPicked([]); setAck(false);
+    setScope("FULL"); setPicked([]); setAck(false); setPhaseNotes({});
   }, "Orçamento gerado.");
 
   // Parcelas do orçamento aprovado (sem a entrada) para as promissórias.
@@ -285,7 +292,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
                     headers: ["Procedimento", "Dente", "Região", "Fase", "Prioridade", "Profissional", "Situação", "Valor (R$)"],
                     rows: items.map((i) => {
                       const pd = (i.planningData || {}) as Planning;
-                      return [i.procedure, i.tooth || "", txt(pd.region), txt(pd.phase), PRIORITY[txt(pd.priority) || "NORMAL"] || txt(pd.priority), txt(pd.professionalName), ITEM_STATUS[i.status] || i.status, money(Number(pd.unitValue || 0))];
+                      return [i.procedure, i.tooth || "", txt(pd.region), phaseOf(pd.phase).title, PRIORITY[txt(pd.priority) || "NORMAL"] || txt(pd.priority), txt(pd.professionalName), ITEM_STATUS[i.status] || i.status, money(Number(pd.unitValue || 0))];
                     }),
                   })}
                 />
@@ -297,7 +304,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
           {items.length === 0 && <Alert severity="info" sx={{ mb: 2 }}>{"Nenhum procedimento ainda. Use “Novo procedimento” ou “Importar odontograma”."}</Alert>}
           {items.map((i) => {
             const pd = (i.planningData || {}) as Planning;
-            const info = [i.tooth ? `Dente ${i.tooth}` : "", txt(pd.region), `Fase ${txt(pd.phase) || "1"}`, PRIORITY[txt(pd.priority) || "NORMAL"] || txt(pd.priority), txt(pd.specialty), txt(pd.professionalName), money(Number(pd.unitValue || 0))].filter(Boolean).join(" • ");
+            const info = [i.tooth ? `Dente ${i.tooth}` : "", txt(pd.region), phaseOf(pd.phase).title, PRIORITY[txt(pd.priority) || "NORMAL"] || txt(pd.priority), txt(pd.specialty), txt(pd.professionalName), money(Number(pd.unitValue || 0))].filter(Boolean).join(" • ");
             return (
               <Paper key={i.id} variant="outlined" sx={{ p: 2, mb: 1, opacity: i.status === "CANCELLED" ? 0.6 : 1 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
@@ -353,7 +360,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
             <ProcedurePicker required label="Procedimento" placeholder="Digite ou escolha da lista" value={form.procedure} onChange={(name) => setForm((f) => ({ ...f, procedure: name }))} />
             <TextField label="Dente (FDI)" value={form.tooth} onChange={(e) => setForm({ ...form, tooth: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
             <TextField label={"Região"} value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} />
-            <TextField label="Fase" value={form.phase} onChange={(e) => setForm({ ...form, phase: e.target.value })} />
+            <TextField select label="Fase do tratamento" value={phaseOf(form.phase).id} onChange={(e) => setForm({ ...form, phase: e.target.value })}>{TREATMENT_PHASES.map((p) => <MenuItem key={p.id} value={p.id}><Box component="span" sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: p.color, display: "inline-block", mr: 1 }} />{p.title}</MenuItem>)}</TextField>
             <TextField select label="Prioridade" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
               {Object.entries(PRIORITY).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}
             </TextField>
@@ -411,6 +418,16 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
                 </Box>
               </Alert>
             </>
+          )}
+          {phasesInBudget.length > 0 && (
+            <Box sx={{ display: "grid", gap: 1 }}>
+              <Typography sx={{ fontWeight: 800 }}>Observação de cada fase (sai no PDF)</Typography>
+              {phasesInBudget.map((ph) => (
+                <TextField key={ph.id} size="small" multiline minRows={1} label={`${ph.title} — observação`} value={phaseNotes[ph.id] || ""}
+                  onChange={(e) => setPhaseNotes((n) => ({ ...n, [ph.id]: e.target.value }))}
+                  slotProps={{ input: { startAdornment: <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: ph.color, mr: 1, flexShrink: 0 }} /> } }} />
+              ))}
+            </Box>
           )}
           <Typography>{`Soma dos procedimentos orçados: ${money(budgetTotal)}`}</Typography>
           {budgetTotal <= 0 && <Alert severity="warning">{"Informe o valor dos procedimentos para gerar o orçamento."}</Alert>}
