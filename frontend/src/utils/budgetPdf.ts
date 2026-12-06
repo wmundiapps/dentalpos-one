@@ -2,6 +2,7 @@ import type { BackendPatient } from "../services/PatientApi";
 import type { TreatmentPlanItem } from "../services/TreatmentPlanApi";
 import type { BudgetRow } from "../services/BudgetApi";
 import { money } from "./money";
+import { TREATMENT_PHASES, phaseOf, type PhaseNotes } from "./treatmentPhases";
 import { RECOMMENDATION_NOTICE, scopeTitle, type BudgetOptionsMeta } from "./budgetScope";
 
 export interface BudgetPdfInput {
@@ -58,24 +59,48 @@ export async function buildBudgetPdf(input: BudgetPdfInput): Promise<{ blob: Blo
   const contact = [patient?.cpf ? `CPF ${patient.cpf}` : "", patient?.phone ? `Tel. ${patient.phone}` : ""].filter(Boolean).join("   ");
   if (contact) { y += 14; doc.setTextColor(100, 116, 139); doc.text(contact, margin, y); doc.setTextColor(30, 41, 59); }
 
-  // Procedimentos
-  const rows = items.map((i) => {
-    const pd = (i.planningData || {}) as Planning;
-    const where = [i.tooth ? `Dente ${i.tooth}` : "", txt(pd.region)].filter(Boolean).join(" - ");
-    return [i.procedure, where, money(Number(pd.unitValue || 0))];
+  // Procedimentos agrupados por fase do tratamento (cada fase com cor, observação e subtotal).
+  const metaPhase = ((b.optionsJson || {}) as { phaseNotes?: PhaseNotes }).phaseNotes || {};
+  const hex = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const valueOf = (i: TreatmentPlanItem) => Number(((i.planningData || {}) as Planning).unitValue || 0);
+  const gross = items.reduce((s, i) => s + valueOf(i), 0);
+  const order = [...TREATMENT_PHASES.map((p) => p.id)];
+  const groups = new Map<string, { phase: ReturnType<typeof phaseOf>; list: TreatmentPlanItem[] }>();
+  items.forEach((i) => {
+    const ph = phaseOf(((i.planningData || {}) as Planning).phase);
+    if (!groups.has(ph.id)) groups.set(ph.id, { phase: ph, list: [] });
+    groups.get(ph.id)!.list.push(i);
   });
-  const gross = items.reduce((s, i) => s + Number(((i.planningData || {}) as Planning).unitValue || 0), 0);
+  const sorted = [...groups.values()].sort((a, c) => (order.indexOf(a.phase.id) + 99) % 99 - (order.indexOf(c.phase.id) + 99) % 99);
+  const body: Array<Array<unknown>> = [];
+  const phaseRows: Record<number, [number, number, number]> = {};
+  sorted.forEach((g, idx) => {
+    phaseRows[body.length] = hex(g.phase.color);
+    body.push([{ content: `${idx + 1}. ${g.phase.title}`, colSpan: 2, styles: { fontStyle: "bold", textColor: 255 } }, { content: money(g.list.reduce((s, i) => s + valueOf(i), 0)), styles: { fontStyle: "bold", halign: "right", textColor: 255 } }]);
+    const note = metaPhase[g.phase.id];
+    if (note) body.push([{ content: note, colSpan: 3, styles: { fontStyle: "italic", textColor: [71, 85, 105], fillColor: [248, 250, 252] } }]);
+    g.list.forEach((i) => {
+      const pd = (i.planningData || {}) as Planning;
+      const where = [i.tooth ? `Dente ${i.tooth}` : "", txt(pd.region)].filter(Boolean).join(" - ");
+      body.push([i.procedure, where, money(valueOf(i))]);
+    });
+  });
   autoTable(doc, {
     startY: y + 22,
     head: [["Procedimento", "Dente / região", "Valor"]],
-    body: rows.length ? rows : [[b.description, "", money(b.totalAmount)]],
+    body: (body.length ? body : [[b.description, "", money(b.totalAmount)]]) as never,
     theme: "striped",
     headStyles: { fillColor: brand, textColor: 255 },
     styles: { fontSize: 10, cellPadding: 6 },
     columnStyles: { 2: { halign: "right", cellWidth: 90 } },
     margin: { left: margin, right: margin },
-    didParseCell: (data) => { if (data.section === "head" && data.column.index === 2) data.cell.styles.halign = "right"; },
+    didParseCell: (data) => {
+      if (data.section === "head" && data.column.index === 2) data.cell.styles.halign = "right";
+      const c = data.section === "body" ? phaseRows[data.row.index] : undefined;
+      if (c) data.cell.styles.fillColor = c;
+    },
   });
+  const rows = body;
 
   // Condições de pagamento
   const lastY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 60;

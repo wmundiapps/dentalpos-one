@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Alert, AppBar, Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Paper,
-  Select, Stack, Tab, Tabs, TextField, Toolbar, Typography
+  FormControlLabel, Select, Stack, Switch, Tab, Tabs, TextField, Toolbar, Typography
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import FullscreenIcon from '@mui/icons-material/Fullscreen'
@@ -49,6 +49,25 @@ export default function OdontogramPeriodontogram({ startFullscreen = false, embe
   const [markTeeth,setMarkTeeth] = useState<number[]>([])
   const [surface,setSurface] = useState<ToothSurface | ''>('')
   const [findingCode,setFindingCode] = useState('CARIES')
+  const [byCondition,setByCondition] = useState(true)
+  const [newProc,setNewProc] = useState('')
+  const findingColors = byCondition ? Object.fromEntries(findings.filter(f=>f.color).map(f=>[f.code,f.color as string])) : undefined
+  // Procedimento digitado na caixa do dente: fica salvo junto com os que já existiam.
+  async function addNewProcedure() {
+    const label = newProc.trim()
+    if (label.length<3) return
+    try {
+      const code = label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)
+      const exists = findings.find(f=>f.code===code || f.label.toLowerCase()===label.toLowerCase())
+      if (exists) { setFindingCode(exists.code) }
+      else {
+        const created = await DentalChartService.createFinding({ code, label, category:'OTHER', color:'#455a64' })
+        setFindings(await DentalChartService.findings())
+        setFindingCode(created.code)
+      }
+      setNewProc('')
+    } catch(e:any){ setError(e.message) }
+  }
   const [clinicalState,setClinicalState] = useState<ClinicalState>('PLANNED')
   const [notes,setNotes] = useState('')
   const [professionalName,setProfessionalName] = useState('')
@@ -277,9 +296,9 @@ export default function OdontogramPeriodontogram({ startFullscreen = false, embe
         <TextField fullWidth label="Observações" value={notes} onChange={e=>setNotes(e.target.value)} sx={{mt:1.5}}/>
       </Paper>
       <Paper variant="outlined" sx={{p:2,borderRadius:3}}>
-        <Box sx={{display:'flex',justifyContent:'flex-end',mb:1}}><Button startIcon={<FullscreenIcon/>} onClick={()=>setFullscreen(true)}>Tela cheia</Button></Box>
+        <Box sx={{display:'flex',justifyContent:'space-between',alignItems:'center',mb:1,flexWrap:'wrap',gap:1}}><FormControlLabel control={<Switch checked={byCondition} onChange={e=>setByCondition(e.target.checked)}/>} label="Colorir cada dente pela condição (cárie, fratura, implante...)"/><Button startIcon={<FullscreenIcon/>} onClick={()=>setFullscreen(true)}>Tela cheia</Button></Box>
         <Box sx={{display:'flex',gap:3,flexDirection:{xs:'column',lg:'row'}}}>
-          <Box sx={{flex:1,minWidth:0}}><OdontogramBoard entries={entries} dentition={dentition} onToothClick={openTooth}/></Box>
+          <Box sx={{flex:1,minWidth:0}}><OdontogramBoard entries={entries} dentition={dentition} onToothClick={openTooth} findingColors={findingColors}/></Box>
           <OdontogramLegend entries={entries.filter(e=>e.dentition===dentition)}/>
         </Box>
       </Paper>
@@ -363,6 +382,10 @@ export default function OdontogramPeriodontogram({ startFullscreen = false, embe
           <FormControl size="small" sx={{gridColumn:{sm:'1/-1'}}}><InputLabel>Procedimento (implante, coroa, núcleo, extração, intrusão...)</InputLabel><Select value={findingCode} label="Procedimento (implante, coroa, núcleo, extração, intrusão...)" onChange={e=>setFindingCode(e.target.value)}>
             {findings.map(f=><MenuItem key={f.id} value={f.code}>{f.label}</MenuItem>)}
           </Select></FormControl>
+          <Box sx={{gridColumn:{sm:'1/-1'},display:'flex',gap:1}}>
+            <TextField size="small" fullWidth label="Não está na lista? Digite um novo procedimento" value={newProc} onChange={e=>setNewProc(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter'){ e.preventDefault(); void addNewProcedure() } }}/>
+            <Button variant="outlined" disabled={newProc.trim().length<3} onClick={()=>void addNewProcedure()} sx={{whiteSpace:'nowrap'}}>Salvar na lista</Button>
+          </Box>
           <FormControl size="small"><InputLabel>Situação</InputLabel><Select value={clinicalState} label="Situação" onChange={e=>setClinicalState(e.target.value as ClinicalState)}>
             {(['PLANNED','COMPLETED'] as ClinicalState[]).map(x=><MenuItem key={x} value={x}>{stateLabel[x]}</MenuItem>)}
           </Select></FormControl>
@@ -394,7 +417,7 @@ export default function OdontogramPeriodontogram({ startFullscreen = false, embe
         <PatientAlertBanner patientId={patientId}/>
         {procedureCard}
         <Box sx={{display:'flex',gap:4,flexDirection:{xs:'column',lg:'row'}}}>
-          <Box sx={{flex:1,minWidth:0}}><OdontogramBoard big entries={entries} dentition={dentition} onToothClick={openTooth}/></Box>
+          <Box sx={{flex:1,minWidth:0}}><OdontogramBoard big entries={entries} dentition={dentition} onToothClick={openTooth} findingColors={findingColors}/></Box>
           <Paper variant="outlined" sx={{p:2,borderRadius:3,alignSelf:'flex-start'}}><OdontogramLegend entries={entries.filter(e=>e.dentition===dentition)}/></Paper>
         </Box>
         <Paper variant="outlined" sx={{p:2,borderRadius:3}}>

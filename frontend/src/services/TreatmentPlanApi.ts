@@ -8,3 +8,9 @@ export const createTreatmentItem=(patientId:string,data:any)=>request<TreatmentP
 export const updateTreatmentItem=(id:string,data:any)=>request<TreatmentPlanItem>(`/treatment-plan-v2/items/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify(data)});
 export const importOdontogram=(patientId:string)=>request<{imported:number}>(`/patients/${encodeURIComponent(patientId)}/treatment-plan-v2/import-odontogram`,{method:"POST",body:"{}"});
 export const getTreatmentPlanRevisions=(patientId:string)=>request<any[]>(`/patients/${encodeURIComponent(patientId)}/treatment-plan-v2/revisions`);
+
+// Procedimentos da clínica: valor padrão e "mais usados".
+export type ClinicProcedure = { id: string; name: string; defaultValue: number | null; usageCount: number };
+export const listClinicProcedures = () => request<ClinicProcedure[]>("/clinic-procedures");
+export const saveClinicProcedureValue = (name: string, defaultValue: number | null) => request<ClinicProcedure>("/clinic-procedures", { method: "PUT", body: JSON.stringify({ name, defaultValue }) });
+export const registerClinicProcedureUse = (name: string) => request<void>("/clinic-procedures/use", { method: "POST", body: JSON.stringify({ name }) }).catch(() => undefined);
