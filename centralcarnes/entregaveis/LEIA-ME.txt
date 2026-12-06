@@ -1,0 +1,12 @@
+ENTREGÁVEIS — Central Carnes (demonstrativo WMundi)
+
+documentos/PROPOSTA-CENTRAL-CARNES.pdf   texto profissional para enviar (a versão curta de WhatsApp está em docs/PROPOSTA-CENTRAL-CARNES.md)
+documentos/INSTRUCOES-ASAAS.pdf          como abrir a conta e ligar o recebimento
+documentos/INSTRUCOES-WHATSAPP.pdf       como ligar o WhatsApp da loja
+documentos/GUIA-RAPIDO-ATENDENTE.pdf     uso do tablet
+qr-PROVISORIO/CARTAZ-entrada.pdf         cartaz A4 da entrada (QR do cardápio completo)
+qr-PROVISORIO/CARTAZ-frango-assado.pdf   cartaz A4 do frango assado (QR direto no item)
+qr-PROVISORIO/qr-*.svg / qr-*.png        QR puros (SVG para gráfica, PNG 1200 px)
+
+ATENÇÃO: os QR desta pasta apontam para o endereço PROVISÓRIO https://centralcarnes.wmundi.com.
+NÃO imprima antes de definir o endereço final. Depois: npm run qr -- https://ENDERECO-FINAL

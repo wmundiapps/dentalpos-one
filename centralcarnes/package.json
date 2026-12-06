@@ -1,0 +1,17 @@
+{
+  "name": "central-carnes-pedidos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Central Carnes — pague no celular, retire pela senha. Demonstrativo WMundi.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "test": "node --test test/*.test.mjs",
+    "qr": "node tools/gerar-qr.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}
