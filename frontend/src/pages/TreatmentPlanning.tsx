@@ -2,12 +2,12 @@ import { TREATMENT_PHASES, phaseOf } from "../utils/treatmentPhases";
 import ProcedurePicker from "../components/ProcedurePicker";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, LinearProgress, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, LinearProgress, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import PageHeader from "../components/PageHeader";
 import PatientAlertBanner from "../components/patient/PatientAlertBanner";
 import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
-import { createTreatmentItem, getTreatmentPlan, importOdontogram, updateTreatmentItem, type TreatmentPlanItem } from "../services/TreatmentPlanApi";
+import { createTreatmentItem, getTreatmentPlan, importOdontogram, updateTreatmentItem, listClinicProcedures, saveClinicProcedureValue, registerClinicProcedureUse, type ClinicProcedure, type TreatmentPlanItem } from "../services/TreatmentPlanApi";
 import { printPromissories } from "../utils/promissory";
 import { buildContractText } from "../utils/contractText";
 import { emitBudgetBoletos } from "../utils/boletoPdf";
@@ -56,6 +56,16 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
   const [scope, setScope] = useState<BudgetScope>("FULL");
   const [picked, setPicked] = useState<string[]>([]);
   const [ack, setAck] = useState(false);
+  const [clinicProcs, setClinicProcs] = useState<ClinicProcedure[]>([]);
+  const [saveValue, setSaveValue] = useState(true);
+  const loadClinicProcs = () => { listClinicProcedures().then(setClinicProcs).catch(() => undefined); };
+  useEffect(loadClinicProcs, []);
+  const procNorm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const pickProcedure = (name: string) => setForm((f) => {
+    const known = clinicProcs.find((p) => procNorm(p.name) === procNorm(name));
+    return { ...f, procedure: name, unitValue: known?.defaultValue != null ? formatBRL(String(known.defaultValue).replace(".", ",")) : f.unitValue };
+  });
+  const topProcs = clinicProcs.filter((p) => p.usageCount > 0).slice(0, 8);
   const [phaseNotes, setPhaseNotes] = useState<Record<string, string>>({});
 
   const patient = patients.find((p) => p.id === patientId);
@@ -125,6 +135,10 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
 
   const saveItem = () => run(async () => {
     await createTreatmentItem(patientId, { ...form, unitValue: parseBRL(form.unitValue) || 0 });
+    const v = parseBRL(form.unitValue) || 0;
+    if (saveValue && v > 0) await saveClinicProcedureValue(form.procedure.trim(), v).catch(() => undefined);
+    await registerClinicProcedureUse(form.procedure.trim());
+    loadClinicProcs();
     setOpen(false);
     setForm({ ...EMPTY_ITEM, professionalName: form.professionalName, specialty: form.specialty, phase: form.phase });
   }, "Procedimento adicionado ao plano.");
@@ -356,8 +370,16 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
       <Dialog open={open} onClose={() => { if (!busy) setOpen(false); }} maxWidth="md" fullWidth>
         <DialogTitle>Novo procedimento</DialogTitle>
         <DialogContent dividers>
+          {topProcs.length > 0 && (
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, mb: 0.5 }}>Mais usados</Typography>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.7 }}>
+                {topProcs.map((p) => <Chip key={p.id} size="small" clickable label={`${p.name}${p.defaultValue ? ` • ${money(p.defaultValue)}` : ""}`} onClick={() => pickProcedure(p.name)} />)}
+              </Box>
+            </Box>
+          )}
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr" }, gap: 2 }}>
-            <ProcedurePicker required label="Procedimento" placeholder="Digite ou escolha da lista" value={form.procedure} onChange={(name) => setForm((f) => ({ ...f, procedure: name }))} />
+            <ProcedurePicker required label="Procedimento" placeholder="Digite ou escolha da lista" value={form.procedure} onChange={(name) => pickProcedure(name)} />
             <TextField label="Dente (FDI)" value={form.tooth} onChange={(e) => setForm({ ...form, tooth: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
             <TextField label={"Região"} value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} />
             <TextField select label="Fase do tratamento" value={phaseOf(form.phase).id} onChange={(e) => setForm({ ...form, phase: e.target.value })}>{TREATMENT_PHASES.map((p) => <MenuItem key={p.id} value={p.id}><Box component="span" sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: p.color, display: "inline-block", mr: 1 }} />{p.title}</MenuItem>)}</TextField>
@@ -369,6 +391,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
             <TextField type="number" label={"Duração (min)"} value={form.estimatedMinutes} onChange={(e) => setForm({ ...form, estimatedMinutes: Number(e.target.value) })} />
             <TextField label="Valor (R$)" placeholder="Ex.: 1.250,90" value={form.unitValue} onChange={(e) => setForm({ ...form, unitValue: e.target.value.replace(/[^\d.,]/g, "") })} onBlur={() => setForm((f) => ({ ...f, unitValue: formatBRL(f.unitValue) }))} slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }} />
           </Box>
+          <FormControlLabel sx={{ mt: 1 }} control={<Checkbox size="small" checked={saveValue} onChange={(e) => setSaveValue(e.target.checked)} />} label="Guardar este valor como o valor padrão deste procedimento" />
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button>
