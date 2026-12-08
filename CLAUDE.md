@@ -16,6 +16,7 @@ Monorepo: `frontend/` (React + Vite + MUI), `backend/` (Express + Prisma, Postgr
 ## Palavras e regras de produto
 - "Cobrar" é só para cobrança de atraso. A ação que cria boleto, Pix, cartão, cheque ou dinheiro chama-se **"Gerar financeiro"**.
 - Planos: Basic R$ 197, Intermedium R$ 397, Plenum R$ 597 por mês. Profissionais: 30 dias grátis sem cartão e 50% de desconto nos 12 meses seguintes. Acadêmicos (último ano): gratuito no último ano e 90 dias depois da formatura, depois mensalidade reduzida (50%, a confirmar) por 12 meses. Estudantes (My Students): R$ 23 por mês (a confirmar).
+- Programa de parceiros WMundi: adesão **permanece R$ 5.000** (decisão do Robson em 08/12/2026; US$ 5.000 EUA, € 5.000 Europa, US$ 5.000 América do Sul). Brasil 65/35 (WMundi/parceiro), exterior 50/50 marca branca. O plano de parceiros que diz "sem taxa de adesão" deve ser corrigido.
 - Pendências, filas e avisos nunca somem; o travamento de tela foi trocado pelo alerta "VOCÊ ESTÁ EM RISCO".
 - O funcionário só vê os próprios dados de RH; RH, administração e gestor veem tudo.
 

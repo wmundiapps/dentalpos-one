@@ -39,3 +39,6 @@ Fonte: planilha `TABELA-DE-PRECOS-WMUNDI-para-preenchida.xlsx` + respostas às 1
 Pontos em aberto: implantação do EduMaster Pro (a planilha diz "valor do plano escolhido"); moeda do Mossad e do Controle de estoque assumida como R$.
 
 | Pague e Retire (açougues e casas de carnes) | 89 | 0 | Venda automática; demo https://acougue-pague-e-retire.vercel.app |
+
+## Decisão 08/12/2026
+- Adesão de parceiros **permanece R$ 5.000** (Brasil); US$ 5.000 / € 5.000 / US$ 5.000 no exterior. Corrigir qualquer texto que diga "sem taxa de adesão".
