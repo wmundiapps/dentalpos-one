@@ -55,7 +55,7 @@ export function segmentMuscles(primary: MuscleId[], secondary: MuscleId[]): Map<
   return map;
 }
 
-function AccessoryShape({ acc, pose, line }: { acc?: Accessory; pose: Pose; line: string }) {
+export function AccessoryShape({ acc, pose, line }: { acc?: Accessory; pose: Pose; line: string }) {
   if (!acc) return null;
   const sw = 1.6;
   switch (acc) {

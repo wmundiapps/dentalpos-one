@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
-import { Screen, Card, H, H2, P, Btn } from '../../src/ui/kit';
+import { Screen, Card, H, H2, P, Btn, Chips } from '../../src/ui/kit';
+import { useApp } from '../../src/state/AppState';
 import { CATALOG } from '../../src/exercises/catalog';
-import { ExerciseFigure } from '../../src/exercises/ExerciseFigure';
+import { ExerciseView } from '../../src/exercises/ExerciseView';
 import { BodyMap } from '../../src/exercises/BodyMap';
 import { MUSCLE_LABEL } from '../../src/exercises/muscles';
 
@@ -11,6 +12,7 @@ export default function Detalhe() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const e = CATALOG.find((x) => x.id === id);
   const { width } = useWindowDimensions();
+  const { figStyle, figSex, update } = useApp();
   const [left, setLeft] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
@@ -23,7 +25,9 @@ export default function Detalhe() {
   return (
     <Screen>
       <H>{e.name}</H>
-      <ExerciseFigure exercise={e} size={Math.min(width - 32, 320)} />
+      <ExerciseView exercise={e} size={Math.min(width - 32, 320)} />
+      <Chips value={figStyle} onChange={(v) => update({ figStyle: v })} options={[{ id: 'simples', label: 'Simples' }, { id: 'realista', label: 'Realista' }]} />
+      {figStyle === 'realista' && <Chips value={figSex} onChange={(v) => update({ figSex: v })} options={[{ id: 'auto', label: 'Pelo perfil' }, { id: 'masculino', label: 'Masculino' }, { id: 'feminino', label: 'Feminino' }]} />}
       <Card>
         <H2>Tempo</H2>
         <P>{e.sets} série(s) de {e.workSec} s{e.reps ? ` (${e.reps} repetições)` : ''} · descanso {e.restSec} s</P>

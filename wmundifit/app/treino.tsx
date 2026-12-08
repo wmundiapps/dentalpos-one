@@ -6,7 +6,7 @@ import { Screen, Card, H, H2, P, Btn } from '../src/ui/kit';
 import { useApp } from '../src/state/AppState';
 import { buildWorkout } from '../src/exercises/recommend';
 import { Goal, Level } from '../src/exercises/types';
-import { ExerciseFigure } from '../src/exercises/ExerciseFigure';
+import { ExerciseView } from '../src/exercises/ExerciseView';
 import { addWorkout } from '../src/db';
 import { loadExams } from '../src/exams/store';
 import { activeFlags } from '../src/exams/rules';
@@ -63,7 +63,7 @@ export default function Treino() {
     <Screen>
       <P sub>Exercício {s.idx + 1} de {plan.length} · série {s.set} de {p.sets}</P>
       <H>{s.kind === 'trabalho' ? p.exercise.name : 'Descanso'}</H>
-      {s.kind === 'trabalho' && <ExerciseFigure exercise={p.exercise} size={Math.min(width - 32, 300)} paused={paused} />}
+      {s.kind === 'trabalho' && <ExerciseView exercise={p.exercise} size={Math.min(width - 32, 300)} paused={paused} />}
       <Card>
         <P style={{ fontSize: 56, fontWeight: '800', textAlign: 'center' }} >{left}s</P>
         {s.kind === 'descanso' && <P sub>Próximo: {plan[Math.min(s.idx + (s.set >= p.sets ? 1 : 0), plan.length - 1)].exercise.name}</P>}

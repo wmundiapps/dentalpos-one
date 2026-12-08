@@ -9,7 +9,7 @@ import { DEFAULT_CALIBRATION } from '../src/vitals/spo2';
 import { DOCUMENTS } from '../src/legal';
 
 export default function Config() {
-  const { theme, accent, reminders, calibration, update } = useApp();
+  const { theme, accent, figStyle, figSex, reminders, calibration, update } = useApp();
   const r = useRouter();
   const [cons, setCons] = useState<ConsentRow[]>([]);
   const [a, setA] = useState(String(calibration.a)); const [b, setB] = useState(String(calibration.b));
@@ -36,6 +36,10 @@ export default function Config() {
       </Card>
       <Card><H2>Cor do app</H2>
         <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Aqua Néon' }, { id: 'roxo', label: 'Ultravioleta' }, { id: 'lima', label: 'Lima Elétrico' }, { id: 'azul', label: 'Oceano Néon' }]} />
+      </Card>
+      <Card><H2>Boneco dos exercícios</H2>
+        <Chips value={figStyle} onChange={(v) => update({ figStyle: v })} options={[{ id: 'simples', label: 'Simples' }, { id: 'realista', label: 'Realista (músculos)' }]} />
+        <Chips value={figSex} onChange={(v) => update({ figSex: v })} options={[{ id: 'auto', label: 'Pelo meu perfil' }, { id: 'masculino', label: 'Masculino' }, { id: 'feminino', label: 'Feminino' }]} />
       </Card>
       <Card><H2>Lembretes</H2>
         <Row label="Receber lembretes" value={reminders.enabled} onChange={toggleRem} />
