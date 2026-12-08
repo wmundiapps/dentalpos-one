@@ -5,6 +5,7 @@ import { BlurView } from 'expo-blur';
 import { useRouter, useSegments, Link } from 'expo-router';
 import { useTheme } from './theme';
 import { LegalFooter } from './LegalFooter';
+import { Waves, Bubbles, Glow, Ripples, DropDot } from './water';
 
 export function BackBar({ onBack }: { onBack?: () => void }) {
   const t = useTheme();
@@ -23,7 +24,10 @@ export function GlassBackground() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient colors={t.grad} style={StyleSheet.absoluteFill} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} />
-      <View style={{ position: 'absolute', top: -140, right: -120, width: 380, height: 380, borderRadius: 190, backgroundColor: t.primary, opacity: t.dark ? 0.10 : 0.16, ...(Platform.OS === 'web' ? ({ filter: 'blur(90px)' } as any) : {}) }} />
+      <Glow color={t.primary} size={460} opacity={t.dark ? 0.55 : 0.4} style={{ top: -170, right: -170 }} />
+      <Glow color={t.b} size={420} opacity={t.dark ? 0.42 : 0.3} style={{ bottom: 40, left: -190 }} />
+      <Glow color={t.c} size={300} opacity={t.dark ? 0.34 : 0.22} style={{ top: 300, right: -130 }} />
+      <Bubbles />
     </View>
   );
 }
@@ -35,7 +39,7 @@ export function FooterNav() {
   const item = { flex: 1, minHeight: 48, justifyContent: 'center' as const, alignItems: 'center' as const };
   const txt = { color: t.accentText, fontWeight: '800' as const, fontSize: 15, textAlign: 'center' as const };
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.dark ? '#0A1020' : '#F3F7FC', flexDirection: 'row', paddingBottom: 6, paddingTop: 4 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.dark ? t.bg : '#F1FBFB', flexDirection: 'row', paddingBottom: 6, paddingTop: 4 }}>
       <Link href="/(tabs)/inicio" replace style={item as any}><Text style={txt}>Início</Text></Link>
       <Link href="/(tabs)/treinar" replace style={item as any}><Text style={txt}>Planejamento</Text></Link>
       <Link href="/(tabs)/medir" replace style={item as any}><Text style={txt}>Medir</Text></Link>
@@ -55,21 +59,24 @@ export function Screen({ children, footer = true, back = true, onBack }: { child
     </View>
   );
 }
-export function Glass({ children, style, radius = 24, tinted = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tinted?: boolean }) {
+export function Glass({ children, style, radius = 24, tinted = false, waves = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tinted?: boolean; waves?: boolean }) {
   const t = useTheme();
+  const glow = Platform.OS === 'web' ? ({ boxShadow: `0 0 28px -6px ${t.primary}${tinted ? '' : '88'}, inset 0 1px 0 rgba(255,255,255,0.28)` } as any) : { shadowColor: t.primary, shadowOpacity: tinted ? 0.55 : 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } };
   return (
-    <View style={[{ borderRadius: radius, overflow: 'hidden', borderWidth: 1, borderColor: tinted ? t.tintBorder : t.line, backgroundColor: t.card }, style]}>
-      {tinted && <LinearGradient colors={[t.tint, 'rgba(0,0,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />}
+    <View style={[{ borderTopLeftRadius: radius, borderTopRightRadius: radius * 1.35, borderBottomRightRadius: radius, borderBottomLeftRadius: radius * 1.4, overflow: 'hidden', borderWidth: 1, borderColor: tinted ? t.tintBorder : t.line, backgroundColor: t.card }, glow, style]}>
+      <LinearGradient colors={tinted ? [t.tint, t.b + '1F', 'rgba(0,0,0,0)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <View pointerEvents="none" style={{ position: 'absolute', left: -30, top: -50, width: 190, height: 110, borderRadius: 95, backgroundColor: '#FFFFFF', opacity: t.dark ? 0.09 : 0.35, transform: [{ rotate: '-14deg' }] }} />
       {children}
+      {waves && <Waves />}
     </View>
   );
 }
-export function Card({ children, style, tinted }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean }) {
-  return <Glass tinted={tinted}><View style={[{ padding: 20, gap: 8 }, style]}>{children}</View></Glass>;
+export function Card({ children, style, tinted, waves }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean; waves?: boolean }) {
+  return <Glass tinted={tinted} waves={waves}><View style={[{ padding: 20, gap: 8 }, style, waves && { paddingBottom: 66 }]}>{children}</View></Glass>;
 }
 export function Eyebrow({ children }: { children: ReactNode }) {
   const t = useTheme();
-  return <Text style={{ color: t.accentText, fontSize: 12, fontWeight: '800', letterSpacing: 2.4, textTransform: 'uppercase' }}>{children}</Text>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><DropDot /><Text style={{ color: t.accentText, fontSize: 12, fontWeight: '800', letterSpacing: 2.4, textTransform: 'uppercase', ...(Platform.OS === 'web' ? ({ textShadow: `0 0 12px ${t.primary}` } as any) : {}) }}>{children}</Text></View>;
 }
 export function NavCard({ eyebrow, title, desc, onPress, tinted }: { eyebrow: string; title: string; desc?: string; onPress: () => void; tinted?: boolean }) {
   const t = useTheme();
@@ -91,12 +98,16 @@ export const H2 = ({ children }: { children: ReactNode }) => { const t = useThem
 export const P = ({ children, sub = false, style }: { children: ReactNode; sub?: boolean; style?: any }) => { const t = useTheme(); return <Text style={[{ color: sub ? t.sub : t.text, fontSize: 15, lineHeight: 23 }, style]}>{children}</Text>; };
 export function Btn({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean }) {
   const t = useTheme();
-  const base = { minHeight: 52, justifyContent: 'center' as const, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, opacity: disabled ? 0.45 : 1 };
   const solid = kind === 'primary' || kind === 'danger';
-  const bg = kind === 'danger' ? t.danger : t.primary;
+  const R = 26;
+  const shape = { borderTopLeftRadius: R, borderTopRightRadius: 18, borderBottomRightRadius: R, borderBottomLeftRadius: 20 };
+  const glow = Platform.OS === 'web' ? ({ boxShadow: solid ? `0 0 26px ${kind === 'danger' ? t.danger : t.primary}, 0 0 8px ${t.b}` : `0 0 16px -4px ${t.primary}` } as any) : { shadowColor: kind === 'danger' ? t.danger : t.primary, shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } };
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }}
-      style={[base, solid ? { backgroundColor: bg } : { borderWidth: 1, borderColor: t.line, backgroundColor: t.card }]}>
+      style={[{ minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 14, opacity: disabled ? 0.45 : 1 }, shape, glow, !solid && { borderWidth: 1, borderColor: t.tintBorder, backgroundColor: t.card }]}>
+      {solid && <LinearGradient colors={kind === 'danger' ? [t.danger, t.danger] : [t.primary, t.b]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, shape]} pointerEvents="none" />}
+      {solid && <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: 3, height: '42%', borderRadius: 14, backgroundColor: '#FFFFFF', opacity: 0.32 }} />}
+      {solid && !disabled && <Ripples radius={R} />}
       <Text style={{ color: solid ? t.onPrimary : t.accentText, fontSize: 16, fontWeight: '800', textAlign: 'center', letterSpacing: -0.1 }}>{solid ? title : `${title}  →`}</Text>
     </Pressable>
   );

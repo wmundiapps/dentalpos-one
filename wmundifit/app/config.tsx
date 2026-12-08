@@ -35,7 +35,7 @@ export default function Config() {
         <Chips value={theme} onChange={(v) => update({ theme: v })} options={[{ id: 'auto', label: 'Automático' }, { id: 'claro', label: 'Claro' }, { id: 'escuro', label: 'Escuro' }]} />
       </Card>
       <Card><H2>Cor do app</H2>
-        <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Verde neon' }, { id: 'roxo', label: 'Roxo neon' }, { id: 'azul', label: 'Azul neon' }, { id: 'rosa', label: 'Rosa neon' }]} />
+        <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Aqua Néon' }, { id: 'roxo', label: 'Ultravioleta' }, { id: 'lima', label: 'Lima Elétrico' }, { id: 'azul', label: 'Oceano Néon' }]} />
       </Card>
       <Card><H2>Lembretes</H2>
         <Row label="Receber lembretes" value={reminders.enabled} onChange={toggleRem} />

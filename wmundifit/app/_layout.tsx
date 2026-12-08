@@ -20,7 +20,7 @@ function Gate() {
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator /></View>;
   return (
     <View style={{ flex: 1 }}>
-    <Stack screenOptions={{ headerStyle: { backgroundColor: t.dark ? '#0A0F1E' : '#F3F7FC' }, headerShadowVisible: false, headerTitleStyle: { fontWeight: '800', color: t.text }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
+    <Stack screenOptions={{ headerStyle: { backgroundColor: t.bg }, headerShadowVisible: false, headerTitleStyle: { fontWeight: '800', color: t.text }, headerTintColor: t.text, headerBackVisible: false, contentStyle: { backgroundColor: t.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="entrar" options={{ headerShown: false }} />
       <Stack.Screen name="demo" options={{ headerShown: false }} />

@@ -29,7 +29,7 @@ export default function Inicio() {
 
   return (
     <Screen>
-      <Card style={{ padding: 24, gap: 12 }} tinted>
+      <Card style={{ padding: 24, gap: 12 }} tinted waves>
         <Eyebrow>WMundi Fit</Eyebrow>
         <H>{name ? `${name}, seu bem-estar com acompanhamento.` : 'Seu bem-estar com acompanhamento.'}</H>
         <P sub>Exercícios para a sua idade e objetivo, medições pela câmera e uma equipe de profissionais ao seu lado.</P>
