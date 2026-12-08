@@ -1773,7 +1773,7 @@ export default function Agenda() {
             </>
           ) : null}
         </DialogContent>
-        <DialogActions sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 340px)" }, justifyContent: "start", alignItems: "stretch", gap: 1, p: 2, "& > :not(style) ~ :not(style)": { ml: 0 }, "& .MuiButton-root": { justifyContent: "flex-start", textAlign: "left", py: 1, whiteSpace: "normal" } }}>
+        <DialogActions sx={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-start", alignItems: "center", gap: 1, p: 2, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
           {edit ? (() => {
             const patient = backendPatients.find((item) => item.fullName.toLowerCase() === edit.patientName.toLowerCase());
             return (
