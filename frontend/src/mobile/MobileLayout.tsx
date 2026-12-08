@@ -13,6 +13,7 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import { navigationGroups } from "../config/navigation";
 import { pathAllowed, useMenuAccess } from "../config/menuAccess";
 import ToastHost from "../components/ToastHost";
+import UnbilledCheckHost from "../components/UnbilledCheckHost";
 import { setVersao } from "./useDevice";
 
 const TABS = [
@@ -43,6 +44,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
         </Toolbar>
       </AppBar>
       <ToastHost />
+      <UnbilledCheckHost />
       <Box component="main" sx={{ p: 1.5 }}>
         {blocked ? <Alert severity="warning">Seu departamento não tem acesso a esta tela. Peça ao administrador para liberar em Configurações &gt; Permissões.</Alert> : children}
       </Box>
