@@ -42,3 +42,5 @@ Pontos em aberto: implantação do EduMaster Pro (a planilha diz "valor do plano
 
 ## Decisão 08/12/2026
 - Adesão de parceiros **permanece R$ 5.000** (Brasil); US$ 5.000 / € 5.000 / US$ 5.000 no exterior. Corrigir qualquer texto que diga "sem taxa de adesão".
+
+- Contato do programa de parceiros (decisão 08/12/2026): robsonravel@wmundi.com e +55 44 98856-1223 (usado em /parceiros/).
