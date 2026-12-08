@@ -72,7 +72,7 @@ const DIMS: Record<BodySex, Dims> = {
 
 type Colored = Map<SegmentId, { m: MuscleId; main: boolean }[]>;
 
-interface Ctx { out: Prim[]; id: number; pre: string; sex: BodySex; d: Dims; colored: Colored; primary: MuscleId[]; secondary: MuscleId[] }
+interface Ctx { out: Prim[]; id: number; pre: string; face: V; frontal: boolean; cx: number; sex: BodySex; d: Dims; colored: Colored; primary: MuscleId[]; secondary: MuscleId[] }
 const nid = (c: Ctx, p: string) => `${c.pre}${p}${c.id++}`;
 
 /** Gradiente perpendicular ao eixo, para dar volume (claro no centro, escuro nas bordas). */
@@ -118,31 +118,80 @@ function worked(m: { m: MuscleId; main: boolean }[] | undefined): { color: strin
   return (m ?? []).map((x) => ({ color: MUSCLE_COLOR[x.m], op: x.main ? 0.78 : 0.5 }));
 }
 
-interface LimbSpec { from: V; to: V; prof: [number, number][]; far: boolean; seg: SegmentId; tendonA?: number; tendonB?: number; bellyAt?: number }
+interface Belly { role: 'front' | 'back'; off: number; w: number; t0: number; t1: number; muscles: MuscleId[]; peak?: number }
+interface LimbSpec { from: V; to: V; prof: [number, number][]; far: boolean; bellies: Belly[]; seg: SegmentId }
+
+function profAt(prof: [number, number][], t: number): number {
+  if (t <= prof[0][0]) return prof[0][1];
+  for (let i = 1; i < prof.length; i++) {
+    if (t <= prof[i][0]) {
+      const [t0, w0] = prof[i - 1], [t1, w1] = prof[i];
+      return w0 + (w1 - w0) * ((t - t0) / (t1 - t0 || 1));
+    }
+  }
+  return prof[prof.length - 1][1];
+}
+
+/** Um ventre muscular: fuso com gradiente próprio, fibras convergindo nos tendões e brilho. */
+function belly(c: Ctx, s: LimbSpec, bl: Belly, side: number) {
+  const ax = norm(sub(s.to, s.from));
+  const n: V = [ax[1], -ax[0]];
+  const N = 11;
+  const left: V[] = [], right: V[] = [], mid: V[] = [];
+  const peak = bl.peak ?? 0.5;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const t = bl.t0 + (bl.t1 - bl.t0) * u;
+    const hw = profAt(s.prof, t);
+    // forma de fuso: pontas finas, ventre no "peak"
+    const sh = u < peak ? Math.sin((u / peak) * Math.PI / 2) : Math.cos(((u - peak) / (1 - peak)) * Math.PI / 2);
+    const half = Math.max(0.16, Math.pow(sh, 0.45)) * hw * bl.w;
+    const ctr = add(lerp(s.from, s.to, t), mul(n, side * bl.off * hw));
+    left.push(add(ctr, mul(n, half)));
+    right.push(add(ctr, mul(n, -half)));
+    mid.push(ctr);
+  }
+  const d = smoothClosed([...left, ...right.slice().reverse()]);
+  const clipId = nid(c, 'c');
+  c.out.push({ t: 'clip', id: clipId, d });
+  const P = s.far ? FAR : C;
+  const hwMax = Math.max(...left.map((l, i) => len(sub(l, right[i])))) / 2;
+  const g = volumeGrad(c, mid[0], mid[N - 1], hwMax, s.far, 0.02);
+  c.out.push({ t: 'path', d, fill: `url(#${g})` });
+  fibers(c, { left, right }, clipId, 8, s.far ? 0.4 : 0.34);
+  // brilho do ventre
+  const hl = mid.slice(2, N - 2).map((q, i) => add(q, mul(n, side * 0.0 + hwMax * 0.18 * (i % 2 ? 1 : 1))));
+  c.out.push({ t: 'path', d: smoothOpen(hl), stroke: P.hi, sw: 0.8, op: s.far ? 0.14 : 0.3, clip: clipId });
+  // músculo trabalhado
+  const st = bl.muscles.map((m) => muscleState(c, m)).filter(Boolean).sort((x, y) => y!.op - x!.op)[0];
+  if (st) {
+    c.out.push({ t: 'path', d, fill: st.color, op: st.op * 0.55, clip: clipId });
+    c.out.push({ t: 'path', d, stroke: st.color, sw: 1.3, op: 0.9 });
+  }
+  // tendões saindo das pontas
+  const tA = sub(mid[0], mul(ax, len(sub(s.to, s.from)) * 0.07));
+  const tB = add(mid[N - 1], mul(ax, len(sub(s.to, s.from)) * 0.07));
+  c.out.push({ t: 'path', d: `M${f(tA[0])} ${f(tA[1])} L${f(mid[0][0])} ${f(mid[0][1])}`, stroke: C.tendon, sw: 0.9, op: s.far ? 0.6 : 0.95 });
+  c.out.push({ t: 'path', d: `M${f(mid[N - 1][0])} ${f(mid[N - 1][1])} L${f(tB[0])} ${f(tB[1])}`, stroke: C.tendon, sw: 0.9, op: s.far ? 0.6 : 0.95 });
+  c.out.push({ t: 'path', d, stroke: 'rgba(40,6,2,0.8)', sw: 0.4 });
+}
 
 function drawLimb(c: Ctx, s: LimbSpec) {
   const o = limbOutline(s.from, s.to, s.prof);
-  const clipId = nid(c, 'c');
   const d = smoothClosed(o.pts);
-  c.out.push({ t: 'clip', id: clipId, d });
-  const g = volumeGrad(c, s.from, s.to, Math.max(...s.prof.map((p) => p[1])), s.far);
-  c.out.push({ t: 'path', d, fill: `url(#${g})`, clip: undefined });
-  fibers(c, o, clipId, 6, s.far ? 0.4 : 0.3);
-  // luz do ventre do músculo
-  const bt = s.bellyAt ?? 0.4;
-  const bp = lerp(s.from, s.to, bt);
-  const hwB = s.prof.reduce((best, p) => (Math.abs(p[0] - bt) < Math.abs(best[0] - bt) ? p : best), s.prof[0])[1];
-  c.out.push(ell({ cx: bp[0] + o.n[0] * hwB * 0.18, cy: bp[1] + o.n[1] * hwB * 0.18, rx: hwB * 0.38, ry: len(sub(s.to, s.from)) * 0.2, rot: deg(o.axis) - 90, fill: C.hi, op: s.far ? 0.1 : 0.22, clip: clipId }));
-  // músculo trabalhado
-  for (const w of worked(c.colored.get(s.seg))) {
-    c.out.push({ t: 'path', d, fill: w.color, op: w.op * 0.6, clip: clipId });
-    c.out.push({ t: 'path', d, stroke: w.color, sw: 1.4, op: 0.85 });
+  // base escura: as frestas entre os ventres
+  c.out.push({ t: 'path', d, fill: s.far ? '#5A2216' : '#8A3624' });
+  const sideSign = (o.n[0] * c.face[0] + o.n[1] * c.face[1]) >= 0 ? 1 : -1;
+  const cx = (s.from[0] + s.to[0]) / 2;
+  const order = c.frontal ? [...s.bellies].sort((x, y) => (x.role === 'back' ? -1 : 1) - (y.role === 'back' ? -1 : 1)) : s.bellies;
+  for (const bl of order) {
+    if (c.frontal) {
+      // de frente: o ventre anterior ocupa o centro; o outro aparece como ventre lateral por baixo
+      const outward = cx < c.cx ? -1 : 1;
+      if (bl.role === 'back') belly(c, s, { ...bl, off: 0.55, w: 0.55 }, outward * (o.n[0] >= 0 ? 1 : -1));
+      else belly(c, s, { ...bl, off: 0.0, w: Math.min(0.92, bl.w + 0.3) }, 1);
+    } else belly(c, s, bl, bl.role === 'back' ? -sideSign : sideSign);
   }
-  // tendões nas pontas
-  const tA = s.tendonA ?? 0.12, tB = s.tendonB ?? 0.12;
-  const pa = lerp(s.from, s.to, 0.02), pb = lerp(s.from, s.to, 0.98);
-  c.out.push(ell({ cx: pa[0], cy: pa[1], rx: s.prof[0][1] * 0.8, ry: len(sub(s.to, s.from)) * tA, rot: deg(o.axis) - 90, fill: C.tendon, op: 0.9, clip: clipId }));
-  c.out.push(ell({ cx: pb[0], cy: pb[1], rx: s.prof[s.prof.length - 1][1] * 0.85, ry: len(sub(s.to, s.from)) * tB, rot: deg(o.axis) - 90, fill: C.tendon, op: 0.85, clip: clipId }));
   c.out.push({ t: 'path', d, stroke: C.line, sw: 0.45 });
 }
 
@@ -171,8 +220,10 @@ function zone(neck: V, hip: V, n: V, t0: number, t1: number, side: -1 | 0 | 1, b
   const sgn = side === -1 ? -1 : 1;
   const lo = side === -1 ? -big : inner, hi = side === -1 ? 0 : outer;
   void sgn;
-  const p = [add(a, mul(n, lo)), add(a, mul(n, hi)), add(b, mul(n, hi)), add(b, mul(n, lo))];
-  return `M${p.map((q) => `${f(q[0])} ${f(q[1])}`).join(' L')} Z`;
+  const m = lerp(a, b, 0.5);
+  const p = [add(a, mul(n, lo)), add(a, mul(n, (lo + hi) / 2)), add(a, mul(n, hi)), add(m, mul(n, hi)), add(b, mul(n, hi)), add(b, mul(n, (lo + hi) / 2)), add(b, mul(n, lo)), add(m, mul(n, lo))];
+  const q = p.map((v, i) => (i === 1 || i === 5 ? lerp(v, m, 0.18) : v));
+  return smoothClosed(q);
 }
 
 const CHEST: MuscleId[] = ['peitoral'];
@@ -347,25 +398,41 @@ function drawLimbSimple(c: Ctx, a: V, b: V, prof: [number, number][]) {
 }
 
 export function buildRealFigure(pose: Pose, sex: BodySex, colored: Colored, primary: MuscleId[], secondary: MuscleId[], idPrefix = 'rf'): Prim[] {
-  const c: Ctx = { out: [], id: 0, pre: idPrefix, sex, d: DIMS[sex], colored, primary, secondary };
-  const d = c.d;
   const neck = pose.neck as V, hip = pose.hip as V;
   const axis = norm(sub(hip, neck));
   const face: V = [axis[1], -axis[0]]; // para onde o peito aponta
   const frontal = Math.abs(pose.shL[0] - pose.shR[0]) >= 8;
+  const c: Ctx = { out: [], id: 0, pre: idPrefix, face, frontal, cx: (neck[0] + hip[0]) / 2, sex, d: DIMS[sex], colored, primary, secondary };
+  const d = c.d;
 
   const arm = (sh: Point, el: Point, ha: Point, far: boolean, side: 'esq' | 'dir') => {
-    drawLimb(c, { from: sh as V, to: el as V, far, seg: side === 'esq' ? 'braco-esq' : 'braco-dir', bellyAt: 0.45, tendonA: 0.1, tendonB: 0.14,
-      prof: [[0, 2.7 * d.arm], [0.2, 2.9 * d.arm], [0.45, 3.2 * d.arm], [0.75, 2.5 * d.arm], [1, 1.9 * d.arm]] });
-    drawLimb(c, { from: el as V, to: ha as V, far, seg: side === 'esq' ? 'antebraco-esq' : 'antebraco-dir', bellyAt: 0.22, tendonA: 0.1, tendonB: 0.2,
-      prof: [[0, 2.0 * d.arm], [0.22, 2.5 * d.arm], [0.6, 1.9 * d.arm], [1, 1.4 * d.arm]] });
+    drawLimb(c, { from: sh as V, to: el as V, far, seg: side === 'esq' ? 'braco-esq' : 'braco-dir',
+      prof: [[0, 2.8 * d.arm], [0.25, 3.0 * d.arm], [0.5, 3.2 * d.arm], [0.8, 2.5 * d.arm], [1, 2.0 * d.arm]],
+      bellies: [
+        { role: 'front', off: 0.42, w: 0.6, t0: 0.1, t1: 0.97, peak: 0.45, muscles: ['biceps'] },
+        { role: 'back', off: 0.4, w: 0.64, t0: 0.04, t1: 0.95, peak: 0.4, muscles: ['triceps'] },
+      ] });
+    drawLimb(c, { from: el as V, to: ha as V, far, seg: side === 'esq' ? 'antebraco-esq' : 'antebraco-dir',
+      prof: [[0, 2.1 * d.arm], [0.22, 2.6 * d.arm], [0.6, 1.9 * d.arm], [1, 1.4 * d.arm]],
+      bellies: [
+        { role: 'front', off: 0.42, w: 0.6, t0: 0.03, t1: 0.92, peak: 0.3, muscles: ['antebraco'] },
+        { role: 'back', off: 0.42, w: 0.6, t0: 0.03, t1: 0.92, peak: 0.3, muscles: ['antebraco'] },
+      ] });
     drawHand(c, ha as V, el as V, far);
   };
   const leg = (kn: Point, ft: Point, far: boolean, side: 'esq' | 'dir') => {
-    drawLimb(c, { from: hip, to: kn as V, far, seg: side === 'esq' ? 'coxa-esq' : 'coxa-dir', bellyAt: 0.38, tendonA: 0.06, tendonB: 0.12,
-      prof: [[0, 4.4 * d.leg], [0.25, 5.0 * d.leg], [0.5, 4.5 * d.leg], [0.85, 3.2 * d.leg], [1, 2.8 * d.leg]] });
-    drawLimb(c, { from: kn as V, to: ft as V, far, seg: side === 'esq' ? 'perna-esq' : 'perna-dir', bellyAt: 0.25, tendonA: 0.1, tendonB: 0.22,
-      prof: [[0, 2.8 * d.leg], [0.22, 3.3 * d.leg], [0.55, 2.4 * d.leg], [1, 1.6 * d.leg]] });
+    drawLimb(c, { from: hip, to: kn as V, far, seg: side === 'esq' ? 'coxa-esq' : 'coxa-dir',
+      prof: [[0, 4.6 * d.leg], [0.25, 5.1 * d.leg], [0.5, 4.6 * d.leg], [0.85, 3.3 * d.leg], [1, 2.9 * d.leg]],
+      bellies: [
+        { role: 'front', off: 0.4, w: 0.62, t0: 0.03, t1: 0.95, peak: 0.42, muscles: ['quadriceps', 'flexores-quadril', 'adutores'] },
+        { role: 'back', off: 0.42, w: 0.6, t0: 0.05, t1: 0.97, peak: 0.45, muscles: ['posterior-coxa', 'abdutores'] },
+      ] });
+    drawLimb(c, { from: kn as V, to: ft as V, far, seg: side === 'esq' ? 'perna-esq' : 'perna-dir',
+      prof: [[0, 2.9 * d.leg], [0.22, 3.4 * d.leg], [0.55, 2.5 * d.leg], [1, 1.7 * d.leg]],
+      bellies: [
+        { role: 'front', off: 0.6, w: 0.42, t0: 0.06, t1: 0.9, peak: 0.35, muscles: [] },
+        { role: 'back', off: 0.3, w: 0.72, t0: 0.02, t1: 0.8, peak: 0.3, muscles: ['panturrilha'] },
+      ] });
     drawFoot(c, kn as V, ft as V, far, face);
   };
 
