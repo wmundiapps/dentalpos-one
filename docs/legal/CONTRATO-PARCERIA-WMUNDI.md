@@ -26,6 +26,8 @@ As partes, pessoas jurídicas, de comum acordo, celebram este contrato, que se r
 2.3. Cada parte emite a nota fiscal da sua parcela e recolhe os seus próprios tributos. A WMUNDI não responde pelos tributos do PARCEIRO.
 2.4. Estornos, cancelamentos, contestações (chargeback) e inadimplência do cliente são suportados por cada parte na proporção da respectiva parcela.
 2.5. Os percentuais podem ser alterados somente por aditivo escrito, com efeitos para vendas futuras.
+2.6. O repasse da parte do PARCEIRO é liberado em até **7 (sete) dias** após a confirmação do pagamento pelo cliente, respeitado o prazo legal de arrependimento. **[Prazo a confirmar com o contador e o advogado.]**
+2.7. A forma de emissão das notas fiscais (nota de assessoria de marketing pela parcela do PARCEIRO ou modelo de duas notas) depende do regime tributário e será definida com o contador antes da assinatura. **[Pendente: contador.]**
 
 ### 3. Obrigações da WMUNDI
 3.1. Fornecer as soluções, as simulações de demonstração, o material comercial e a capacitação inicial.
@@ -42,6 +44,7 @@ As partes, pessoas jurídicas, de comum acordo, celebram este contrato, que se r
 ### 5. Contrato com o cliente final
 5.1. O cliente final aceita os termos de uso da solução e a política de privacidade da WMUNDI no momento da contratação.
 5.2. Cada cliente captado pelo PARCEIRO fica vinculado ao PARCEIRO pelo período de [24] meses a partir da contratação, para efeito de repasse.
+5.3. A **atribuição** da venda ao PARCEIRO vale por **60 (sessenta) dias** a partir do registro do contato (link próprio, cadastro do lead ou painel do parceiro). Vendas sem pirâmide: o PARCEIRO não recebe por indicar outros parceiros.
 
 ### 6. Propriedade intelectual e confidencialidade
 6.1. Os códigos, as soluções, as bases de dados, as marcas e os materiais da WMUNDI continuam sendo de sua exclusiva propriedade. Este contrato não transfere nenhum direito, salvo o de revenda e de uso da marca conforme o Anexo II.

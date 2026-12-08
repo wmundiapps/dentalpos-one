@@ -26,6 +26,7 @@
       d.innerHTML = '<a class="btn sm" href="#atendimento" data-atendimento="1">Fale com a gente agora</a><a class="btn sm sec" href="#contato">Pedir contato</a>';
       w.appendChild(d);
     });
+    if (!document.querySelector('.cta-fixo')) { var cf = document.createElement('div'); cf.className = 'cta-fixo'; cf.innerHTML = '<a class="btn sm" href="#produtos">Ver preços</a><a class="btn sm sec" href="#atendimento" data-atendimento="1">Falar agora</a>'; document.body.appendChild(cf); }
     /* 2. redes sociais no rodapé */
     var f = document.querySelector('footer .w > div:nth-child(2)');
     if (f) {

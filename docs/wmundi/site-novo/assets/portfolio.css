@@ -61,3 +61,6 @@
 .promo-banner{background:linear-gradient(90deg,#ffd166,#ffb703);color:#0b1b3f;border-radius:12px;padding:12px 16px;margin:10px 0;font-size:.95rem}
 .ger-f{display:grid;gap:10px;max-width:760px}.ger-f textarea{width:100%;border-radius:12px;border:0;padding:12px 14px;font:inherit;min-height:84px}
 .ger-r{margin-top:16px;max-width:760px}
+.prova{list-style:none;padding:0;margin:14px 0 0;display:flex;gap:8px 18px;flex-wrap:wrap;font-size:.92rem;color:#dbe3f5}.prova li:before{content:"✓ ";color:#13b58f;font-weight:700}
+.passos{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.passos li{background:#fff;border:1px solid #dfe5f2;border-radius:16px;padding:16px}.passos b{display:block;margin-bottom:4px}.passos span{color:#475070;font-size:.95rem}
+.cta-fixo{display:none}@media(max-width:700px){.cta-fixo{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:2147482000;background:#0b1b3fee;padding:8px 12px;gap:8px}.cta-fixo a{flex:1;text-align:center}body{padding-bottom:64px}}

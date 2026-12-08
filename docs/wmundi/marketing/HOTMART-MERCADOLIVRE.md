@@ -114,8 +114,8 @@ Regras: produto digital (assinatura). Mercado Livre não divide o pagamento entr
 **Link da loja:** https://wmundi.com/produto/agentes-de-ia/
 **Imagem:** cartoes/agentes-de-ia.png
 
-## MossadArchitect
-**Título (até 60):** MossadArchitect: Descubra o que os concorrentes do seu segme
+## WMossadArchitect
+**Título (até 60):** WMossadArchitect: Descubra o que os concorrentes do seu segm
 
 **Preço:** R$ 19/mês · sem taxa de implantação
 
@@ -126,7 +126,7 @@ Regras: produto digital (assinatura). Mercado Livre não divide o pagamento entr
 - Plano de ação com próximos passos
 
 **Link da loja:** https://wmundi.com/produto/mossadarchitect/
-**Imagem:** cartoes/mossadarchitect.png
+**Imagem:** cartoes/wmossadarchitect.png
 
 ## WhatSpeak
 **Título (até 60):** WhatSpeak: Pratique idiomas todos os dias com aulas curtas e
@@ -366,8 +366,8 @@ Regras: produto digital (assinatura). Mercado Livre não divide o pagamento entr
 **Link da loja:** https://wmundi.com/produto/app58/
 **Imagem:** cartoes/app58.png
 
-## SuperRob
-**Título (até 60):** SuperRob: Divide a tarefa em partes, executa em paralelo, te
+## SuperMundi
+**Título (até 60):** SuperMundi: Divide a tarefa em partes, executa em paralelo, 
 
 **Preço:** R$ 197/mês · implantação R$ 490
 
@@ -378,7 +378,7 @@ Regras: produto digital (assinatura). Mercado Livre não divide o pagamento entr
 - Testes e revisão antes da entrega
 
 **Link da loja:** https://wmundi.com/produto/superrob/
-**Imagem:** cartoes/superrob.png
+**Imagem:** cartoes/supermundi.png
 
 ## Gerenciador de Hotelaria
 **Título (até 60):** Gerenciador de Hotelaria: A operação do hotel ou da pousada 

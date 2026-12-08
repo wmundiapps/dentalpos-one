@@ -48,7 +48,7 @@ add("Agentes de IA", "simples", 197, 490, sku="WM-AGENTES", loja="Agentes de IA"
     nota="Agente personalizado: sob consulta.",
     promessa="Robôs com inteligência artificial que atendem, agendam e cobram enquanto você cuida do negócio.",
     bens=["Atendente 24 horas por dia", "Agenda, cobrança de atraso e pós-atendimento", "Agentes sob medida: fale com a equipe"])
-add("MossadArchitect", "simples", 19, 0, sku="WM-MOSSADARCHITECT", loja="MossadArchitect", slug="mossadarchitect", area="Marketing e vendas",
+add("WMossadArchitect", "simples", 19, 0, sku="WM-MOSSADARCHITECT", loja="WMossadArchitect", slug="mossadarchitect", area="Marketing e vendas",
     promessa="Descubra o que os concorrentes do seu segmento estão fazendo e receba um plano de ação.",
     bens=["Varredura do seu segmento", "Concorrentes, anúncios e ofertas em um relatório", "Plano de ação com próximos passos"])
 add("WMundi AI Agent", "consulta", area="Marketing e vendas", promessa="Agente de IA por texto e por voz para atender e vender.",
@@ -122,7 +122,7 @@ add("App58", "simples", 147, 390, sku="WM-APP58", loja="App58", slug="app58", ar
     extra="+ R$ 49 por solução de uso contínuo",
     promessa="Descreva o que você precisa e receba uma solução rápida, pronta para usar.",
     bens=["Soluções criadas a partir da descrição", "Protótipo para você aprovar", "Publicação e ajustes"])
-add("SuperRob", "simples", 197, 490, sku="WM-SUPERROB", loja="SuperRob", slug="superrob", area="Gestão empresarial",
+add("SuperMundi", "simples", 197, 490, sku="WM-SUPERROB", loja="SuperMundi", slug="superrob", area="Gestão empresarial",
     promessa="Divide a tarefa em partes, executa em paralelo, testa e revisa antes de entregar.",
     bens=["Tarefas grandes em partes menores", "Execução em paralelo", "Testes e revisão antes da entrega"])
 add("Gerenciador de Hotelaria", "planos", planos=[("Até 20 apartamentos", 397), ("Até 40 apartamentos", 697), ("Até 50 apartamentos", 997)], impl=1500,
