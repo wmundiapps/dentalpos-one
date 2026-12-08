@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import SmsIcon from "@mui/icons-material/Sms";
 import EmailIcon from "@mui/icons-material/Email";
@@ -9,7 +9,7 @@ import SendIcon from "@mui/icons-material/Send";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import type { ReactNode } from "react";
 import PageHeader from "../components/PageHeader";
-import { listSenders, saveSender, sendTest, testWhatsapp, type RevahSender } from "../services/RevahSenderApi";
+import { getReminderChannels, listSenders, saveReminderChannels, saveSender, sendTest, testWhatsapp, type RevahSender } from "../services/RevahSenderApi";
 import { errorMessage, toast } from "../utils/toast";
 
 type Field = { key: string; label: string; help?: string; secret?: boolean; optional?: boolean };
@@ -102,6 +102,14 @@ export default function Channels() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  const [remChannels, setRemChannels] = useState<string[] | null>(null);
+  useEffect(() => { getReminderChannels().then(setRemChannels).catch(() => setRemChannels(null)); }, []);
+  const toggleRem = async (c: string) => {
+    if (!remChannels) return;
+    const next = remChannels.includes(c) ? remChannels.filter((x) => x !== c) : [...remChannels, c];
+    if (!next.length) return;
+    try { setRemChannels(await saveReminderChannels(next)); toast.success("Canais dos avisos de consulta salvos."); } catch (e) { toast.error(errorMessage(e, "Não foi possível salvar.")); }
+  };
   const [waOpen, setWaOpen] = useState(false);
   const [waTo, setWaTo] = useState("");
   const [waPurpose, setWaPurpose] = useState<"CONFIRMACAO" | "LEMBRETE" | "COBRANCA">("LEMBRETE");
@@ -172,6 +180,17 @@ export default function Channels() {
     <Box>
       <PageHeader title="Canais de Envio" description={"Configure os canais pelos quais a clínica envia confirmações, lembretes e campanhas aos pacientes."} />
       <Alert severity="info" sx={{ mb: 2 }}>{"Cada clínica usa os próprios canais. As chaves ficam criptografadas no servidor e nunca voltam a aparecer nesta tela."}</Alert>
+      {remChannels && (
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, mb: 2 }}>
+          <Typography sx={{ fontWeight: 800 }}>Avisos de consulta (confirmação e lembretes)</Typography>
+          <Typography variant="body2" color="text.secondary">Quando o agendamento usa “Todos os canais configurados”, o paciente recebe pelos canais marcados abaixo. O e-mail só sai para quem tem e-mail cadastrado, e o SMS consome créditos.</Typography>
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            {[["WHATSAPP", "WhatsApp"], ["SMS", "SMS"], ["EMAIL", "E-mail"], ["TELEGRAM", "Telegram"]].map(([k, l]) => (
+              <FormControlLabel key={k} control={<Checkbox checked={remChannels.includes(k)} onChange={() => void toggleRem(k)} />} label={l} />
+            ))}
+          </Box>
+        </Paper>
+      )}
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice("")}>{notice}</Alert>}
       {loading ? <Typography color="text.secondary">Carregando...</Typography> : (

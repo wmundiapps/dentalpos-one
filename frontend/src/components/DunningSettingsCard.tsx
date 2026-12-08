@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Paper, Switch, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
 import GavelIcon from "@mui/icons-material/Gavel";
 import { errorMessage, toast } from "../utils/toast";
-import { CHANNEL_LABEL, DunningApi, STAGE_LABEL, type DunningState } from "../services/DunningApi";
+import { CHANNEL_LABEL, DunningApi, PatientDunningApi, STAGE_LABEL, type DunningState } from "../services/DunningApi";
 
 const STATUS: Record<string, string> = { SENT: "Enviado", PENDING: "Aguardando envio", FAILED: "Falhou", CANCELLED: "Cancelado" };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -11,6 +11,8 @@ export default function DunningSettingsCard() {
   const [data, setData] = useState<DunningState | null>(null);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState("");
+  const [mails, setMails] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   const load = useCallback(async () => {
     try { setData(await DunningApi.load()); } catch { setHidden(true); }
@@ -30,6 +32,14 @@ export default function DunningSettingsCard() {
       setError(message);
       toast.error(message);
     }
+  };
+  const sendReport = async () => {
+    setReporting(true); setError("");
+    try {
+      const r = await PatientDunningApi.report();
+      toast.success(`Relatório enviado para ${r.sentTo.join(", ")} (${r.patients} paciente(s), ${r.protestCandidates} para análise).`);
+    } catch (e) { const m = errorMessage(e, "Não foi possível enviar o relatório."); setError(m); toast.error(m); }
+    finally { setReporting(false); }
   };
   const failed = data.recent.filter((n) => n.status === "FAILED" || (n.status === "PENDING" && n.errorMessage));
 
@@ -74,6 +84,18 @@ export default function DunningSettingsCard() {
       {data.enabled && !data.includeOlder && data.since && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Só entram cobranças com vencimento a partir de {data.since.split("-").reverse().join("/")}. Dívidas anteriores não recebem aviso.</Typography>
       )}
+      <Alert severity="warning" sx={{ mt: 2 }}>
+        A régua só cobra pacientes que foram <b>ativados individualmente</b> no cadastro (aba Financeiro do paciente). Por padrão todos ficam desativados. Hoje: {data.patientsActive} ativo(s) e {data.patientsPaused} pausado(s).
+      </Alert>
+      <Box sx={{ mt: 2, p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: 2 }}>
+        <Typography sx={{ fontWeight: 800 }}>Acompanhamento pelo financeiro</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Envia por e-mail a situação de cada paciente com valor vencido: fase da régua, valor em aberto, dias de atraso e histórico dos avisos, destacando quem passou de 30 dias para a equipe analisar. O sistema nunca encaminha nada a cartório sozinho: a decisão é sempre do financeiro.</Typography>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "flex-start" }}>
+          <TextField size="small" label="E-mails do financeiro (separe por vírgula)" value={mails ?? data.financeEmails} onChange={(e) => setMails(e.target.value)} sx={{ minWidth: 320, flex: 1 }} />
+          <Button variant="outlined" disabled={mails === null || mails === data.financeEmails} onClick={() => void save({ financeEmails: mails ?? "" }).then(() => setMails(null))}>Salvar e-mails</Button>
+          <Button variant="contained" color="warning" disabled={reporting} onClick={() => void sendReport()}>{reporting ? "Enviando…" : "Enviar relatório ao financeiro agora"}</Button>
+        </Box>
+      </Box>
       <Alert severity="info" sx={{ mt: 2 }}>
         O envio usa o remetente padrão do canal escolhido (Revah). Por e-mail não precisa configurar nada: sem remetente próprio, sai pela conta da CompletoDonto. Nos outros canais, sem remetente real os avisos ficam aguardando e tentam de novo por 24 horas. Mensagens saem a partir das 9h (Brasília).
       </Alert>

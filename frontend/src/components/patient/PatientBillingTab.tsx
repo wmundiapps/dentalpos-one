@@ -8,6 +8,7 @@ import NewChargeDialog, { type ChargeMethod } from "./NewChargeDialog";
 import { cancelFinancialEntry, loadFinancialEntries, settleFinancialEntry, type FinancialEntry } from "../../services/FinancialApi";
 import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
+import PatientDunningPanel from "./PatientDunningPanel";
 import { errorMessage, toast } from "../../utils/toast";
 
 type Row = FinancialEntry & { fiscalDocumentType?: string | null; documentNumber?: string | null };
@@ -97,6 +98,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
+      <PatientDunningPanel patientId={patient.id} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, borderColor: "primary.main" }}>
         <Typography sx={{ fontWeight: 900, mb: 1 }}>Gerar financeiro para {patient.fullName}</Typography>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>

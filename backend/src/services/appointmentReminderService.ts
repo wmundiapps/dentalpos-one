@@ -6,7 +6,7 @@ import { processDunning } from './dunningService'
 import { cashbacksmartFooter } from './cashbacksmartPromo'
 import { processDailyLabRisk, processDueLabNotifications } from './labNotificationService'
 
-const AUTOMATIC_CHANNELS = ['WHATSAPP', 'SMS', 'TELEGRAM'] as const
+const AUTOMATIC_CHANNELS = ['WHATSAPP', 'SMS', 'EMAIL', 'TELEGRAM'] as const
 let running = false
 
 function formatAppointmentDate(date: Date) {
@@ -135,12 +135,14 @@ export async function processDueAppointmentReminders() {
       const platformWhatsapp = !sender && channel === 'WHATSAPP' && process.env.REMINDERS_USE_PLATFORM_WHATSAPP === 'true' && process.env.Z_API_INSTANCE && process.env.Z_API_TOKEN
         ? { instanceId: process.env.Z_API_INSTANCE, token: process.env.Z_API_TOKEN, clientToken: process.env.Z_API_CLIENT_TOKEN }
         : null
-      if (!sender && !platformWhatsapp) {
+      // E-mail não depende de a clínica configurar canal: sem remetente próprio, sai pela conta da plataforma.
+      const platformEmail = !sender && channel === 'EMAIL' && process.env.RESEND_API_KEY ? { apiKey: process.env.RESEND_API_KEY } : null
+      if (!sender && !platformWhatsapp && !platformEmail) {
         await postponeWithError(reminder.id, `Configure um remetente ativo para ${channel}.`)
         continue
       }
 
-      let credentials: Record<string, unknown> = platformWhatsapp || {}
+      let credentials: Record<string, unknown> = platformWhatsapp || platformEmail || {}
       try {
         if (sender) credentials = decryptSecret<Record<string, unknown>>(sender.encryptedCredentials) || {}
       } catch {
@@ -153,6 +155,10 @@ export async function processDueAppointmentReminders() {
       }
 
       let destination = appointment.patient.phone || ''
+      if (channel === 'EMAIL') {
+        destination = appointment.patient.email || ''
+        if (!destination) { await prisma.appointmentReminder.update({ where: { id: reminder.id }, data: { status: 'CANCELLED', errorMessage: 'Paciente sem e-mail cadastrado.' } }); continue }
+      }
       if (channel === 'TELEGRAM') {
         const contact = await prisma.revahContact.findFirst({
           where: {
@@ -203,7 +209,8 @@ export async function processDueAppointmentReminders() {
           appointment.scheduledAt.toLocaleTimeString('pt-BR', { ...brt, hour: '2-digit', minute: '2-digit' }),
           formatDoctorName(appointment.doctor),
         ]
-        const result = await dispatchRevah(channel, destination, finalText, credentials, sender?.address, { purpose: reminder.type === 'ON_BOOKING' ? 'CONFIRMACAO' : 'LEMBRETE', vars: waVars })
+        const sendCredentials = channel === 'EMAIL' ? { ...credentials, subject: reminder.type === 'ONE_DAY_BEFORE' || reminder.type === 'SAME_DAY' ? 'Lembrete da sua consulta' : 'Sua consulta' } : credentials
+        const result = await dispatchRevah(channel, destination, finalText, sendCredentials, sender?.address || (channel === 'EMAIL' ? 'CompletoDonto <contato@dentalpos.com.br>' : undefined), { purpose: reminder.type === 'ON_BOOKING' ? 'CONFIRMACAO' : 'LEMBRETE', vars: waVars })
 
         if (result.simulated) {
           await postponeWithError(reminder.id, `O provedor ${result.provider} está em modo simulado.`)

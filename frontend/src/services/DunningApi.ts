@@ -3,7 +3,7 @@ const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 export interface DunningPreviewRow { patientName: string; stage: string; daysOverdue: number; amount: number; channels: string[]; missingContact: string[] }
 export interface DunningNoticeRow { id: string; stage: string; channel: string; status: string; sentAt: string | null; errorMessage: string | null; createdAt: string }
 export interface DunningState {
-  enabled: boolean; since: string | null; includeOlder: boolean; onlyWithCharge: boolean; channels: string[]; activeChannels: string[]; channelOptions: string[]; ready: boolean; multiReady: boolean;
+  enabled: boolean; since: string | null; includeOlder: boolean; onlyWithCharge: boolean; financeEmails: string; patientsActive: number; patientsPaused: number; channels: string[]; activeChannels: string[]; channelOptions: string[]; ready: boolean; multiReady: boolean;
   preview: DunningPreviewRow[]; recent: DunningNoticeRow[]; example: string; exampleLegal: string;
 }
 
@@ -23,8 +23,16 @@ async function parse<T>(response: Response): Promise<T> {
 
 export const DunningApi = {
   load: async () => parse<DunningState>(await fetch(`${API}/dunning`, { headers: headers() })),
-  save: async (input: { enabled?: boolean; includeOlder?: boolean; onlyWithCharge?: boolean; channels?: string[] }) =>
+  save: async (input: { enabled?: boolean; includeOlder?: boolean; onlyWithCharge?: boolean; financeEmails?: string; channels?: string[] }) =>
     parse<unknown>(await fetch(`${API}/dunning/settings`, { method: "PUT", headers: headers(true), body: JSON.stringify(input) })),
+};
+
+export interface PatientDunningState { status: "ACTIVE" | "PAUSED" | "OFF"; pausedUntil: string | null; note: string | null; clinicEnabled: boolean; channels: string[]; notices: Array<{ id: string; stage: string; channel: string; status: string; sentAt: string | null; errorMessage: string | null; createdAt: string }> }
+export interface DunningReportResult { sentTo: string[]; failed: string[]; patients: number; protestCandidates: number; totalAmount: number }
+export const PatientDunningApi = {
+  load: async (patientId: string) => parse<PatientDunningState>(await fetch(`${API}/dunning/patients/${encodeURIComponent(patientId)}`, { headers: headers() })),
+  set: async (patientId: string, input: { status: "ACTIVE" | "PAUSED" | "OFF"; pausedUntil?: string; note?: string }) => parse<{ ok: boolean }>(await fetch(`${API}/dunning/patients/${encodeURIComponent(patientId)}`, { method: "PUT", headers: headers(true), body: JSON.stringify(input) })),
+  report: async () => parse<DunningReportResult>(await fetch(`${API}/dunning/report`, { method: "POST", headers: headers(true), body: "{}" })),
 };
 
 export const STAGE_LABEL = (stage: string) => (stage === "LEGAL" ? "Aviso jurídico" : `${stage.slice(1)}º dia de atraso`);

@@ -12,7 +12,7 @@ export interface BackendDoctor {
   };
 }
 
-export type ReminderChannel = "WHATSAPP" | "SMS" | "TELEGRAM" | "EMAIL" | "VOICE" | "MANUAL";
+export type ReminderChannel = "WHATSAPP" | "SMS" | "TELEGRAM" | "EMAIL" | "VOICE" | "MANUAL" | "TODOS";
 
 export type ReminderSelection = {
   onBooking: boolean;

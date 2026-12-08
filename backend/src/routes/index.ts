@@ -412,6 +412,8 @@ router.get('/appointments', requirePermission('agenda.view'), appointmentControl
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
 router.post('/appointments', requirePermission('agenda.create'), appointmentController.store)
 router.put('/appointment/:id', requirePermission('agenda.edit'), appointmentController.update)
+router.get('/appointments/reminder-channels', requirePermission('marketing.view'), appointmentController.getReminderChannels)
+router.put('/appointments/reminder-channels', requirePermission('marketing.send'), appointmentController.saveReminderChannels)
 router.get('/vault/status', requirePermission('finance.approve'), vault.status)
 router.post('/vault/setup/request', requirePermission('finance.approve'), vault.setupRequest)
 router.post('/vault/setup/confirm', requirePermission('finance.approve'), vault.setupConfirm)
@@ -510,6 +512,9 @@ router.get('/dunning', requirePermission('finance.approve'), dunningController.s
 router.get('/financial-entries/:id/contact-now', requirePermission('finance.edit'), dunningController.contactPreview)
 router.post('/financial-entries/:id/contact-now', requirePermission('finance.edit'), dunningController.contactSend)
 router.put('/dunning/settings', requirePermission('finance.approve'), dunningController.updateSettings)
+router.post('/dunning/report', requirePermission('finance.approve'), dunningController.sendReport)
+router.get('/dunning/patients/:patientId', requirePermission('finance.edit'), dunningController.patientState)
+router.put('/dunning/patients/:patientId', requirePermission('finance.approve'), dunningController.setPatientState)
 // Assinatura do paciente: mensalidade em Pix vira crédito; usar o crédito dá desconto.
 router.get('/membership/plans', requirePermission('finance.view'), membershipController.plans)
 router.post('/membership/plans', requirePermission('finance.approve'), membershipController.savePlan)
