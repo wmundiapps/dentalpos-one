@@ -102,7 +102,7 @@ const today = () => iso(new Date());
 const KEY = "dentalpos.agenda.notification-settings.v1";
 
 type View = "day" | "week" | "month";
-type Channel = "WhatsApp" | "SMS" | "E-mail" | "Telegram" | "Voz";
+type Channel = "WhatsApp" | "SMS" | "E-mail" | "Telegram" | "Voz" | "Todos";
 type StatusFilter = "Todos" | AppointmentStatus;
 type PatientMode = "registered" | "new";
 
@@ -213,7 +213,7 @@ function backendRequestedBy(value: "Paciente" | "Clínica" | "Dentista" | "Outro
 }
 
 function backendChannel(value: Channel) {
-  return ({ WhatsApp: "WHATSAPP", SMS: "SMS", "E-mail": "EMAIL", Telegram: "TELEGRAM", Voz: "VOICE" } as const)[value];
+  return ({ WhatsApp: "WHATSAPP", SMS: "SMS", "E-mail": "EMAIL", Telegram: "TELEGRAM", Voz: "VOICE", Todos: "TODOS" } as const)[value];
 }
 
 function historyAction(value: string): "Criado" | "Remarcado" | "Cancelado" | "Desmarcado" | "Faltou" | "Alterado" {
@@ -379,7 +379,7 @@ export default function Agenda() {
   const [channel, setChannel] = useState<Channel>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "{}")?.channel;
-      const valid: Channel[] = ["WhatsApp", "SMS", "E-mail", "Telegram", "Voz"];
+      const valid: Channel[] = ["WhatsApp", "SMS", "E-mail", "Telegram", "Voz", "Todos"];
       return valid.includes(saved) ? saved : "WhatsApp";
     } catch {
       return "WhatsApp";
@@ -1480,6 +1480,7 @@ export default function Agenda() {
             <Typography sx={{ fontWeight: 900, mb: 1 }}>Confirmações do paciente</Typography>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "220px 1fr" }, gap: 1, alignItems: "start" }}>
               <TextField select size="small" label="Canal" value={channel} onChange={(event) => setChannel(event.target.value as Channel)}>
+                <MenuItem value="Todos">Todos os canais configurados</MenuItem>
                 <MenuItem value="WhatsApp">WhatsApp</MenuItem>
                 <MenuItem value="SMS">SMS</MenuItem>
                 <MenuItem value="E-mail">E-mail</MenuItem>

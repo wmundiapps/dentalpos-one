@@ -46,3 +46,10 @@ export interface WhatsappTestResult { ok: boolean; provider: string; messageId?:
 export async function testWhatsapp(input: { to: string; purpose?: "CONFIRMACAO" | "LEMBRETE" | "COBRANCA" }): Promise<WhatsappTestResult> {
   return parse<WhatsappTestResult>(await fetch(`${API}/revah/senders/test`, { method: "POST", headers: headers(true), body: JSON.stringify(input) }));
 }
+
+export async function getReminderChannels(): Promise<string[]> {
+  return (await parse<{ channels: string[] }>(await fetch(`${API}/appointments/reminder-channels`, { headers: headers() }))).channels;
+}
+export async function saveReminderChannels(channels: string[]): Promise<string[]> {
+  return (await parse<{ channels: string[] }>(await fetch(`${API}/appointments/reminder-channels`, { method: "PUT", headers: headers(true), body: JSON.stringify({ channels }) }))).channels;
+}

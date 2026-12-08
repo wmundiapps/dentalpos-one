@@ -13,7 +13,7 @@ const LEGAL_UNTIL = 60
 const START_HOUR_BRT = 9
 let running = false
 
-export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[]; onlyWithCharge: boolean }
+export type DunningSettings = { enabled: boolean; since: string | null; includeOlder: boolean; channels: RevahChannel[]; onlyWithCharge: boolean; financeEmails: string }
 
 // Vários canais por aviso exigem o índice único (lançamento, etapa, canal). Sem ele, só o primeiro canal é usado (não perde nem duplica aviso).
 const MULTI_INDEX = 'DunningNotice_financialEntryId_stage_channel_key'
@@ -60,7 +60,7 @@ export function dunningMessage(stage: string, c: DunningCtx) {
 
 export async function loadDunningSettings(clinicId: string): Promise<DunningSettings> {
   const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: FLAG_KEY } } })
-  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown; onlyWithCharge?: boolean }
+  const meta = (row?.metadata || {}) as { since?: string; includeOlder?: boolean; channel?: string; channels?: unknown; onlyWithCharge?: boolean; financeEmails?: string }
   const valid = (c: unknown): c is RevahChannel => (DUNNING_CHANNELS as readonly string[]).includes(String(c))
   let channels = Array.isArray(meta.channels) ? [...new Set(meta.channels.filter(valid))] : []
   if (!channels.length && valid(meta.channel)) channels = [meta.channel]
@@ -68,11 +68,11 @@ export async function loadDunningSettings(clinicId: string): Promise<DunningSett
   if (!channels.length) channels = ['EMAIL']
   // Padrão desligado: a régua só começa a enviar quando o gestor liga.
   // Padrão: só cobra quem tem boleto/cobrança gerada aqui (parcelas sem cobrança, como as migradas, ficam de fora).
-  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels, onlyWithCharge: meta.onlyWithCharge !== false }
+  return { enabled: row ? row.enabled : false, since: meta.since || null, includeOlder: Boolean(meta.includeOlder), channels, onlyWithCharge: meta.onlyWithCharge !== false, financeEmails: String(meta.financeEmails || '') }
 }
 
 export async function saveDunningSettings(clinicId: string, tenantId: string, s: DunningSettings) {
-  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0], onlyWithCharge: s.onlyWithCharge }
+  const metadata = { since: s.since, includeOlder: s.includeOlder, channels: s.channels, channel: s.channels[0], onlyWithCharge: s.onlyWithCharge, financeEmails: s.financeEmails }
   await prisma.tenantFeatureFlag.upsert({
     where: { clinicId_key: { clinicId, key: FLAG_KEY } },
     update: { enabled: s.enabled, metadata },
@@ -99,12 +99,17 @@ export async function dunningCandidates(clinicId: string, tenantId: string, sett
     const charges = await prisma.receivableCharge.findMany({ where: { clinicId, financialEntryId: { in: entries.map(e => e.id) }, status: { notIn: ['PAGO', 'CANCELADO'] }, billingType: { in: ['BOLETO', 'UNDEFINED'] } }, select: { financialEntryId: true } })
     withCharge = new Set(charges.map(c => c.financialEntryId))
   }
+  // A régua só age em quem foi ATIVADO individualmente no cadastro do paciente (padrão: desligada) e não está pausado.
+  const gate = await prisma.patientDunning.findMany({ where: { clinicId, status: { in: ['ACTIVE', 'PAUSED'] } }, select: { patientId: true, status: true, pausedUntil: true } })
+  const allowed = new Set(gate.filter(g => g.status === 'ACTIVE' || (g.status === 'PAUSED' && g.pausedUntil && g.pausedUntil.getTime() <= now.getTime())).map(g => g.patientId))
   const out: Candidate[] = []
   const studentIds = [...new Set(entries.filter((e) => !e.patientId && e.origin === 'ACADEMICO' && e.originId).map((e) => e.originId as string))]
   const students = studentIds.length ? await prisma.academicEnrollment.findMany({ where: { id: { in: studentIds }, clinicId, status: 'ACTIVE' }, select: { id: true, studentName: true, phone: true, email: true } }) : []
   const student = new Map(students.map((x) => [x.id, x]))
   for (const e of entries) {
     if (withCharge && !withCharge.has(e.id)) continue
+    // Alunos do Acadêmico não têm cadastro de paciente: seguem a configuração geral. Pacientes só entram se ativados.
+    if (e.patientId && !allowed.has(e.patientId)) continue
     const who = e.patient ?? (e.originId ? student.get(e.originId) : undefined)
     if (!who) continue
     const patientName = 'fullName' in who ? who.fullName : who.studentName
@@ -193,6 +198,11 @@ export async function processDunning(clinicId?: string, nowOverride?: Date) {
           if (st) entry = { status: entry0.status, patient: { fullName: st.studentName, phone: st.phone, email: st.email } }
         }
         if (!entry || ['PAID', 'CANCELLED'].includes(entry.status)) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'CANCELLED', errorMessage: 'Lançamento quitado ou cancelado.' } }); continue }
+        if (n.patientId) {
+          const g = await prisma.patientDunning.findUnique({ where: { clinicId_patientId: { clinicId: n.clinicId, patientId: n.patientId } } })
+          const ok = g && (g.status === 'ACTIVE' || (g.status === 'PAUSED' && g.pausedUntil && g.pausedUntil.getTime() <= now.getTime()))
+          if (!ok) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'CANCELLED', errorMessage: 'Régua desativada ou pausada para este paciente.' } }); continue }
+        }
         const destination = n.channel === 'EMAIL' ? entry.patient?.email || '' : entry.patient?.phone || ''
         if (!destination) { await prisma.dunningNotice.update({ where: { id: n.id }, data: { status: 'FAILED', errorMessage: 'Paciente sem contato cadastrado.' } }); continue }
         // Variáveis do modelo de cobrança do WhatsApp: nome, valor, vencimento e link de pagamento.
