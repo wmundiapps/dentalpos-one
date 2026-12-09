@@ -166,7 +166,7 @@ export async function issueEnrollmentBoletos(c: Ctx, id: string) {
         const remote = await asaasCall(conn, `/payments/${existing.externalId}`)
         const url = remote?.bankSlipUrl || existing.invoiceUrl || null
         await prisma.academicInstallment.update({ where: { id: p.id }, data: { bankSlipUrl: url } })
-        results.push({ ...base, bankSlipUrl: url, paymentId: existing.externalId })
+        results.push({ ...base, bankSlipUrl: url })
         continue
       }
       const dueDate = ymd(p.dueDate) < todayBr() ? todayBr() : ymd(p.dueDate)

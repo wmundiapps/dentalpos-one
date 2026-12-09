@@ -33,7 +33,7 @@ export async function issueBudgetBoletos(c: { clinicId: string; tenantId: string
       const existing = await prisma.receivableCharge.findFirst({ where: { clinicId: c.clinicId, financialEntryId: entry.id, status: { in: ACTIVE }, billingType: 'BOLETO' } })
       if (existing) {
         const remote = await asaasCall(conn, `/payments/${existing.externalId}`)
-        results.push({ ...base, bankSlipUrl: remote?.bankSlipUrl || existing.invoiceUrl || null, digitableLine: existing.digitableLine, paymentId: existing.externalId })
+        results.push({ ...base, bankSlipUrl: remote?.bankSlipUrl || existing.invoiceUrl || null, digitableLine: existing.digitableLine })
         continue
       }
       const amount = Math.round(Number(p.amount) * 100) / 100
