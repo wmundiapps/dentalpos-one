@@ -35,7 +35,7 @@ export default function Config() {
         <Chips value={theme} onChange={(v) => update({ theme: v })} options={[{ id: 'auto', label: 'Automático' }, { id: 'claro', label: 'Claro' }, { id: 'escuro', label: 'Escuro' }]} />
       </Card>
       <Card><H2>Cor do app</H2>
-        <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Aqua Néon' }, { id: 'roxo', label: 'Ultravioleta' }, { id: 'lima', label: 'Lima Elétrico' }, { id: 'azul', label: 'Oceano Néon' }]} />
+        <Chips value={accent} onChange={(v) => update({ accent: v })} options={[{ id: 'verde', label: 'Aqua Néon' }, { id: 'roxo', label: 'Ultravioleta' }, { id: 'lima', label: 'Lima Elétrico' }, { id: 'laser', label: 'Verde Laser' }, { id: 'azul', label: 'Oceano Néon' }]} />
       </Card>
       <Card><H2>Boneco dos exercícios</H2>
         <Chips value={figStyle} onChange={(v) => update({ figStyle: v })} options={[{ id: 'simples', label: 'Simples' }, { id: 'realista', label: 'Realista (músculos)' }]} />

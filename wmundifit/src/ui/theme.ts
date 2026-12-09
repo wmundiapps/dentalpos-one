@@ -2,12 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 export { LEGAL_FOOTER } from '../core/constants';
 
-export type AccentId = 'verde' | 'roxo' | 'lima' | 'azul';
+export type AccentId = 'verde' | 'roxo' | 'lima' | 'azul' | 'laser';
 /** Estilo água neon: cada cor tem 3 tons que se misturam com transparência. */
 export const ACCENTS: Record<AccentId, { name: string; neon: string; b: string; c: string; ink: string; light: string; bg: string }> = {
   verde: { name: 'Aqua Néon', neon: '#00FFD5', b: '#00B8FF', c: '#7A5CFF', ink: '#008C78', light: '#9DFFEF', bg: '#031318' },
   roxo: { name: 'Ultravioleta', neon: '#FF2BD6', b: '#8B5CFF', c: '#00E5FF', ink: '#B5008F', light: '#FFB3F0', bg: '#0B0418' },
   lima: { name: 'Lima Elétrico', neon: '#B6FF00', b: '#00FFC8', c: '#00A2FF', ink: '#4C7A00', light: '#E1FF8F', bg: '#06100A' },
+  laser: { name: 'Verde Laser', neon: '#2BFF3A', b: '#00FFA3', c: '#C6FF00', ink: '#0A8A28', light: '#A6FFAE', bg: '#020F06' },
   azul: { name: 'Oceano Néon', neon: '#00B4FF', b: '#00FFC6', c: '#FF4FD8', ink: '#0072B8', light: '#A8E3FF', bg: '#020A1C' },
 };
 
