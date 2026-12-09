@@ -1,4 +1,5 @@
 import { PDFDocument } from 'pdf-lib'
+import { buildBoletoSheet, fetchBeneficiary, fetchBoletoData, type BoletoFetched } from './boletoSheetService'
 import { prisma } from '../lib/prisma'
 import { cleanDataUrl, UploadRejected } from '../lib/uploadSafety'
 import { AsaasError, asaasCall, createAsaasPayment, ensureAsaasCustomer, loadAsaasConn } from './asaasService'
@@ -154,7 +155,7 @@ export async function issueEnrollmentBoletos(c: Ctx, id: string) {
   const customerId = await ensureAsaasCustomer(conn, { externalReference: `aluno-${e.id}`, name: e.studentName, email: e.email, phone: e.phone, cpfCnpj: doc })
   const pays = e.installments.filter((p) => p.status !== 'PAID').sort((a, b) => a.number - b.number)
   const feStatus = new Map((await prisma.financialEntry.findMany({ where: { id: { in: pays.map((p) => p.financialEntryId || '') } }, select: { id: true, status: true } })).map((f) => [f.id, f.status]))
-  const results: Array<{ number: number; amount: number; dueDate: string; bankSlipUrl: string | null; error?: string }> = []
+  const results: Array<{ number: number; amount: number; dueDate: string; bankSlipUrl: string | null; paymentId?: string; error?: string }> = []
   for (const p of pays) {
     const base = { number: p.number, amount: money(p.amount), dueDate: ymd(p.dueDate) }
     try {
@@ -176,17 +177,29 @@ export async function issueEnrollmentBoletos(c: Ctx, id: string) {
         await tx.financialEntry.update({ where: { id: p.financialEntryId as string }, data: { externalId: created.externalId, provider: 'Asaas', documentUrl: created.invoiceUrl || undefined, barcode: created.barcode || undefined, digitableLine: created.digitableLine || undefined } })
         await tx.academicInstallment.update({ where: { id: p.id }, data: { bankSlipUrl: url } })
       })
-      results.push({ ...base, dueDate, bankSlipUrl: url })
+      results.push({ ...base, dueDate, bankSlipUrl: url, paymentId: created.externalId })
     } catch (err) {
       results.push({ ...base, bankSlipUrl: null, error: err instanceof AsaasError || err instanceof Error ? err.message : 'Falha ao emitir.' })
     }
   }
+  // Folha compacta: 3 boletos por folha A4, só a ficha com código de barras e o QR Code do Pix dentro dela.
+  const sheetItems: Array<{ data: BoletoFetched }> = []
+  const fallback: typeof results = []
+  for (const r of results) {
+    if (!r.paymentId) { if (r.bankSlipUrl) fallback.push(r); continue }
+    try { sheetItems.push({ data: await fetchBoletoData(conn, r.paymentId) }) } catch { fallback.push(r) }
+  }
+  const benef = (await fetchBeneficiary(conn)) || { name: 'Instituto Ravel de Ensino Superior', doc: null }
   const merged = await PDFDocument.create()
   let pages = 0
-  for (const r of results) {
-    if (!r.bankSlipUrl) continue
+  if (sheetItems.length) {
+    const sheet = await buildBoletoSheet(sheetItems, benef, { name: e.studentName, doc: e.cpf })
+    const src = await PDFDocument.load(sheet.bytes)
+    ;(await merged.copyPages(src, src.getPageIndices())).forEach((pg) => { merged.addPage(pg); pages++ })
+  }
+  for (const r of fallback) {
     try {
-      const resp = await fetch(r.bankSlipUrl, { redirect: 'follow' })
+      const resp = await fetch(r.bankSlipUrl as string, { redirect: 'follow' })
       const buf = new Uint8Array(await resp.arrayBuffer())
       if (!resp.ok || String(resp.headers.get('content-type') || '').indexOf('pdf') < 0) throw new Error('PDF indisponível')
       const src = await PDFDocument.load(buf)
