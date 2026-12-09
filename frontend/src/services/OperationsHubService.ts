@@ -545,7 +545,7 @@ export function getOperationalAlerts(): OperationalAlert[] {
     if (entry.status === "Vencido" || days < 0) {
       alerts.push({ id: `financial-overdue-${entry.id}`, area: entry.type === "Receita" ? "Pacientes" : "Financeiro", severity: "error", title: entry.type === "Receita" ? "Recebimento vencido" : "Conta vencida", description: `${entry.personName} • ${entry.description} • R$ ${entry.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
     } else if ([0, 1, 7].includes(days)) {
-      alerts.push({ id: `financial-due-${entry.id}`, area: entry.type === "Receita" ? "Pacientes" : "Financeiro", severity: days === 0 ? "error" : "warning", title: days === 0 ? "Conta vence hoje" : `Conta vence em ${days} dia(s)`, description: `${entry.personName} • ${entry.description}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
+      alerts.push({ id: `financial-due-${entry.id}`, area: entry.type === "Receita" ? "Pacientes" : "Financeiro", severity: "warning", title: days === 0 ? "Conta vence hoje" : `Conta vence em ${days} dia(s)`, description: `${entry.personName} • ${entry.description}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
     }
   });
 
