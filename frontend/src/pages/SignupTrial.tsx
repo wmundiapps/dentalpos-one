@@ -43,7 +43,7 @@ export default function SignupTrial() {
     if (!c) { setCodeInfo(null); return; }
     try {
       const r = await checkTrialCode(c);
-      setCodeInfo(r.valid ? { ok: true, days: r.trialDays, text: `Código ${r.code} aplicado: ${r.trialDays} dias grátis.` } : null);
+      setCodeInfo(r.valid ? { ok: true, days: r.trialDays, text: `Código ${r.code} aplicado: ${r.trialDays} dias grátis${r.promoCycles ? ` e ${r.promoPercent}% de desconto nos ${r.promoCycles} primeiros meses de mensalidade` : ""}.` } : null);
     } catch (e) { setCodeInfo({ ok: false, text: e instanceof Error ? e.message : "Código inválido." }); }
   }
   const trialDays = codeInfo?.ok && codeInfo.days ? codeInfo.days : (offer?.trialDays ?? 30);

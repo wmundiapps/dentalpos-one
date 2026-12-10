@@ -16,17 +16,18 @@ export const TRIAL_DAYS = 30
 export const PROMO_CYCLES = 12
 // Códigos promocionais do cadastro: quem digita o código ganha mais dias de teste grátis (depois segue o plano normal).
 // BLACK: 90 dias grátis (Black Friday 2026). Validade opcional pela variável TRIAL_CODE_BLACK_UNTIL (ex.: 2026-12-31T23:59:59-03:00).
-export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string }> = {
-  BLACK: { trialDays: 90, untilEnv: 'TRIAL_CODE_BLACK_UNTIL' },
+// Cada código pode também dar desconto: promoCycles meses com promoPercent% de redução na mensalidade (depois, valor cheio).
+export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string; promoCycles?: number; promoPercent?: number }> = {
+  BLACK: { trialDays: 90, untilEnv: 'TRIAL_CODE_BLACK_UNTIL', promoCycles: 3, promoPercent: 50 },
 }
-export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number } | null {
+export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number } | null {
   const code = String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (!code) return null
   const found = TRIAL_CODES[code]
   if (!found) throw new SubscriptionError('Código inválido. Confira o código ou deixe o campo em branco para o teste de 30 dias.')
   const until = found.untilEnv ? new Date(String(process.env[found.untilEnv] || '')) : null
   if (until && !Number.isNaN(until.getTime()) && now > until) throw new SubscriptionError('Este código já expirou. Deixe o campo em branco para o teste de 30 dias.')
-  return { code, trialDays: found.trialDays }
+  return { code, trialDays: found.trialDays, promoCycles: found.promoCycles || 0, promoPercent: found.promoPercent || 0 }
 }
 export const PROMO_PERCENT = 50
 export const TERMS_VERSION = '2026-10-31'
@@ -125,8 +126,9 @@ async function sendMailWithSubject(to: string, subject: string, body: string) {
 const SIGN = ['', 'Equipe DentalPos', 'Dúvidas: contato@dentalpos.com.br'].join('\n')
 
 function chargeLine(promoPrice: number, fullPrice: number, promoCycles: number) {
+  const pct = fullPrice > 0 ? Math.round((1 - promoPrice / fullPrice) * 100) : 0
   return promoCycles > 0
-    ? `${brl(promoPrice)} por mês nos primeiros ${promoCycles} meses (50% de desconto) e ${brl(fullPrice)} por mês a partir do mês ${promoCycles + 1}`
+    ? `${brl(promoPrice)} por mês nos primeiros ${promoCycles} meses (${pct}% de desconto) e ${brl(fullPrice)} por mês a partir do mês ${promoCycles + 1}`
     : `${brl(fullPrice)} por mês`
 }
 
@@ -214,9 +216,12 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
 
   const now = new Date()
   const promo = promoOpenForSignup(now)
-  const promoPrice = promo ? round2(plan.price * (1 - PROMO_PERCENT / 100)) : plan.price
-  const promoCycles = promo ? PROMO_CYCLES : 0
   const trialCode = resolveTrialCode(input.promoCode, now)
+  // O código pode trazer o próprio desconto (ex.: BLACK = 90 dias grátis + 3 meses com 50%); vale o maior benefício.
+  const codePromo = trialCode && trialCode.promoCycles > 0 ? trialCode : null
+  const promoPercent = codePromo ? codePromo.promoPercent : PROMO_PERCENT
+  const promoCycles = codePromo ? codePromo.promoCycles : promo ? PROMO_CYCLES : 0
+  const promoPrice = promoCycles > 0 ? round2(plan.price * (1 - promoPercent / 100)) : plan.price
   const trialDays = trialCode?.trialDays ?? TRIAL_DAYS
   const trialEndsAt = new Date(now.getTime() + trialDays * DAY_MS)
   const tenantId = `clinic-${randomUUID()}`
@@ -462,7 +467,7 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
   const now = new Date()
   const trialRunning = sub.trialEndsAt.getTime() > now.getTime()
   const firstDue = trialRunning ? sub.trialEndsAt : new Date(now.getTime() + DAY_MS)
-  const discounted = promoActive() && sub.promoCycles > 0 && sub.cyclesPaid < sub.promoCycles
+  const discounted = sub.promoCycles > 0 && sub.cyclesPaid < sub.promoCycles
   const value = discounted ? Number(sub.promoPrice) : Number(sub.fullPrice)
   let asaasSubscriptionId: string | null = null
   try {
@@ -581,7 +586,7 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
   }
 
   // 3) Nova assinatura, cobrando agora. Desconto so se a promocao ainda vale e ainda restam meses dele.
-  const discounted = promoActive() && sub.cyclesPaid < sub.promoCycles
+  const discounted = sub.cyclesPaid < sub.promoCycles
   const value = discounted ? Number(sub.promoPrice) : Number(sub.fullPrice)
   let created: any
   try {
@@ -774,7 +779,7 @@ async function processNoCardTrialNotices() {
     const admin = await adminOf(sub.clinicId)
     if (admin) {
       const plan = PLANS[sub.plan]?.name || sub.plan
-      const price = promoActive(now) && sub.promoCycles > 0 ? `${brl(Number(sub.promoPrice))} por mês nos primeiros ${sub.promoCycles} meses (50% de desconto) e ${brl(Number(sub.fullPrice))} depois` : `${brl(Number(sub.fullPrice))} por mês`
+      const price = sub.promoCycles > 0 ? `${brl(Number(sub.promoPrice))} por mês nos primeiros ${sub.promoCycles} meses (50% de desconto) e ${brl(Number(sub.fullPrice))} depois` : `${brl(Number(sub.fullPrice))} por mês`
       const daysLeft = Math.max(0, Math.ceil((sub.trialEndsAt.getTime() - now.getTime()) / DAY_MS))
       const cta = 'Para cadastrar o cartão: entre em https://app.dentalpos.com.br/, abra Configurações > Minha assinatura e clique em "Cadastrar cartão". Nada é cobrado antes do fim do teste, não há fidelidade e você cancela quando quiser.'
       let subject = ''
@@ -803,5 +808,5 @@ async function processNoCardTrialNotices() {
 // Confere o código na tela de cadastro, antes de enviar o formulário.
 export function previewTrialCode(raw: unknown) {
   const r = resolveTrialCode(raw)
-  return r ? { valid: true, code: r.code, trialDays: r.trialDays } : { valid: false, code: '', trialDays: TRIAL_DAYS }
+  return r ? { valid: true, code: r.code, trialDays: r.trialDays, promoCycles: r.promoCycles, promoPercent: r.promoPercent } : { valid: false, code: '', trialDays: TRIAL_DAYS }
 }

@@ -33,7 +33,7 @@ export interface SignupPayload {
 }
 
 export interface SignupResult { cardRegistered?: boolean; clinicId: string; email: string; trialEndsAt: string; firstChargeAmount: number; fullPrice: number; promoCycles: number; trialDays?: number; promoCode?: string | null }
-export interface CodeCheck { valid: boolean; code: string; trialDays: number }
+export interface CodeCheck { valid: boolean; code: string; trialDays: number; promoCycles?: number; promoPercent?: number }
 
 export interface SubscriptionView {
   exists: boolean; status?: string; planName?: string; trialEndsAt?: string; trialDaysLeft?: number; nextChargeAmount?: number;
