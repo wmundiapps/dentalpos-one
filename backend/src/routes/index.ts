@@ -463,6 +463,7 @@ router.post('/academic/enrollments/:id/docs', requirePermission('documents.edit'
 router.get('/academic/enrollments/:id/docs/:docId', requirePermission('documents.view'), academicController.getDoc)
 router.delete('/academic/enrollments/:id/docs/:docId', requirePermission('documents.edit'), academicController.deleteDoc)
 router.post('/academic/enrollments/:id/cancel', requirePermission('documents.edit'), academicController.cancelEnrollment)
+router.post('/academic/enrollments/:id/installments/:instId/settle', requirePermission('finance.approve'), academicController.settleInstallment)
 router.post('/academic/enrollments/:id/boletos', requirePermission('finance.approve'), academicController.boletos)
 router.get('/schedules', requirePermission('agenda.view'), scheduleController.index)
 router.get('/schedule/:id', requirePermission('agenda.view'), scheduleController.show)

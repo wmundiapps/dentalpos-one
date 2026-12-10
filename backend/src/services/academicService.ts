@@ -251,6 +251,49 @@ export async function getDoc(c: Ctx, id: string, docId: string) {
   if (!d) throw bad('Anexo não encontrado.', 404)
   return { name: d.name, mime: d.mime, dataUrl: d.dataUrl }
 }
+// Baixa manual de uma parcela (quando o pagamento do boleto não caiu sozinho). Exige o comprovante (número e/ou arquivo).
+export async function settleInstallment(c: Ctx, id: string, instId: string, b: any) {
+  const e = await ownEnrollment(c, id)
+  const inst = await prisma.academicInstallment.findFirst({ where: { id: instId, enrollmentId: id } })
+  if (!inst || !inst.financialEntryId) throw bad('Parcela não encontrada.', 404)
+  const fe = await prisma.financialEntry.findFirst({ where: { id: inst.financialEntryId, clinicId: c.clinicId, tenantId: c.tenantId } })
+  if (!fe) throw bad('Lançamento financeiro da parcela não encontrado.', 404)
+  if (fe.status === 'PAID') throw bad('Esta parcela já está paga.', 409)
+  if (fe.status === 'CANCELLED') throw bad('Esta parcela está cancelada.', 409)
+  const method = String(b?.paymentMethod || '').trim().slice(0, 40)
+  if (!method) throw bad('Informe a forma de pagamento.')
+  const receipt = String(b?.paymentReceipt || '').trim().slice(0, 120)
+  const hasFile = Boolean(b?.dataUrl)
+  if (!receipt && !hasFile) throw bad('Informe o número do comprovante ou anexe o comprovante de pagamento.')
+  const paidAt = b?.paidAt ? new Date(String(b.paidAt)) : new Date()
+  if (Number.isNaN(paidAt.getTime())) throw bad('Data de pagamento inválida.')
+  if (paidAt.getTime() > Date.now() + 36 * 3600000) throw bad('A data do pagamento não pode ser futura.')
+  let clean: { name: string; mime: string; dataUrl: string } | null = null
+  if (hasFile) {
+    try { clean = await cleanDataUrl({ name: String(b?.name || 'comprovante'), dataUrl: String(b.dataUrl) }) } catch (err) { if (err instanceof UploadRejected) throw bad(err.message); throw err }
+  }
+  const actor = await prisma.user.findFirst({ where: { id: c.actorId, clinicId: c.clinicId }, select: { firstName: true, lastName: true, email: true } })
+  const settledByName = actor ? (`${actor.firstName} ${actor.lastName}`.trim() || actor.email) : 'Usuário'
+  const isCash = /dinheiro|cash/i.test(method)
+  const note = String(b?.note || '').trim().slice(0, 400)
+  const label = inst.number === 0 ? 'entrada' : `parcela ${inst.number}`
+  await prisma.$transaction(async (tx) => {
+    await tx.financialEntry.update({ where: { id: fe.id }, data: {
+      status: 'PAID', paidAt, settledById: c.actorId, settledByName, paymentMethod: method,
+      cashDestination: isCash ? 'CAIXA' : 'CONTA', destinationAccount: isCash ? null : (String(b?.destinationAccount || '').trim().slice(0, 80) || 'Asaas'), destinationAt: paidAt,
+      paymentReceipt: receipt || 'Comprovante anexado',
+      notes: `${fe.notes ? `${fe.notes}\n` : ''}[Baixa manual] ${note || 'Pagamento conferido manualmente (baixa automática não ocorreu).'}`
+    } })
+    await tx.academicInstallment.update({ where: { id: inst.id }, data: { status: 'PAID', paidAt } })
+    if (clean) {
+      const count = await tx.academicEnrollmentDoc.count({ where: { enrollmentId: id } })
+      if (count >= 60) throw bad('Limite de anexos da matrícula atingido.')
+      await tx.academicEnrollmentDoc.create({ data: { enrollmentId: id, clinicId: c.clinicId, tenantId: c.tenantId, kind: 'COMPROVANTE', name: `Comprovante ${label} — ${clean.name}`.slice(0, 120), mime: clean.mime, dataUrl: clean.dataUrl, createdById: c.actorId } })
+    }
+  })
+  return { ok: true, studentName: e.studentName, label, amount: money(fe.amount) }
+}
+
 export async function deleteDoc(c: Ctx, id: string, docId: string) {
   await ownEnrollment(c, id)
   await prisma.academicEnrollmentDoc.deleteMany({ where: { id: docId, enrollmentId: id, clinicId: c.clinicId } })
