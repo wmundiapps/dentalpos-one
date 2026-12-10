@@ -231,8 +231,8 @@ export default function Login() {
 
         <Box sx={{ mt: 3, pt: 2.5, borderTop: "1px solid", borderColor: "divider" }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Ainda não usa o DentalPos? Teste grátis por 30 dias com o cartão cadastrado. A cobrança só
-            começa depois do teste, com 50% de desconto nos 12 meses seguintes. Sem fidelidade.
+            Ainda não usa o DentalPos? Teste grátis por 30 dias, sem cartão de crédito. Sem fidelidade,
+            cancele quando quiser.
           </Typography>
           <Button
             fullWidth

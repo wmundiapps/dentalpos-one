@@ -1,5 +1,5 @@
-import { Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Suspense, lazy } from "react";
+import { Route, Routes, useSearchParams } from "react-router-dom";
 import { CircularProgress, Box } from "@mui/material";
 import AppRoutes from "../routes/AppRoutes";
 import MobileAgenda from "./MobileAgenda";
@@ -7,6 +7,14 @@ import MobilePatients from "./MobilePatients";
 import MobileFinance from "./MobileFinance";
 import MobileFlow from "./MobileFlow";
 import MobileFace from "./MobileFace";
+
+const Financial = lazy(() => import("../pages/Financial"));
+
+// Com "?tipo=" (Contas a pagar / a receber) abre a tela completa do financeiro; sem isso, o resumo do celular.
+function FinanceSwitch() {
+  const [params] = useSearchParams();
+  return params.get("tipo") || params.get("paciente") ? <Financial /> : <MobileFinance />;
+}
 
 // Telas próprias do celular. As que ainda não têm versão de celular caem na tela comum (dentro do menu do celular).
 export default function MobileRoutes() {
@@ -17,7 +25,7 @@ export default function MobileRoutes() {
         <Route path="/pacientes" element={<MobilePatients />} />
         <Route path="/painel-atendimentos" element={<MobileFlow />} />
         <Route path="/chegada-por-rosto" element={<MobileFace />} />
-        <Route path="/financeiro" element={<MobileFinance />} />
+        <Route path="/financeiro" element={<FinanceSwitch />} />
         <Route path="*" element={<AppRoutes />} />
       </Routes>
     </Suspense>

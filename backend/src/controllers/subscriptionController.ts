@@ -22,6 +22,20 @@ export async function offer(_req: Request, res: Response) {
   return res.json(publicOffer())
 }
 
+// Busca de endereço pelo CEP (ViaCEP) para o cadastro; só devolve rua, bairro, cidade e UF.
+export async function cep(req: Request, res: Response) {
+  const d = String(req.params.cep || '').replace(/\D/g, '')
+  if (d.length !== 8) return res.status(400).json({ error: 'CEP inválido.' })
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: AbortSignal.timeout(5000) })
+    const j: any = await r.json()
+    if (!r.ok || j?.erro) return res.status(404).json({ error: 'CEP não encontrado.' })
+    return res.json({ street: j.logradouro || '', district: j.bairro || '', city: j.localidade || '', state: j.uf || '' })
+  } catch {
+    return res.status(502).json({ error: 'Não foi possível consultar o CEP agora. Preencha o endereço à mão.' })
+  }
+}
+
 export async function trialCode(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'

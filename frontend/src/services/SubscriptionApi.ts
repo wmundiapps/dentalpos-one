@@ -33,7 +33,7 @@ export interface SignupPayload {
 }
 
 export interface SignupResult { cardRegistered?: boolean; clinicId: string; email: string; trialEndsAt: string; firstChargeAmount: number; fullPrice: number; promoCycles: number; trialDays?: number; promoCode?: string | null }
-export interface CodeCheck { valid: boolean; code: string; trialDays: number }
+export interface CodeCheck { valid: boolean; code: string; trialDays: number; promoCycles?: number; promoPercent?: number }
 
 export interface SubscriptionView {
   exists: boolean; status?: string; planName?: string; trialEndsAt?: string; trialDaysLeft?: number; nextChargeAmount?: number;
@@ -47,6 +47,7 @@ export interface ReactivatePayload {
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
 }
 
+export const lookupCep = (cep: string) => call<{ street: string; district: string; city: string; state: string }>(`/billing/cep/${cep.replace(/\D/g, "")}`);
 export const getOffer = () => call<Offer>("/billing/offer");
 export const signupTrial = (body: SignupPayload) => call<SignupResult>("/billing/signup", { method: "POST", body });
 export const getMySubscription = () => call<SubscriptionView>("/billing/subscription", { auth: true });

@@ -52,6 +52,8 @@ export async function update(req: AuthRequest, res: Response) {
     if (!existing) return res.status(404).json({ error: 'Lançamento não encontrado.' })
     if (existing.type === 'EXPENSE' && !(await canSeePayables(req.user!))) return res.status(403).json(PAYABLES_DENIED)
     const b = req.body; const data: any = {}
+    // Ninguém marca como pago por aqui: a baixa exige forma de pagamento, destino do dinheiro e comprovante (pedido de baixa + autorização).
+    if ((b.status !== undefined && String(b.status).toUpperCase() === 'PAID' && existing.status !== 'PAID') || (b.paidAt && existing.status !== 'PAID')) return res.status(400).json({ error: 'Para dar baixa use o botão "Dar baixa": informe como foi pago, onde o dinheiro entrou e anexe o comprovante. A baixa só vale depois da autorização.' })
     for (const key of ['costCenter','type','description','category','personName','status','paymentMethod','provider','origin','originId','notes','externalId','documentNumber','fiscalDocumentType','accountingStatus','accountantNotes','recurrence','issuerEntity']) if (b[key] !== undefined) data[key] = b[key]
     for (const key of ['amount','taxWithheld','netAmount']) if (b[key] !== undefined) data[key] = b[key] == null ? null : Number(b[key])
     for (const key of ['installment','installments']) if (b[key] !== undefined) data[key] = b[key] == null ? null : Number(b[key])
@@ -86,6 +88,10 @@ export async function settle(req: AuthRequest, res: Response) {
     if (existing.type === 'EXPENSE' && !(await canSeePayables(req.user!))) return res.status(403).json(PAYABLES_DENIED)
     if (existing.status === 'PAID' || existing.status === 'CANCELLED') return res.status(409).json({ error: 'Este lan\u00e7amento j\u00e1 est\u00e1 baixado ou cancelado.' })
     const b = req.body || {}
+    const hasMethod = typeof b.paymentMethod === 'string' && b.paymentMethod.trim()
+    const isCash = /dinheiro|cash/i.test(String(b.paymentMethod || ''))
+    const hasDest = (typeof b.destinationAccount === 'string' && b.destinationAccount.trim()) || (typeof b.paymentReceipt === 'string' && b.paymentReceipt.trim())
+    if (!hasMethod || (!isCash && !hasDest) || (isCash && !hasDest && !(typeof b.settlementNote === 'string' && b.settlementNote.trim()))) return res.status(400).json({ error: 'Informe como foi pago e onde o dinheiro entrou (conta ou comprovante). Sem isso a baixa não é registrada.' })
     const paidAt = b.paidAt ? new Date(String(b.paidAt)) : new Date()
     if (Number.isNaN(paidAt.getTime())) return res.status(400).json({ error: 'Data de pagamento inv\u00e1lida.' })
     if (paidAt.getTime() > Date.now() + 36 * 60 * 60 * 1000) return res.status(400).json({ error: 'A data do pagamento n\u00e3o pode ser futura.' })

@@ -58,6 +58,7 @@ const Vault = lazy(() => import("../pages/Vault"));
 const PatientJourney = lazy(() => import("../pages/PatientJourney"));
 const PaymentCenter = lazy(() => import("../pages/PaymentCenter"));
 const Receivables = lazy(() => import("../pages/Receivables"));
+const PendingSettlements = lazy(() => import("../pages/PendingSettlements"));
 const Revah = lazy(() => import("../pages/Revah"));
 const RevahChatbot = lazy(() => import("../pages/RevahChatbot"));
 const Patients = lazy(() => import("../pages/Patients"));
@@ -281,6 +282,8 @@ export default function AppRoutes() {
       <Route path="/pagamentos" element={<PaymentCenter />} />
 
       <Route path="/recebiveis" element={<Receivables />} />
+
+      <Route path="/baixas-pendentes" element={<PendingSettlements />} />
 
       <Route path="/revah" element={<Revah />} />
 

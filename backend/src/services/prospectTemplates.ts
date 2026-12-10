@@ -44,7 +44,7 @@ function bodies(lead: TemplateLead, step: number): { subject: string; paragraphs
         isLab
           ? 'No DentalPos as clínicas registram a ordem de serviço com o prazo de entrega, e o laboratório acompanha tudo, com avisos automáticos de andamento.'
           : 'No DentalPos a agenda, a ficha do paciente, o prontuário, o orçamento e o financeiro ficam juntos, e os lembretes de consulta saem sozinhos pelo WhatsApp.',
-        'Estamos em lançamento: são 30 dias grátis, sem cartão, e quem assinar tem 50% de desconto no primeiro ano.',
+        'Você pode testar o sistema inteiro por 30 dias grátis, sem cartão de crédito.',
       ],
       cta: 'Conhecer o DentalPos',
     }
@@ -58,7 +58,7 @@ function bodies(lead: TemplateLead, step: number): { subject: string; paragraphs
         isLab
           ? 'Um dos pontos que mais tomam tempo entre clínica e laboratório é cobrar e confirmar prazo. No DentalPos a ordem de serviço já nasce com a data de entrega e os lembretes vão sozinhos.'
           : 'O que mais pesa no faturamento de um consultório costuma ser o horário vazio. No DentalPos o paciente recebe a confirmação ao agendar, um lembrete na véspera e outro no dia, e a recepção vê na hora quem confirmou.',
-        'Você testa com a sua rotina real durante 30 dias, com o cartão cadastrado e sem cobrança no período; sem fidelidade, você cancela quando quiser.',
+        'Você testa com a sua rotina real durante 30 dias, sem cartão de crédito e sem cobrança no período; sem fidelidade, você cancela quando quiser.',
       ],
       cta: 'Testar 30 dias grátis',
     }
@@ -68,7 +68,7 @@ function bodies(lead: TemplateLead, step: number): { subject: string; paragraphs
     subject: `Última mensagem, ${nome}`,
     paragraphs: [
       'Olá, esta é a minha última mensagem sobre o assunto, para não lotar a sua caixa de entrada.',
-      'Se fizer sentido para você, o teste gratuito de 30 dias e os 50% de desconto nos 12 meses seguintes continuam valendo para quem entrar durante o lançamento.',
+      'Se fizer sentido para você, o teste gratuito de 30 dias, sem cartão de crédito, continua disponível para você.',
       'E se preferir conversar antes, é só responder este e-mail que eu mesmo respondo.',
     ],
     cta: 'Ativar meu teste gratuito',
