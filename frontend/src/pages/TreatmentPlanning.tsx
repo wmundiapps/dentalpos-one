@@ -16,6 +16,7 @@ import { createClinicalDocument } from "../services/ClinicalDocumentService";
 import { readSessionUser } from "../services/DemoAccess";
 import { formatBRL, money, parseBRL } from "../utils/money";
 import ExportMenu from "../components/ExportMenu";
+import { DentalChartService } from "../services/DentalChartService";
 import { buildBudgetPdf, downloadBlob, printPdf, sharePdf } from "../utils/budgetPdf";
 import { BUDGET_SCOPES, RECOMMENDATION_NOTICE, scopeTitle, type BudgetAlternative, type BudgetScope } from "../utils/budgetScope";
 
@@ -255,7 +256,9 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
     try {
       const identity = (() => { try { return JSON.parse(localStorage.getItem("dentalpos.clinic.identity.v1") || "null") as { name?: string } | null; } catch { return null; } })();
       const clinicName = user?.clinic?.displayName || user?.clinic?.name || identity?.name || "Clínica odontológica";
-      const { blob, fileName } = await buildBudgetPdf({ budget: b, patient, items: budgetItems(b), clinicName, professionalName: sessionName });
+      const [chart, findings] = await Promise.all([DentalChartService.chart(b.patientId).catch(() => null), DentalChartService.findings().catch(() => [])]);
+      const colors = Object.fromEntries(findings.filter((f) => f.color).map((f) => [f.code, f.color as string]));
+      const { blob, fileName } = await buildBudgetPdf({ budget: b, patient, items: budgetItems(b), clinicName, professionalName: sessionName, odontogram: chart ? { entries: chart.entries, colors } : undefined });
       if (mode === "print") printPdf(blob, preOpened);
       else if (mode === "download") { downloadBlob(blob, fileName); setNotice("PDF do orçamento baixado. Você pode anexá-lo no WhatsApp ou e-mail do paciente."); }
       else {

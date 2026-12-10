@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
-import { listBudgets, type BudgetRow } from "../services/BudgetApi";
+import { listBudgets, sendBudgetEmail, type BudgetRow } from "../services/BudgetApi";
+import { DentalChartService } from "../services/DentalChartService";
 import { getTreatmentPlan, type TreatmentPlanItem } from "../services/TreatmentPlanApi";
 import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
 import { Sales5787Api } from "../services/Sales5787Api";
@@ -45,7 +46,10 @@ export default function SavedBudgets() {
     const items: TreatmentPlanItem[] = ids.length ? plan.items.filter((i) => ids.includes(i.id)) : plan.items.filter((i) => i.status !== "CANCELLED");
     const user = readSessionUser();
     const clinicName = user?.clinic?.displayName || user?.clinic?.name || "Clínica odontológica";
-    return buildBudgetPdf({ budget: b, patient: patientOf(b), items, clinicName, professionalName: [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "" });
+    // Odontograma colorido pela condição de cada dente (se a ficha clínica não abrir, o PDF sai sem ele).
+    const [chart, findings] = await Promise.all([DentalChartService.chart(b.patientId).catch(() => null), DentalChartService.findings().catch(() => [])]);
+    const colors = Object.fromEntries(findings.filter((f) => f.color).map((f) => [f.code, f.color as string]));
+    return buildBudgetPdf({ budget: b, patient: patientOf(b), items, clinicName, odontogram: chart ? { entries: chart.entries, colors } : undefined, professionalName: [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "" });
   }
   async function act(b: Row, kind: "download" | "print" | "whatsapp" | "email" | "crm") {
     setBusy(`${b.id}:${kind}`); setError(""); setNotice("");
@@ -66,15 +70,20 @@ export default function SavedBudgets() {
       const { blob, fileName } = await pdf(b);
       if (kind === "print") printPdf(blob, pre);
       else {
-        downloadBlob(blob, fileName);
+        if (!(kind === "email" && p?.email)) downloadBlob(blob, fileName);
         const msg = `Olá, ${name.split(" ")[0]}! Segue o orçamento do seu tratamento (${money(Number(b.totalAmount || 0))}), válido até ${dmy(b.validUntil)}. Qualquer dúvida estou à disposição.`;
         if (kind === "whatsapp") {
           const phone = (p?.phone || "").replace(/\D/g, "");
           window.open(`https://wa.me/${phone.length <= 11 ? `55${phone}` : phone}?text=${encodeURIComponent(msg)}`, "_blank");
           setNotice("PDF baixado. Anexe o arquivo na conversa do WhatsApp que abriu.");
+        } else if (kind === "email" && p?.email) {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          const r = await sendBudgetEmail(b.id, { pdfBase64: btoa(bin), fileName });
+          setNotice(`Orçamento enviado por e-mail para ${r.to}, com o PDF anexado.`);
         } else if (kind === "email") {
           window.location.href = `mailto:${p?.email || ""}?subject=${encodeURIComponent("Orçamento do seu tratamento")}&body=${encodeURIComponent(msg)}`;
-          setNotice("PDF baixado. Anexe o arquivo no e-mail que abriu.");
+          setNotice("O paciente não tem e-mail cadastrado. O PDF foi baixado; anexe no e-mail que abriu.");
         } else setNotice("PDF do orçamento baixado.");
       }
     } catch (e) {

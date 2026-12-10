@@ -271,3 +271,42 @@ export async function issueBoletos(req: AuthRequest, res: Response) {
     return res.status(502).json({ error: (error as Error).message || 'Erro ao emitir boletos.' })
   }
 }
+
+// Envia o orçamento (PDF gerado na tela) por e-mail para o paciente, com o PDF anexado.
+export async function sendByEmail(req: AuthRequest, res: Response) {
+  try {
+    const user = ctx(req)
+    const budget = await prisma.budget.findFirst({
+      where: { id: String(req.params.id), clinicId: user.clinicId, tenantId: user.tenantId },
+      include: { patient: { select: { fullName: true, email: true } }, clinic: { select: { name: true, displayName: true } } } as any,
+    }) as any
+    if (!budget) return res.status(404).json({ error: 'Orçamento não encontrado.' })
+    const to = String(req.body?.to || budget.patient?.email || '').trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'O paciente não tem e-mail cadastrado. Informe um e-mail válido.' })
+    const pdfBase64 = String(req.body?.pdfBase64 || '')
+    if (!pdfBase64 || pdfBase64.length > 6_000_000) return res.status(400).json({ error: 'PDF do orçamento ausente ou grande demais.' })
+    const apiKey = String(process.env.RESEND_API_KEY || '').trim()
+    if (!apiKey) return res.status(503).json({ error: 'O envio de e-mail não está configurado (RESEND_API_KEY).' })
+    const clinicName = budget.clinic?.displayName || budget.clinic?.name || 'Clínica'
+    const first = String(budget.patient?.fullName || 'Paciente').split(' ')[0]
+    const text = [
+      `Olá, ${first}!`, '',
+      `Segue em anexo o orçamento do seu tratamento na ${clinicName}.`,
+      `Valor total: ${Number(budget.totalAmount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}. Válido até ${new Date(budget.validUntil).toLocaleDateString('pt-BR')}.`,
+      '', 'Qualquer dúvida, é só responder este e-mail.', '', clinicName,
+    ].join('\n')
+    const fileName = String(req.body?.fileName || 'orcamento.pdf').replace(/[^\w.\- ]+/g, '').slice(0, 80) || 'orcamento.pdf'
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: `${clinicName} <contato@dentalpos.com.br>`, to: [to], subject: `Orçamento do seu tratamento — ${clinicName}`, text, attachments: [{ filename: fileName, content: pdfBase64 }] }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!r.ok) return res.status(502).json({ error: 'Não foi possível enviar o e-mail agora. Tente de novo.' })
+    await writeAudit({ clinicId: user.clinicId, tenantId: user.tenantId, actorId: user.id, module: 'finance', action: 'BUDGET_EMAILED', entityType: 'Budget', entityId: budget.id, metadata: { to } })
+    return res.json({ ok: true, to })
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({ error: 'Erro ao enviar o orçamento por e-mail.' })
+  }
+}
