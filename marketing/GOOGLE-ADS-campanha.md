@@ -59,7 +59,7 @@ Fixar o título 1 na posição 1 (marca).
 
 Descrições (até 90 caracteres, todas conferidas):
 1. Agenda, prontuário, financeiro e retorno de pacientes num só sistema. 30 dias grátis.
-2. Cobrança só depois dos 30 dias. Depois, 50% de desconto nos 12 primeiros meses.
+2. 30 dias grátis, sem cartão de crédito. Sem fidelidade. (Desconto de 50% encerrado em 10/12/2026.)
 3. Pacientes que faltaram ou sumiram voltam para a agenda com lembrete automático.
 4. Sistema completo para clínica odontológica. Comece grátis e cancele quando quiser.
 

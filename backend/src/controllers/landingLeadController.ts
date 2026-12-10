@@ -61,7 +61,7 @@ export async function submitLead(req: Request, res: Response) {
     '',
     'Ficamos muito felizes com o seu interesse em testar o DentalPos!',
     '',
-    'Comece seu teste grátis de 30 dias: o cartão é cadastrado no início, nada é cobrado nos 30 dias, a cobrança só começa depois (com 50% de desconto nos 12 meses seguintes na promoção vigente), sem fidelidade e com cancelamento a qualquer momento:',
+    'Comece seu teste grátis de 30 dias: sem cartão de crédito para começar e sem cobrança nos 30 dias, sem fidelidade e com cancelamento a qualquer momento:',
     EXPERIENCE_URL,
     '',
     'Nosso objetivo com o DentalPos é que o sistema resolva a maior parte das tarefas do dia a dia da sua clínica — da agenda ao financeiro, do prontuário à comunicação com o paciente — para que você possa dedicar seu tempo ao que realmente importa: o atendimento.',

@@ -604,35 +604,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
     <h2 class="pergunta">Um plano para cada estágio da sua clínica.</h2>
 
     <div class="lancamento">
-      <span class="lancamento__selo">Promoção de lançamento</span>
-      <p class="lancamento__titulo"><strong>30 dias grátis</strong> e <strong>50% de desconto nos 12 meses seguintes</strong></p>
-      <p class="lancamento__sub">Teste o sistema inteiro por 30 dias, sem cartão de crédito. Se continuar, você paga metade do valor do plano durante o primeiro ano de assinatura.</p>
-      <div class="contador" id="contador-promo" aria-live="polite">
-        <span class="contador__rotulo">Promoção válida até 04/12/2026. Faltam:</span>
-        <div class="contador__itens">
-          <div class="contador__item"><b id="ct-d">--</b><span>dias</span></div>
-          <div class="contador__item"><b id="ct-h">--</b><span>horas</span></div>
-          <div class="contador__item"><b id="ct-m">--</b><span>min</span></div>
-          <div class="contador__item"><b id="ct-s">--</b><span>seg</span></div>
-        </div>
-      </div>
-      <script>
-      (function(){
-        var fim=new Date("2026-12-04T23:59:59-03:00").getTime(),box=document.getElementById("contador-promo");
-        function p(n){return n<10?"0"+n:String(n)}
-        function tick(){
-          var r=fim-Date.now();
-          if(r<=0){box.className="contador contador--fim";box.textContent="Promoção encerrada.";return}
-          var s=Math.floor(r/1000);
-          document.getElementById("ct-d").textContent=Math.floor(s/86400);
-          document.getElementById("ct-h").textContent=p(Math.floor(s%86400/3600));
-          document.getElementById("ct-m").textContent=p(Math.floor(s%3600/60));
-          document.getElementById("ct-s").textContent=p(s%60);
-          setTimeout(tick,1000);
-        }
-        tick();
-      })();
-      </script>
+      <span class="lancamento__selo">Teste grátis</span>
+      <p class="lancamento__titulo"><strong>30 dias grátis</strong>, sem cartão de crédito</p>
+      <p class="lancamento__sub">Teste o sistema inteiro por 30 dias, sem cartão de crédito e sem fidelidade. Se gostar, escolha o plano; cancele quando quiser.</p>
       <a class="btn btn--ouro" href="https://app.completodonto.com.br/cadastro" target="_blank" rel="noopener">Começar gratuito agora</a>
     </div>
 
@@ -653,10 +627,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
       </div>
 
       <div class="plano">
-        <span class="plano__selo">50% nos primeiros 12 meses</span>
         <h3>Basic</h3>
-        <p class="plano__preco">R$ 98,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 197/mês</p>
+        <p class="plano__preco">R$ 197 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__gratis">Comece com 30 dias gr&aacute;tis, sem cart&atilde;o de cr&eacute;dito</p>
         <p class="plano__quem">Para iniciantes e clínicas pequenas.</p>
         <ul class="plano__itens">
@@ -670,8 +643,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
       <div class="plano plano--destaque">
         <span class="plano__selo">Mais escolhido</span>
         <h3>Intermedium</h3>
-        <p class="plano__preco">R$ 198,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 397/mês</p>
+        <p class="plano__preco">R$ 397 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__gratis">Comece com 30 dias gr&aacute;tis, sem cart&atilde;o de cr&eacute;dito</p>
         <p class="plano__quem">Para médio porte ou mais funcionalidades.</p>
         <ul class="plano__itens">
@@ -684,10 +657,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
       </div>
 
       <div class="plano">
-        <span class="plano__selo">50% nos primeiros 12 meses</span>
         <h3>Plenum</h3>
-        <p class="plano__preco">R$ 298,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 597/mês</p>
+        <p class="plano__preco">R$ 597 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__gratis">Comece com 30 dias gr&aacute;tis, sem cart&atilde;o de cr&eacute;dito</p>
         <p class="plano__quem">Todas as funcionalidades, para clínicas maiores.</p>
         <ul class="plano__itens">

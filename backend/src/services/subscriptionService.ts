@@ -58,10 +58,13 @@ function promoUntil() {
   return Number.isNaN(d.getTime()) ? new Date('2026-12-31T23:59:59-03:00') : d
 }
 const promoActive = (now = new Date()) => now <= promoUntil()
+// Decisão do Robson (10/12/2026): novos cadastros têm só os 30 dias grátis, sem desconto de 50%.
+// Quem já assinou com desconto continua com ele (promoCycles gravado na assinatura). Para reabrir a promoção: SUBSCRIPTION_PROMO_ENABLED=true.
+const promoOpenForSignup = (now = new Date()) => process.env.SUBSCRIPTION_PROMO_ENABLED === 'true' && promoActive(now)
 
 // Planos e condicoes que a pagina publica mostra (a mesma regra que o servidor aplica).
 export function publicOffer(now = new Date()) {
-  const promo = promoActive(now)
+  const promo = promoOpenForSignup(now)
   const firstCharge = new Date(now.getTime() + TRIAL_DAYS * DAY_MS)
   return {
     trialDays: TRIAL_DAYS,
@@ -207,7 +210,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   }
 
   const now = new Date()
-  const promo = promoActive(now)
+  const promo = promoOpenForSignup(now)
   const promoPrice = promo ? round2(plan.price * (1 - PROMO_PERCENT / 100)) : plan.price
   const promoCycles = promo ? PROMO_CYCLES : 0
   const trialCode = resolveTrialCode(input.promoCode, now)
