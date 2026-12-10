@@ -20,7 +20,16 @@ function parseDate(value: unknown) {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-const allowedReminderChannels = new Set(['WHATSAPP', 'SMS', 'TELEGRAM', 'MANUAL'])
+const allowedReminderChannels = new Set(['WHATSAPP', 'SMS', 'EMAIL', 'TELEGRAM', 'MANUAL', 'TODOS'])
+
+// "TODOS" = todos os canais escolhidos pela clínica para os avisos (Canais de Envio > Avisos de consulta). Padrão: WhatsApp e e-mail.
+export async function reminderChannelList(clinicId: string, selected: string): Promise<string[]> {
+  if (selected !== 'TODOS') return [selected]
+  const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: 'REMINDER_CHANNELS' } } }).catch(() => null)
+  const meta = (row?.metadata || {}) as { channels?: unknown }
+  const list = Array.isArray(meta.channels) ? meta.channels.map(String).filter(c => ['WHATSAPP', 'SMS', 'EMAIL', 'TELEGRAM'].includes(c)) : []
+  return list.length ? [...new Set(list)] : ['WHATSAPP', 'EMAIL']
+}
 function normalizeReminderChannel(value: unknown) {
   const channel = String(value || 'WHATSAPP').toUpperCase()
   return allowedReminderChannels.has(channel) ? channel : 'WHATSAPP'
@@ -246,6 +255,7 @@ export async function store(req: AuthRequest, res: Response) {
     }
     const durationMinutes = Math.round(parsedDuration)
     const normalizedReminderChannel = normalizeReminderChannel(reminderChannel)
+    const channelList = await reminderChannelList(req.user.clinicId, normalizedReminderChannel)
     const reminderSelection = normalizeReminderSelection(req.body.reminders)
 
     const [patient, doctor] = await Promise.all([
@@ -341,7 +351,7 @@ export async function store(req: AuthRequest, res: Response) {
           durationMinutes,
           status: 'SCHEDULED',
           confirmation: 'PENDING',
-          confirmChannel: normalizedReminderChannel,
+          confirmChannel: normalizedReminderChannel === 'TODOS' ? 'WHATSAPP' : normalizedReminderChannel,
           assistantId,
           budgetId: budgetId ? String(budgetId) : null
         }
@@ -357,14 +367,14 @@ export async function store(req: AuthRequest, res: Response) {
           newStatus: created.status
         }
       })
-      const reminders = reminderDates(when, reminderSelection).map(item => ({
+      const reminders = reminderDates(when, reminderSelection).flatMap(item => channelList.map(channel => ({
         clinicId: req.user!.clinicId,
         tenantId: req.user!.tenantId,
         appointmentId: created.id,
         type: item.type,
-        channel: normalizedReminderChannel,
+        channel,
         scheduledFor: item.scheduledFor
-      }))
+      })))
       if (reminders.length) await tx.appointmentReminder.createMany({ data: reminders })
       return created
     })
@@ -416,6 +426,7 @@ export async function update(req: AuthRequest, res: Response) {
     const wasUnscheduled = existing.status === 'CANCELLED' && existing.confirmation === 'UNSCHEDULED'
     const newStatus = wantUnscheduled ? 'CANCELLED' : req.body.status ? String(req.body.status) : existing.status
     const normalizedReminderChannel = normalizeReminderChannel(req.body.reminderChannel || existing.confirmChannel || 'WHATSAPP')
+    const channelList = await reminderChannelList(req.user.clinicId, normalizedReminderChannel)
     const reminderSelectionProvided = req.body.reminders && typeof req.body.reminders === 'object'
     const lifecycleTypes = ['ON_BOOKING', 'ONE_DAY_BEFORE', 'ON_DAY']
     const pendingReminderTypes = existing.reminders.filter(item => item.status === 'PENDING').map(item => item.type).filter(type => lifecycleTypes.includes(type))
@@ -521,7 +532,7 @@ export async function update(req: AuthRequest, res: Response) {
           durationMinutes: newDurationMinutes,
           status: newStatus,
           confirmation: newStatus === 'CONFIRMED' ? 'CONFIRMED' : newStatus === 'CANCELLED' ? (wantUnscheduled ? 'UNSCHEDULED' : 'CANCELLED') : ['CANCELLED', 'UNSCHEDULED'].includes(existing.confirmation || '') ? 'PENDING' : existing.confirmation,
-          confirmChannel: normalizedReminderChannel,
+          confirmChannel: normalizedReminderChannel === 'TODOS' ? 'WHATSAPP' : normalizedReminderChannel,
           procedure: req.body.procedure !== undefined ? String(req.body.procedure) : existing.procedure,
           nextProcedure: req.body.nextProcedure !== undefined ? String(req.body.nextProcedure || '') || null : existing.nextProcedure,
           room: req.body.room !== undefined ? String(req.body.room || '') || null : existing.room,
@@ -560,31 +571,33 @@ export async function update(req: AuthRequest, res: Response) {
             }
             return !sentReminderTypes.includes(item.type)
           })
-          .map(item => ({
+          .flatMap(item => channelList.map(channel => ({
             clinicId: req.user!.clinicId,
             tenantId: req.user!.tenantId,
             appointmentId: id,
             type: item.type,
-            channel: normalizedReminderChannel,
+            channel,
             scheduledFor: item.scheduledFor
-          }))
+          })))
         if (reminders.length) await tx.appointmentReminder.createMany({ data: reminders })
       } else if (req.body.reminderChannel && newStatus !== 'CANCELLED') {
-        await tx.appointmentReminder.updateMany({
-          where: { appointmentId: id, status: 'PENDING' },
-          data: { channel: normalizedReminderChannel }
-        })
+        // Troca de canal: cada lembrete pendente passa a ser enviado em todos os canais escolhidos.
+        const pending = await tx.appointmentReminder.findMany({ where: { appointmentId: id, status: 'PENDING' } })
+        if (pending.length) {
+          await tx.appointmentReminder.deleteMany({ where: { appointmentId: id, status: 'PENDING' } })
+          await tx.appointmentReminder.createMany({ data: pending.flatMap(p => channelList.map(channel => ({ clinicId: p.clinicId, tenantId: p.tenantId, appointmentId: id, type: p.type, channel, scheduledFor: p.scheduledFor }))) })
+        }
       }
       if (changedStatus && newStatus === 'CONFIRMED') {
-        await tx.appointmentReminder.create({
-          data: {
+        await tx.appointmentReminder.createMany({
+          data: channelList.map(channel => ({
             clinicId: req.user!.clinicId,
             tenantId: req.user!.tenantId,
             appointmentId: id,
             type: 'CONFIRMATION',
-            channel: normalizedReminderChannel,
+            channel,
             scheduledFor: new Date()
-          }
+          }))
         })
       }
       if (changedStatus && ['CANCELLED', 'NO_SHOW'].includes(newStatus)) {
@@ -742,4 +755,20 @@ export async function flowAction(req: AuthRequest, res: Response) {
 async function isValidAssistant(clinicId: string, tenantId: string, id: string) {
   const member = await prisma.teamMember.findFirst({ where: { id, clinicId, tenantId, isActive: true, role: { in: ['ASB', 'TSB'] } }, select: { id: true } })
   return Boolean(member)
+}
+
+// Canais usados nos avisos de consulta quando o agendamento escolhe "Todos os canais".
+export async function getReminderChannels(req: AuthRequest, res: Response) {
+  const list = await reminderChannelList(req.user!.clinicId, 'TODOS')
+  return res.json({ channels: list })
+}
+export async function saveReminderChannels(req: AuthRequest, res: Response) {
+  const channels: string[] = [...new Set<string>((Array.isArray(req.body?.channels) ? req.body.channels : []).map(String))].filter(c => ['WHATSAPP', 'SMS', 'EMAIL', 'TELEGRAM'].includes(c))
+  if (!channels.length) return res.status(400).json({ error: 'Escolha pelo menos um canal.' })
+  await prisma.tenantFeatureFlag.upsert({
+    where: { clinicId_key: { clinicId: req.user!.clinicId, key: 'REMINDER_CHANNELS' } },
+    update: { enabled: true, metadata: { channels } },
+    create: { clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, key: 'REMINDER_CHANNELS', enabled: true, rolloutStage: 'GA', metadata: { channels } }
+  })
+  return res.json({ channels })
 }

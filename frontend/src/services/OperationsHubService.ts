@@ -535,10 +535,7 @@ export function getOperationalAlerts(): OperationalAlert[] {
     if (appointment.status === "Finalizado" && days < 0 && days >= -7 && !futureForPatient) {
       alerts.push({ id:`agenda-return-${appointment.id}`, area:"Pacientes", severity:"info", title:"Atendimento concluído sem próximo retorno", description:`${appointment.patientName} foi atendido e não possui retorno futuro registrado. Próximo procedimento informado: ${appointment.nextProcedure}.`, dueISO:appointment.dateISO, route:"/agenda" });
     }
-    if (appointment.status === "Finalizado") {
-      const charged = getFinancialEntries().some(e=>e.type==="Receita" && e.personName.toLowerCase()===appointment.patientName.toLowerCase() && (e.originId===String(appointment.id) || (e.dueISO ?? "")>=appointment.dateISO));
-      if(!charged) alerts.push({ id:`agenda-unbilled-${appointment.id}`, area:"Financeiro", severity:"warning", title:"Conferir cobrança do atendimento", description:`${appointment.patientName} teve atendimento finalizado sem lançamento financeiro identificado para a data.`, dueISO:appointment.dateISO, route:"/financeiro" });
-    }
+    // A conferência de cobrança do atendimento saiu dos alertas do financeiro: aparece ao finalizar o atendimento e na aba Financeiro do paciente.
   });
 
   getFinancialEntries().forEach((entry) => {
@@ -548,7 +545,7 @@ export function getOperationalAlerts(): OperationalAlert[] {
     if (entry.status === "Vencido" || days < 0) {
       alerts.push({ id: `financial-overdue-${entry.id}`, area: entry.type === "Receita" ? "Pacientes" : "Financeiro", severity: "error", title: entry.type === "Receita" ? "Recebimento vencido" : "Conta vencida", description: `${entry.personName} • ${entry.description} • R$ ${entry.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
     } else if ([0, 1, 7].includes(days)) {
-      alerts.push({ id: `financial-due-${entry.id}`, area: "Financeiro", severity: days === 0 ? "error" : "warning", title: days === 0 ? "Conta vence hoje" : `Conta vence em ${days} dia(s)`, description: `${entry.personName} • ${entry.description}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
+      alerts.push({ id: `financial-due-${entry.id}`, area: entry.type === "Receita" ? "Pacientes" : "Financeiro", severity: "warning", title: days === 0 ? "Conta vence hoje" : `Conta vence em ${days} dia(s)`, description: `${entry.personName} • ${entry.description}.`, dueISO, route: "/financeiro", sourceEntityType:"FinancialEntry", sourceEntityId:String(entry.id) });
     }
   });
 

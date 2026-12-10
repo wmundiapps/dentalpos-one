@@ -62,7 +62,10 @@ export default function FacePunchKiosk({ api = clinicPunchApi, title = "Ponto po
     setChecking(true); setProblem("");
     try {
       // Espera o GPS chegar a uma leitura boa (até 20 s) antes de consultar o CPF: o ponto só vale com boa precisão.
-      await loc.waitForFix(approx ? 5000 : 150, approx ? 4000 : 20000);
+      // Nos polos com localização aproximada qualquer leitura serve, mas o aparelho pode demorar a achar o local (ex.: logo após permitir o acesso).
+      // Antes só esperava 4 s e seguia SEM localização: o servidor devolvia "Ative a localização" mesmo com ela ligada.
+      const fix = await loc.waitForFix(approx ? 5000 : 150, 20000);
+      if (!fix) { loc.restart(); throw new Error(`Ainda não consegui achar o local deste aparelho. Aguarde alguns segundos e toque em Continuar de novo. ${GEO_HELP}`); }
       const c = await api.cpfCheck(cpfDigits, geo.current);
       if (c.hasFace) setStep("camera"); else { setFirstName(c.employeeName); setStep("enroll"); }
     } catch (e) { setProblem(e instanceof Error ? e.message : "Não foi possível verificar o CPF."); }

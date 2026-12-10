@@ -3634,3 +3634,19 @@ model SettlementRequest {
   @@index([clinicId, status])
   @@index([financialEntryId])
 }
+
+// Régua de cobrança por paciente: nasce DESLIGADA (sem linha = desligada). ACTIVE cobra; PAUSED suspende (até pausedUntil, se houver); OFF desliga.
+model PatientDunning {
+  id          String    @id @default(cuid())
+  clinicId    String
+  patientId   String
+  status      String    @default("OFF")
+  pausedUntil DateTime?
+  note        String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  @@unique([clinicId, patientId])
+  @@index([clinicId, status])
+}

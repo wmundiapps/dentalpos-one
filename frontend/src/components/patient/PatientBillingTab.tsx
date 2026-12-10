@@ -9,6 +9,8 @@ import { cancelFinancialEntry, loadFinancialEntries, type FinancialEntry } from 
 import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
 import SettlementRequestDialog from "../SettlementRequestDialog";
+import PatientDunningPanel from "./PatientDunningPanel";
+import { loadBackendAppointments } from "../../services/AppointmentApi";
 import { errorMessage, toast } from "../../utils/toast";
 
 type Row = FinancialEntry & { fiscalDocumentType?: string | null; documentNumber?: string | null };
@@ -68,6 +70,19 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
   }, [patient.id]);
   useEffect(() => { load(); }, [load]);
 
+  // Atendimentos dos últimos 60 dias já concluídos sem nenhum lançamento a receber: o financeiro do paciente fica aqui, não nos alertas críticos.
+  const [unbilled, setUnbilled] = useState<Array<{ id: string; date: string; procedure: string }>>([]);
+  useEffect(() => {
+    if (!rows) return;
+    loadBackendAppointments().then((all) => {
+      const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+      setUnbilled(all
+        .filter((a) => a.patientId === patient.id && a.status === "COMPLETED" && a.scheduledAt.slice(0, 10) >= since)
+        .filter((a) => !rows.some((r) => r.type === "INCOME" && r.status !== "CANCELLED" && (r.originId === a.id || r.dueDate.slice(0, 10) >= a.scheduledAt.slice(0, 10))))
+        .map((a) => ({ id: a.id, date: new Date(a.scheduledAt).toLocaleDateString("pt-BR"), procedure: a.procedure })));
+    }).catch(() => setUnbilled([]));
+  }, [rows, patient.id]);
+
   const totals = useMemo(() => {
     const t = { received: 0, overdue: 0, open: 0, payable: 0 };
     for (const r of rows || []) {
@@ -95,6 +110,10 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
+      {unbilled.length > 0 && (
+        <Alert severity="warning">Conferir cobrança: {unbilled.length === 1 ? "o atendimento" : "os atendimentos"} de {unbilled.map((u) => `${u.date} (${u.procedure})`).join(", ")} {unbilled.length === 1 ? "foi finalizado" : "foram finalizados"} sem financeiro lançado para este paciente. Use “Gerar financeiro” abaixo se houver cobrança.</Alert>
+      )}
+      <PatientDunningPanel patientId={patient.id} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, borderColor: "primary.main" }}>
         <Typography sx={{ fontWeight: 900, mb: 1 }}>Gerar financeiro para {patient.fullName}</Typography>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>

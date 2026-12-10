@@ -12,7 +12,7 @@ export interface BackendDoctor {
   };
 }
 
-export type ReminderChannel = "WHATSAPP" | "SMS" | "TELEGRAM" | "EMAIL" | "VOICE" | "MANUAL";
+export type ReminderChannel = "WHATSAPP" | "SMS" | "TELEGRAM" | "EMAIL" | "VOICE" | "MANUAL" | "TODOS";
 
 export type ReminderSelection = {
   onBooking: boolean;
@@ -202,7 +202,12 @@ export async function appointmentFlowAction(id: string, action: FlowAction) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.error || `Erro HTTP ${response.status}`);
   }
-  return response.json() as Promise<BackendAppointment>;
+  const done = await (response.json() as Promise<BackendAppointment>);
+  // Atendimento finalizado ou comparecimento confirmado: pede para conferir se há financeiro lançado (ver UnbilledCheckHost).
+  if (action === "FINISH" || action === "ATTENDED") {
+    try { window.dispatchEvent(new CustomEvent("dentalpos-unbilled-check", { detail: { appointmentId: done.id, patientId: done.patientId, scheduledAt: done.scheduledAt } })); } catch { /* sem navegador */ }
+  }
+  return done;
 }
 
 export async function cancelBackendAppointment(id: string, reason: string, requestedBy = "PATIENT", unscheduled = false) {

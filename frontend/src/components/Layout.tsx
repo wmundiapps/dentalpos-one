@@ -11,6 +11,7 @@ import Footer from "./Footer";
 import Header from "./Header";
 import PendingLockGate from "./PendingLockGate";
 import ToastHost from "./ToastHost";
+import UnbilledCheckHost from "./UnbilledCheckHost";
 import PrintHeader from "./PrintHeader";
 import Sidebar from "./Sidebar";
 import { AlertsDrawerHost } from "./alerts/AlertsMenu";
@@ -70,6 +71,7 @@ export default function Layout({
 
       <Box className="no-print"><EvaluationWidget /></Box>
       <Box className="no-print"><AlertsDrawerHost /></Box>
+      <UnbilledCheckHost />
     </Box>
   );
 }

@@ -3,7 +3,7 @@ import ChargeDialog from "../components/ChargeDialog";
 import ContactNowDialog from "../components/ContactNowDialog";
 import { ReceiptsApi, type ReceivableCharge } from "../services/ReceiptsApi";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Autocomplete, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, InputAdornment, MenuItem, Paper, TextField, Tooltip, Typography } from "@mui/material";
+import { Tabs, Tab, Alert, Autocomplete, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, InputAdornment, MenuItem, Paper, TextField, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlinedIcon from "@mui/icons-material/Delete";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -30,6 +30,7 @@ import {
   type PaymentMethod,
   type PaymentProvider,
 } from "../services/FinancialApi";
+import PatientsFinanceTab from "../components/financial/PatientsFinanceTab";
 import PayablesReportDialog from "../components/PayablesReportDialog";
 import FinancialPlanningPanel from "../components/FinancialPlanningPanel";
 import GerarFinanceiroButton from "../components/patient/GerarFinanceiroButton";
@@ -56,7 +57,7 @@ function displayStatus(entry: FinancialEntry): DisplayStatus {
 const statusColor=(s:DisplayStatus):"success"|"error"|"warning"|"default"=>s==="Pago"?"success":s==="Vencido"?"error":s==="Pendente"?"warning":"default";
 const typeLabel=(t:FinancialEntryType)=>t==="INCOME"?"Receita":"Despesa";
 
-export default function Financial(){
+function FinancialLancamentos(){
  const navigate=useNavigate();
  const [searchParams]=useSearchParams();
  const initialType=searchParams.get("tipo");
@@ -221,4 +222,9 @@ const remove=async(entry:FinancialEntry)=>{
 <DialogActions><Button disabled={settleBusy} onClick={()=>setSettleTarget(null)}>Cancelar</Button><Button variant="contained" color="success" disabled={settleBusy} onClick={()=>void confirmSettle()}>{settleBusy?"Salvando...":"Confirmar baixa"}</Button></DialogActions>
 </Dialog>
 </Box>;
+}
+
+export default function Financial(){
+ const [tab,setTab]=useState(0);
+ return <Box><Tabs value={tab} onChange={(_,v)=>setTab(v)} sx={{mb:2}}><Tab label="Lançamentos"/><Tab label="Financeiro pacientes"/></Tabs>{tab===0?<FinancialLancamentos/>:<PatientsFinanceTab/>}</Box>;
 }
