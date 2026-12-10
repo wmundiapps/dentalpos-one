@@ -57,6 +57,13 @@ export const addDoc = async (req: AuthRequest, res: Response) => {
     return res.status(201).json(row)
   } catch (e) { return fail(res, e, 'Erro ao anexar o arquivo.') }
 }
+export const settleInstallment = async (req: AuthRequest, res: Response) => {
+  try {
+    const out = await svc.settleInstallment(ctx(req), String(req.params.id), String(req.params.instId), req.body)
+    await writeAudit({ ...ctx(req), module: 'academic', action: 'INSTALLMENT_MANUAL_SETTLE', entityType: 'AcademicEnrollment', entityId: String(req.params.id), summary: `Baixa manual de ${out.label} de ${out.studentName} (R$ ${out.amount.toFixed(2)}).` } as never)
+    return res.json(out)
+  } catch (e) { return fail(res, e, 'Erro ao dar baixa na parcela.') }
+}
 export const deleteDoc = async (req: AuthRequest, res: Response) => {
   try {
     const r = await svc.deleteDoc(ctx(req), String(req.params.id), String(req.params.docId))

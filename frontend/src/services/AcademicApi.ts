@@ -33,5 +33,6 @@ export const AcademicApi = {
   getDoc: (id: string, docId: string) => call<{ name: string; mime: string; dataUrl: string }>(`/academic/enrollments/${id}/docs/${docId}`),
   deleteDoc: (id: string, docId: string) => call<{ ok: boolean }>(`/academic/enrollments/${id}/docs/${docId}`, "DELETE"),
   cancel: (id: string, reason: string) => call<{ ok: boolean }>(`/academic/enrollments/${id}/cancel`, "POST", { reason }),
+  settleInstallment: (id: string, instId: string, data: { paymentMethod: string; paidAt: string; paymentReceipt?: string; note?: string; name?: string; dataUrl?: string }) => call<{ ok: boolean }>(`/academic/enrollments/${id}/installments/${instId}/settle`, "POST", data),
   boletos: (id: string) => call<BoletoIssue>(`/academic/enrollments/${id}/boletos`, "POST", {}),
 };

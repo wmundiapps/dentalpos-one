@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
-import { AcademicApi, type AcademicDoc, type AcademicEnrollment } from "../../services/AcademicApi";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
+import { AcademicApi, type AcademicDoc, type AcademicEnrollment, type AcademicInstallment } from "../../services/AcademicApi";
 import { brl, dmy } from "./moneyInput";
 
 const maskCpf = (v: string) => { const d = v.replace(/\D/g, ""); return d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : v; };
@@ -22,6 +22,11 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
   const [tab, setTab] = useState(0);
   const [f, setF] = useState({ studentName: "", cpf: "", rg: "", email: "", phone: "", birthDate: "", address: "", city: "", state: "", cohort: "", notes: "" });
   const [saving, setSaving] = useState(false);
+  const [settle, setSettle] = useState<AcademicInstallment | null>(null);
+  const [sf, setSf] = useState({ paymentMethod: "Boleto", paidAt: todayIso(), receipt: "", note: "" });
+  const [sFile, setSFile] = useState<File | null>(null);
+  const [sBusy, setSBusy] = useState(false);
+  const [sErr, setSErr] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [docs, setDocs] = useState<AcademicDoc[] | null>(null);
   const [docMsg, setDocMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -58,6 +63,21 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
     catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." }); }
     finally { setSaving(false); }
   };
+  const openSettle = (p: AcademicInstallment) => { setSettle(p); setSf({ paymentMethod: "Boleto", paidAt: todayIso(), receipt: "", note: "" }); setSFile(null); setSErr(""); };
+  const confirmSettle = async () => {
+    if (!settle) return;
+    if (!sf.receipt.trim() && !sFile) { setSErr("Informe o número do comprovante ou anexe o comprovante de pagamento."); return; }
+    if (sFile && sFile.size > 1_000_000) { setSErr("Arquivo grande demais (máximo 1 MB). Reduza o PDF ou tire uma foto menor."); return; }
+    setSBusy(true); setSErr("");
+    try {
+      let dataUrl: string | undefined;
+      if (sFile) dataUrl = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("Não foi possível ler o arquivo.")); r.readAsDataURL(sFile); });
+      await AcademicApi.settleInstallment(e.id, settle.id, { paymentMethod: sf.paymentMethod, paidAt: `${sf.paidAt}T12:00:00-03:00`, paymentReceipt: sf.receipt.trim() || undefined, note: sf.note.trim() || undefined, name: sFile?.name, dataUrl });
+      setSettle(null); loadDocs(); onChanged();
+    } catch (err) { setSErr(err instanceof Error ? err.message : "Não foi possível dar a baixa."); }
+    finally { setSBusy(false); }
+  };
+  const proofOf = (p: AcademicInstallment) => (docs || []).find((d) => d.kind === "COMPROVANTE" && d.name.startsWith(`Comprovante ${p.number === 0 ? "entrada" : `parcela ${p.number}`} — `));
   const upload = async (file: File) => {
     if (file.size > 1_000_000) { setDocMsg({ ok: false, text: "Arquivo grande demais (máximo 1 MB). Reduza o PDF ou tire uma foto menor." }); return; }
     setUploading(true); setDocMsg(null);
@@ -125,7 +145,11 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
                     <Box>{dmy(p.dueDate)}</Box>
                     <Box sx={{ fontWeight: 700 }}>{brl(p.amount)}</Box>
                     <Box><Chip size="small" color={p.status === "PAID" ? "success" : late ? "error" : "default"} label={p.status === "PAID" ? `Paga${p.paidAt ? ` em ${dmy(String(p.paidAt))}` : ""}` : p.status === "CANCELLED" ? "Cancelada" : late ? "Em atraso" : p.hasBoleto ? "Boleto emitido" : "A emitir"} /></Box>
-                    <Box>{p.bankSlipUrl && p.status === "PENDING" && <Button size="small" href={p.bankSlipUrl} target="_blank" rel="noreferrer">Abrir boleto</Button>}</Box>
+                    <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                      {p.bankSlipUrl && p.status === "PENDING" && <Button size="small" href={p.bankSlipUrl} target="_blank" rel="noreferrer">Abrir boleto</Button>}
+                      {p.status === "PENDING" && !cancelled && <Button size="small" color="success" onClick={() => openSettle(p)}>Dar baixa manual</Button>}
+                      {p.status === "PAID" && proofOf(p) && <Button size="small" onClick={() => void openDoc(proofOf(p) as AcademicDoc)}>Ver comprovante</Button>}
+                    </Box>
                   </Box>
                 );
               })}
@@ -160,7 +184,7 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
             </Box>
             {docMsg && <Alert severity={docMsg.ok ? "success" : "error"} onClose={() => setDocMsg(null)}>{docMsg.text}</Alert>}
             <Typography sx={{ fontWeight: 800 }}>Contrato assinado</Typography>
-            {docs === null ? <Typography variant="body2" color="text.secondary">Carregando…</Typography> : docs.length === 0 ? <Alert severity="warning">Nenhum contrato assinado anexado ainda.</Alert> : docs.map((d) => (
+            {docs === null ? <Typography variant="body2" color="text.secondary">Carregando…</Typography> : docs.filter((d) => d.kind !== "COMPROVANTE").length === 0 ? <Alert severity="warning">Nenhum contrato assinado anexado ainda.</Alert> : docs.filter((d) => d.kind !== "COMPROVANTE").map((d) => (
               <Box key={d.id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, py: 0.6, borderBottom: "1px solid", borderColor: "divider" }}>
                 <Box><Typography sx={{ fontWeight: 700 }}>{d.name}</Typography><Typography variant="caption" color="text.secondary">Anexado em {dmy(String(d.createdAt))}</Typography></Box>
                 <Box><Button size="small" onClick={() => void openDoc(d)}>Abrir</Button><Button size="small" color="error" onClick={() => void removeDoc(d)}>Remover</Button></Box>
@@ -182,6 +206,25 @@ export default function StudentProfileDialog({ enrollment, all, onClose, onChang
         </Box>
         <Button onClick={onClose}>Fechar</Button>
       </DialogActions>
+      <Dialog open={Boolean(settle)} onClose={() => { if (!sBusy) setSettle(null); }} fullWidth maxWidth="xs">
+        <DialogTitle>Dar baixa manual</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 2, pt: "12px!important" }}>
+          {settle && <Alert severity="info" icon={false}>{settle.number === 0 ? "Entrada" : `Parcela ${settle.number}`} • {brl(settle.amount)} • vence em {dmy(settle.dueDate)}. Use só quando o aluno pagou e a baixa automática não aconteceu.</Alert>}
+          <TextField select label="Forma de pagamento" value={sf.paymentMethod} onChange={(ev) => setSf({ ...sf, paymentMethod: ev.target.value })}>
+            {["Boleto", "PIX", "Cartão", "Transferência", "Dinheiro"].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+          </TextField>
+          <TextField label="Data do pagamento" type="date" value={sf.paidAt} onChange={(ev) => setSf({ ...sf, paidAt: ev.target.value })} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayIso() } }} />
+          <TextField label="Número do comprovante (opcional se anexar)" value={sf.receipt} onChange={(ev) => setSf({ ...sf, receipt: ev.target.value })} />
+          <Box>
+            <Button component="label" variant="outlined" size="small">{sFile ? "Trocar comprovante" : "Anexar comprovante de pagamento"}<input hidden type="file" accept="application/pdf,image/*" onChange={(ev) => setSFile(ev.target.files?.[0] || null)} /></Button>
+            {sFile && <Typography variant="caption" sx={{ ml: 1 }}>{sFile.name}</Typography>}
+          </Box>
+          <TextField multiline minRows={2} label="Observação (opcional)" value={sf.note} onChange={(ev) => setSf({ ...sf, note: ev.target.value })} />
+          <Alert severity="warning" icon={false}>Esta baixa é só no sistema. Se o boleto ainda estiver aberto na Asaas e o aluno pagou por outro meio, cancele o boleto lá.</Alert>
+          {sErr && <Alert severity="error">{sErr}</Alert>}
+        </DialogContent>
+        <DialogActions><Button disabled={sBusy} onClick={() => setSettle(null)}>Cancelar</Button><Button variant="contained" color="success" disabled={sBusy} onClick={() => void confirmSettle()}>{sBusy ? "Salvando…" : "Confirmar baixa"}</Button></DialogActions>
+      </Dialog>
     </Dialog>
   );
 }
