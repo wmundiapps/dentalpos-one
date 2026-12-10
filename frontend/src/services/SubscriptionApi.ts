@@ -47,6 +47,7 @@ export interface ReactivatePayload {
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
 }
 
+export const lookupCep = (cep: string) => call<{ street: string; district: string; city: string; state: string }>(`/billing/cep/${cep.replace(/\D/g, "")}`);
 export const getOffer = () => call<Offer>("/billing/offer");
 export const signupTrial = (body: SignupPayload) => call<SignupResult>("/billing/signup", { method: "POST", body });
 export const getMySubscription = () => call<SubscriptionView>("/billing/subscription", { auth: true });

@@ -181,7 +181,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SubscriptionError('Informe um e-mail válido.')
   if (password.length < 10) throw new SubscriptionError('A senha deve possuir pelo menos 10 caracteres.')
   if (doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular da assinatura.')
-  if (postalCode.length !== 8 || !addressNumber) throw new SubscriptionError('Informe o CEP e o número do endereço de cobrança.')
+  if (postalCode.length !== 8) throw new SubscriptionError('Endereço: o CEP precisa ter 8 números.')
+  if (!addressNumber) throw new SubscriptionError('Endereço: falta o número (use S/N se não tiver).')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
   const hasCard = Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
   if (hasCard) {
@@ -196,7 +197,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const birthDate = parseBirthDate(input.birthDate)
   if (!cro) throw new SubscriptionError('Informe o número do CRO.')
   if (!birthDate) throw new SubscriptionError('Informe uma data de nascimento válida.')
-  if (!street || !city || state.length !== 2) throw new SubscriptionError('Informe o endereço completo: rua, número, cidade e estado (UF).')
+  if (!street) throw new SubscriptionError('Endereço: falta a rua (logradouro).')
+  if (!city) throw new SubscriptionError('Endereço: falta a cidade.')
+  if (state.length !== 2) throw new SubscriptionError('Endereço: informe o estado com 2 letras (ex.: PR).')
   if (input.acceptTerms !== true) throw new SubscriptionError('É necessário aceitar as condições do teste.')
 
   const duplicateUser = await prisma.user.findFirst({ where: { email, isActive: true }, select: { id: true } })

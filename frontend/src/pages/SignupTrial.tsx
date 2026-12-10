@@ -3,7 +3,7 @@ import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuI
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-import { brDate, brl, checkTrialCode, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
+import { brDate, brl, checkTrialCode, getOffer, lookupCep, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
 
 function useCountdown(untilIso?: string) {
   const [now, setNow] = useState(Date.now());
@@ -136,7 +136,7 @@ export default function SignupTrial() {
           <TextField label="Crie sua senha (mínimo 10 caracteres)" type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
           <TextField label="Repita a senha" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
           <TextField label="CPF ou CNPJ do titular" value={form.cpfCnpj} onChange={set("cpfCnpj")} slotProps={{ htmlInput: { inputMode: "numeric" } }} />
-          <TextField label="CEP" value={form.postalCode} onChange={set("postalCode")} autoComplete="postal-code" slotProps={{ htmlInput: { inputMode: "numeric" } }} />
+          <TextField label="CEP" value={form.postalCode} onChange={set("postalCode")} onBlur={() => { if (form.postalCode.replace(/\D/g, "").length === 8) lookupCep(form.postalCode).then((a) => setForm((f) => ({ ...f, street: f.street || a.street, city: a.city || f.city, state: a.state || f.state }))).catch(() => undefined); }} autoComplete="postal-code" slotProps={{ htmlInput: { inputMode: "numeric" } }} />
           <TextField label="Número" value={form.addressNumber} onChange={set("addressNumber")} />
           <TextField label="Rua / logradouro" value={form.street} onChange={set("street")} autoComplete="street-address" sx={{ gridColumn: { md: "1 / -1" } }} />
           <TextField label="Cidade" value={form.city} onChange={set("city")} />
