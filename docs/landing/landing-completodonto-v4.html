@@ -708,5 +708,50 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
 })();
 </script>
 
+<!-- PORTAO-LEAD: captura nome, e-mail e WhatsApp antes de abrir a página (anti-robô) -->
+<style>
+#pl-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;font-family:system-ui,Segoe UI,Arial,sans-serif}
+#pl-gate form{background:#fff;color:#1D1D1F;max-width:420px;width:100%;border-radius:16px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#pl-gate h2{margin:0 0 6px;font-size:21px}#pl-gate p{margin:0 0 16px;color:#6B6660;font-size:14.5px;line-height:1.5}
+#pl-gate label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#pl-gate input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfcac2;border-radius:10px;font-size:16px}
+#pl-gate button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:10px;background:#B9821F;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+#pl-gate button:disabled{opacity:.6}#pl-gate .pl-e{color:#b3261e;font-size:13.5px;margin-top:10px}
+#pl-gate .pl-h{position:absolute;left:-9999px;height:0;overflow:hidden}
+</style>
+<div id="pl-gate" hidden><form id="pl-f" novalidate>
+<h2>Abra a página</h2><p>Informe seus dados para ver a apresentação. É rápido e não pedimos cartão.</p>
+<label for="pl-n">Nome</label><input id="pl-n" autocomplete="name" maxlength="120">
+<label for="pl-m">E-mail</label><input id="pl-m" type="email" autocomplete="email" maxlength="160">
+<label for="pl-w">WhatsApp com DDD</label><input id="pl-w" type="tel" autocomplete="tel" inputmode="tel" placeholder="(44) 99999-9999" maxlength="25">
+<label for="pl-q" id="pl-ql"></label><input id="pl-q" inputmode="numeric" autocomplete="off" maxlength="3">
+<div class="pl-h" aria-hidden="true"><label>Site<input id="pl-hp" tabindex="-1" autocomplete="off"></label></div>
+<div class="pl-e" id="pl-e" hidden></div>
+<button type="submit" id="pl-b">Abrir a página</button></form></div>
+<script>
+(function(){
+  var K="pl_lead_ok_v1",g=document.getElementById("pl-gate");
+  try{if(localStorage.getItem(K)==="1")return}catch(e){}
+  var a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8),t0=Date.now();
+  document.getElementById("pl-ql").textContent="Quanto é "+a+" + "+b+"?";
+  g.hidden=false;document.documentElement.style.overflow="hidden";
+  var f=document.getElementById("pl-f"),er=document.getElementById("pl-e"),bt=document.getElementById("pl-b");
+  function v(i){return document.getElementById(i).value.trim()}
+  function erro(m){er.textContent=m;er.hidden=false}
+  f.addEventListener("submit",function(ev){
+    ev.preventDefault();er.hidden=true;
+    if(v("pl-n").length<2)return erro("Informe seu nome.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("pl-m")))return erro("Informe um e-mail válido.");
+    if(v("pl-w").replace(/\D/g,"").length<10)return erro("Informe o WhatsApp com DDD.");
+    if(parseInt(v("pl-q"),10)!==a+b)return erro("A conta está incorreta. Tente de novo.");
+    if(v("pl-hp")||Date.now()-t0<3000)return erro("Aguarde alguns segundos e tente de novo.");
+    bt.disabled=true;bt.textContent="Abrindo...";
+    function abre(){try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
+    fetch("/api/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname})})
+      .then(function(r){if(!r.ok)throw 0;abre()})
+      .catch(function(){bt.disabled=false;bt.textContent="Abrir a página";erro("Não foi possível enviar agora. Tente de novo.")});
+  });
+})();
+</script>
 </body>
 </html>
