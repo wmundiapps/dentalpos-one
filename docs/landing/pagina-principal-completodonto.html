@@ -964,9 +964,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
     if(v("pl-hp")||Date.now()-t0<3000)return erro("Aguarde alguns segundos e tente de novo.");
     bt.disabled=true;bt.textContent="Abrindo...";
     function abre(){try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
-    fetch("/api/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname})})
-      .then(function(r){if(!r.ok)throw 0;abre()})
-      .catch(function(){bt.disabled=false;bt.textContent="Abrir a página";erro("Não foi possível enviar agora. Tente de novo.")});
+    var corpo=JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname});
+    abre();
+    try{fetch("/api/contato",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:corpo}).catch(function(){})}catch(e){}
+  
   });
 })();
 </script>
