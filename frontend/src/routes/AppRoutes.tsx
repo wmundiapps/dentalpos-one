@@ -71,6 +71,7 @@ const Sales = lazy(() => import("../pages/Sales"));
 const Settings = lazy(() => import("../pages/Settings"));
 const Stock = lazy(() => import("../pages/Stock"));
 const TreatmentPlanning = lazy(() => import("../pages/TreatmentPlanning"));
+const FiscalProofs = lazy(() => import("../pages/FiscalProofs"));
 const SavedBudgets = lazy(() => import("../pages/SavedBudgets"));
 const PlatformAdministration = lazy(() => import("../pages/PlatformAdministration"));
 const LeadDiscovery = lazy(() => import("../pages/LeadDiscovery"));
@@ -267,6 +268,8 @@ export default function AppRoutes() {
         path="/orcamentos-tratamentos"
         element={<TreatmentPlanning />}
       />
+
+      <Route path="/comprovantes-fiscais" element={<FiscalProofs />} />
 
       <Route path="/orcamentos-salvos" element={<SavedBudgets />} />
 

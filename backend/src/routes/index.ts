@@ -719,6 +719,8 @@ router.put('/accounting/accountant-access/:id', requirePermission('accounting.po
 router.get('/fiscal/summary', requirePermission('accounting.view'), fiscalController.summary)
 router.get('/fiscal/month-pending', requirePermission('accounting.view'), fiscalController.monthPending)
 router.get('/fiscal/documents', requirePermission('accounting.view'), fiscalController.documents)
+router.get('/fiscal/suggestion', requirePermission('finance.view'), fiscalController.suggestion)
+router.get('/fiscal/proof-report', requirePermission('accounting.view'), fiscalController.proofReport)
 router.get('/fiscal/alerts', requirePermission('accounting.view'), fiscalController.alerts)
 router.get('/fiscal/sends', requirePermission('accounting.view'), fiscalController.sends)
 router.get('/fiscal/rules', requirePermission('accounting.view'), fiscalController.getRules)

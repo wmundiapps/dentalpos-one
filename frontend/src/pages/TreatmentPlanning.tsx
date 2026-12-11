@@ -16,6 +16,7 @@ import { createClinicalDocument } from "../services/ClinicalDocumentService";
 import { readSessionUser } from "../services/DemoAccess";
 import { formatBRL, money, parseBRL } from "../utils/money";
 import ExportMenu from "../components/ExportMenu";
+import ProofChoice, { type ProofValue } from "../components/fiscal/ProofChoice";
 import { DentalChartService } from "../services/DentalChartService";
 import { buildBudgetPdf, downloadBlob, printPdf, sharePdf } from "../utils/budgetPdf";
 import { BUDGET_SCOPES, RECOMMENDATION_NOTICE, scopeTitle, type BudgetAlternative, type BudgetScope } from "../utils/budgetScope";
@@ -67,6 +68,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
     return { ...f, procedure: name, unitValue: known?.defaultValue != null ? formatBRL(String(known.defaultValue).replace(".", ",")) : f.unitValue };
   });
   const topProcs = clinicProcs.filter((p) => p.usageCount > 0).slice(0, 8);
+  const [proof, setProof] = useState<ProofValue | "">("");
   const [phaseNotes, setPhaseNotes] = useState<Record<string, string>>({});
 
   const patient = patients.find((p) => p.id === patientId);
@@ -174,11 +176,11 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
       paymentMethod: terms.paymentMethod,
       paymentProvider: "MANUAL",
       validUntil: valid.toISOString(),
-      optionsJson: { treatmentItemIds: chosenItems.map((i) => i.id), grossTotal: budgetTotal, versioned: true, scope, alternatives, limitedPlanAcknowledged: limited ? ack : undefined, phaseNotes: Object.fromEntries(Object.entries(phaseNotes).filter(([, v]) => v.trim())) },
+      optionsJson: { treatmentItemIds: chosenItems.map((i) => i.id), grossTotal: budgetTotal, versioned: true, scope, alternatives, limitedPlanAcknowledged: limited ? ack : undefined, fiscal: proof ? { proof, payee: proof === "NOTA" ? "PJ" : "PF" } : undefined, phaseNotes: Object.fromEntries(Object.entries(phaseNotes).filter(([, v]) => v.trim())) },
     });
     setBudgetOpen(false);
     setTerms(EMPTY_TERMS); setDiscMode("pct");
-    setScope("FULL"); setPicked([]); setAck(false); setPhaseNotes({});
+    setScope("FULL"); setPicked([]); setAck(false); setPhaseNotes({}); setProof("");
   }, "Orçamento gerado.");
 
   // Parcelas do orçamento aprovado (sem a entrada) para as promissórias.
@@ -455,6 +457,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
               ))}
             </Box>
           )}
+          <ProofChoice value={proof} onChange={setProof} amount={finalTotal} />
           <Typography>{`Soma dos procedimentos orçados: ${money(budgetTotal)}`}</Typography>
           {budgetTotal <= 0 && <Alert severity="warning">{"Informe o valor dos procedimentos para gerar o orçamento."}</Alert>}
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
@@ -478,7 +481,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={() => setBudgetOpen(false)}>Cancelar</Button>
-          <Button variant="contained" disabled={busy || !canCreate} onClick={() => void createProposal()}>{busy ? "Gerando..." : "Gerar orçamento"}</Button>
+          <Button variant="contained" disabled={busy || !canCreate || !proof} onClick={() => void createProposal()}>{busy ? "Gerando..." : !proof ? "Escolha o comprovante" : "Gerar orçamento"}</Button>
         </DialogActions>
       </Dialog>
       <Dialog open={Boolean(dueFor)} onClose={() => setDueFor(null)} maxWidth="xs" fullWidth>

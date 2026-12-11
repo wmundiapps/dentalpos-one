@@ -163,6 +163,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Backoffice","/backoffice",<AccountBalanceIcon/>),
       item("Contábil e Fiscal","/contabil-fiscal",<AccountBalanceIcon/>),
       item("Automação Fiscal","/automacao-fiscal",<ReceiptLongIcon/>),
+      item("Comprovantes fiscais","/comprovantes-fiscais",<ReceiptLongIcon/>),
       item("Evidências Operacionais","/evidencias-operacionais",<DescriptionIcon/>),
       item("Gestão Operacional","/operacional",<CleaningServicesIcon/>),
       item("Corpo Clínico","/corpo-clinico",<MedicalInformationIcon/>),

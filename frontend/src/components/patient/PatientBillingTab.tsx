@@ -10,6 +10,7 @@ import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
 import SettlementRequestDialog from "../SettlementRequestDialog";
 import PatientDunningPanel from "./PatientDunningPanel";
+import FiscalProofs from "../../pages/FiscalProofs";
 import { loadBackendAppointments } from "../../services/AppointmentApi";
 import { errorMessage, toast } from "../../utils/toast";
 
@@ -194,6 +195,10 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
       <NewChargeDialog patient={patient} open={Boolean(newMethod)} initialMethod={newMethod || undefined} onClose={() => setNewMethod(null)} onDone={load} />
       <SettlementRequestDialog open={!!baixaRow} entry={baixaRow} onClose={() => setBaixaRow(null)} onDone={() => { toast.success("Baixa enviada para autorização."); load(); }} />
       <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter((r) => r.type !== "EXPENSE" && situation(r).label === "Atrasado")} onClose={() => setDebtOpen(false)} />
+      <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+        <Typography sx={{ fontWeight: 900, mb: 1 }}>Comprovantes fiscais do paciente (notas e recibos)</Typography>
+        <FiscalProofs patientId={patient.id} embedded />
+      </Paper>
       <ChargeDialog entry={charging} onClose={() => setCharging(null)} onChanged={load} />
     </Box>
   );
