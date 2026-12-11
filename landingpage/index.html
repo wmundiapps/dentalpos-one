@@ -195,6 +195,19 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
 .contador__item span{font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .contador--fim{font-weight:800}
 </style>
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1480394986782004');
+fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1480394986782004&ev=PageView&noscript=1"></noscript>
+<script>
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||!window.fbq)return;var h=a.getAttribute('href')||'';
+if(h.indexOf('wa.me')>-1)fbq('track','Contact');
+else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','CliqueCadastro');});
+</script>
+<!-- /Meta Pixel -->
 </head>
 <body>
 
@@ -747,7 +760,7 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
     if(parseInt(v("pl-q"),10)!==a+b)return erro("A conta está incorreta. Tente de novo.");
     if(v("pl-hp")||Date.now()-t0<3000)return erro("Aguarde alguns segundos e tente de novo.");
     bt.disabled=true;bt.textContent="Abrindo...";
-    function abre(){try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
+    function abre(){try{if(window.fbq)fbq("track","Lead")}catch(e){}try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
     var corpo=JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname});
     abre();
     try{fetch("/api/contato",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:corpo}).catch(function(){})}catch(e){}
