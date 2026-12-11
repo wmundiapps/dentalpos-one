@@ -99,3 +99,14 @@ export async function receitaSaudeExport(req: AuthRequest, res: Response) {
 export async function monthPending(req: AuthRequest, res: Response) {
   try { return res.json(await fiscal.monthPending(ctx(req))) } catch (e) { return falha(res, e, "Erro ao carregar as pendencias do mes.") }
 }
+
+export async function suggestion(req: AuthRequest, res: Response) {
+  try { return res.json(await fiscal.proofSuggestion(ctx(req), Number(req.query.amount) || 0)) } catch (e) { return falha(res, e, "Erro ao calcular a sugestão.") }
+}
+
+export async function proofReport(req: AuthRequest, res: Response) {
+  try {
+    const q = req.query as Record<string, string | undefined>
+    return res.json(await fiscal.proofReport(ctx(req), { from: q.from, to: q.to, kind: q.kind, issuerType: q.issuerType, status: q.status, patientId: q.patientId, search: q.search }))
+  } catch (e) { return falha(res, e, "Erro ao montar o relatório.") }
+}

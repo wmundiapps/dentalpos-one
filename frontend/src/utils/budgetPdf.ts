@@ -1,6 +1,7 @@
 import type { BackendPatient } from "../services/PatientApi";
 import type { TreatmentPlanItem } from "../services/TreatmentPlanApi";
 import type { BudgetRow } from "../services/BudgetApi";
+import type { DentalChartEntry } from "../types/dentalChart";
 import { money } from "./money";
 import { TREATMENT_PHASES, phaseOf, type PhaseNotes } from "./treatmentPhases";
 import { RECOMMENDATION_NOTICE, scopeTitle, type BudgetOptionsMeta } from "./budgetScope";
@@ -11,6 +12,8 @@ export interface BudgetPdfInput {
   items: TreatmentPlanItem[];
   clinicName: string;
   professionalName: string;
+  // Odontograma do paciente desenhado no PDF (cada dente colorido pela condição).
+  odontogram?: { entries: DentalChartEntry[]; colors: Record<string, string> };
 }
 
 type Planning = Record<string, unknown>;
@@ -58,6 +61,58 @@ export async function buildBudgetPdf(input: BudgetPdfInput): Promise<{ blob: Blo
   doc.text(patient?.fullName || b.patient?.fullName || "Paciente", margin, y);
   const contact = [patient?.cpf ? `CPF ${patient.cpf}` : "", patient?.phone ? `Tel. ${patient.phone}` : ""].filter(Boolean).join("   ");
   if (contact) { y += 14; doc.setTextColor(100, 116, 139); doc.text(contact, margin, y); doc.setTextColor(30, 41, 59); }
+
+  // Odontograma desenhado (vetorial, adulto): 5 faces por dente, cor pela condição do achado.
+  if (input.odontogram) {
+    const { entries, colors } = input.odontogram;
+    const active = entries.filter((e) => e.status === "ACTIVE" && e.dentition === "ADULT");
+    const upperT = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
+    const lowerT = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+    const pitch = (pageW - margin * 2) / 16;
+    const box = 18;
+    const colorOf = (list: DentalChartEntry[], s: string | null) => {
+      const hit = list.find((e) => (s ? e.surface === s : !e.surface) && colors[e.findingCode]) || (s ? list.find((e) => !e.surface && colors[e.findingCode]) : undefined);
+      return hit ? colors[hit.findingCode] : undefined;
+    };
+    y += 28;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 41, 59);
+    doc.text("Odontograma", margin, y);
+    const used = new Map<string, string>();
+    const drawRow = (teeth: number[], top: number) => {
+      teeth.forEach((t, i) => {
+        const list = active.filter((e) => e.tooth === t);
+        const x = margin + i * pitch + (pitch - box) / 2;
+        const u = box / 3;
+        const faces: Array<[string, number, number]> = [["V", 1, 0], ["M", 0, 1], ["O", 1, 1], ["D", 2, 1], ["L", 1, 2]];
+        faces.forEach(([s, cx, cy]) => {
+          const c = colorOf(list, s);
+          if (c) { const [r, g, b2] = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; doc.setFillColor(r, g, b2); used.set(c, "") ; } else doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(100, 116, 139); doc.setLineWidth(0.4);
+          doc.rect(x + cx * u, top + cy * u, u, u, "FD");
+        });
+        doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(71, 85, 105);
+        doc.text(String(t), x + box / 2, top + box + 8, { align: "center" });
+      });
+    };
+    drawRow(upperT, y + 10);
+    drawRow(lowerT, y + 10 + box + 18);
+    // Legenda: só as condições que aparecem neste paciente.
+    const legendItems = new Map<string, string>();
+    active.forEach((e) => { if (colors[e.findingCode]) legendItems.set(e.findingCode, e.findingLabel); });
+    let lx = margin; const ly = y + 10 + (box + 18) * 2 + 4;
+    doc.setFontSize(8);
+    legendItems.forEach((label, code) => {
+      const c = colors[code];
+      const w = doc.getTextWidth(label) + 20;
+      if (lx + w > pageW - margin) return;
+      doc.setFillColor(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16));
+      doc.rect(lx, ly - 6, 8, 8, "F");
+      doc.setTextColor(71, 85, 105); doc.text(label, lx + 11, ly + 1);
+      lx += w + 6;
+    });
+    y = ly + 8 - 22;
+    doc.setTextColor(30, 41, 59);
+  }
 
   // Procedimentos agrupados por fase do tratamento (cada fase com cor, observação e subtotal).
   const metaPhase = ((b.optionsJson || {}) as { phaseNotes?: PhaseNotes }).phaseNotes || {};

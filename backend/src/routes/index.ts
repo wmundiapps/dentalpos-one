@@ -488,6 +488,7 @@ router.put('/budget/:id', requirePermission('finance.edit'), budgetController.up
 router.post('/budget/:id/approve', requirePermission('finance.approve'), budgetController.approve)
 router.put('/budget/:id/due-dates', requirePermission('finance.approve'), budgetController.updateDueDates)
 router.post('/budget/:id/boletos', requirePermission('finance.approve'), budgetController.issueBoletos)
+router.post('/budget/:id/send-email', requirePermission('finance.view'), budgetController.sendByEmail)
 router.delete('/budget/:id', requirePermission('finance.approve'), budgetController.remove)
 router.delete('/budget/:id/permanent', requirePermission('finance.approve'), budgetController.destroy)
 
@@ -719,6 +720,8 @@ router.put('/accounting/accountant-access/:id', requirePermission('accounting.po
 router.get('/fiscal/summary', requirePermission('accounting.view'), fiscalController.summary)
 router.get('/fiscal/month-pending', requirePermission('accounting.view'), fiscalController.monthPending)
 router.get('/fiscal/documents', requirePermission('accounting.view'), fiscalController.documents)
+router.get('/fiscal/suggestion', requirePermission('finance.view'), fiscalController.suggestion)
+router.get('/fiscal/proof-report', requirePermission('accounting.view'), fiscalController.proofReport)
 router.get('/fiscal/alerts', requirePermission('accounting.view'), fiscalController.alerts)
 router.get('/fiscal/sends', requirePermission('accounting.view'), fiscalController.sends)
 router.get('/fiscal/rules', requirePermission('accounting.view'), fiscalController.getRules)

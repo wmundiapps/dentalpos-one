@@ -80,6 +80,21 @@ export async function refreshAlerts(c: Ctx, docId: string) {
 }
 
 // Novo processamento: cria um documento fiscal para cada receita paga que ainda nao tem.
+// Escolha feita no orçamento/contrato: NOTA (nota fiscal, pessoa jurídica), RECIBO (Receita Saúde, pessoa física) ou OUTRO (paciente dispensa).
+export type ProofChoice = { proof: "NOTA" | "RECIBO" | "OUTRO"; payee: "PJ" | "PF" }
+export function parseProofChoice(raw: any): ProofChoice | null {
+  const proof = String(raw?.proof || "").toUpperCase()
+  if (proof === "NOTA") return { proof, payee: "PJ" }
+  if (proof === "RECIBO") return { proof, payee: "PF" }
+  if (proof === "OUTRO") return { proof, payee: "PF" }
+  return null
+}
+async function proofChoiceFor(c: Ctx, e: { origin?: string | null; originId?: string | null }) {
+  if (e.origin !== "BUDGET" || !e.originId) return null
+  const b = await prisma.budget.findFirst({ where: { id: e.originId, clinicId: c.clinicId }, select: { optionsJson: true } })
+  return parseProofChoice((b?.optionsJson as any)?.fiscal)
+}
+
 export async function syncFromFinance(c: Ctx) {
   const rule = await getRule(c)
   const desde = new Date(Date.now() - 180 * 86400000)
@@ -95,9 +110,12 @@ export async function syncFromFinance(c: Ctx) {
   for (const e of pagos) {
     if (existentes.has(e.id)) continue
     const pac = e.patientId ? await prisma.patient.findFirst({ where: { id: e.patientId, clinicId: c.clinicId }, select: { fullName: true, cpf: true, email: true, phone: true } }) : null
-    const kind = rule.defaultKindPJ
+    const choice = await proofChoiceFor(c, e)
+    // Sem escolha no orçamento vale a regra da clínica; com escolha, vale o que foi combinado com o paciente.
+    const kind = choice ? (choice.proof === "NOTA" ? "NFSE" : choice.proof === "RECIBO" ? "RECEITA_SAUDE" : "OUTRO") : rule.defaultKindPJ
+    const issuerType = choice ? choice.payee : "PJ"
     const agora = new Date()
-    const status = kind === "RECEITA_SAUDE" ? "AGUARDANDO_RECEITA_SAUDE" : rule.autoProcess ? "PROGRAMADO" : "AGUARDANDO_EMISSAO"
+    const status = kind === "OUTRO" ? "NAO_SOLICITADO" : kind === "RECEITA_SAUDE" ? "AGUARDANDO_RECEITA_SAUDE" : rule.autoProcess ? "PROGRAMADO" : "AGUARDANDO_EMISSAO"
     const doc = await prisma.fiscalDocument.create({
       data: {
         id: randomUUID(),
@@ -105,9 +123,9 @@ export async function syncFromFinance(c: Ctx) {
         tenantId: c.tenantId,
         financialEntryId: e.id,
         patientId: e.patientId || null,
-        issuerType: "PJ",
-        issuerName: clinic?.name || null,
-        issuerDocument: clinic?.cnpj || null,
+        issuerType,
+        issuerName: issuerType === "PJ" ? clinic?.name || null : "Pessoa física (dentista)",
+        issuerDocument: issuerType === "PJ" ? clinic?.cnpj || null : null,
         payerName: pac?.fullName || e.personName || "Pagador",
         payerDocument: pac?.cpf || null,
         payerEmail: pac?.email || null,
@@ -393,4 +411,71 @@ export async function processMonthEndNotice(now = new Date()) {
       if (enviados > 0) await prisma.fiscalRule.update({ where: { clinicId: r.clinicId }, data: { lastNoticeOn: hoje } })
     } catch (e) { console.error("Aviso fiscal de fim de mes:", e) }
   }
+}
+
+
+// ---------- sugestão PF (recibo) x PJ (nota) ----------
+// Estimativa simples, para orientar a conversa com o contador (não substitui o contador).
+// Taxas configuráveis por variável de ambiente: FISCAL_PJ_RATE (% sobre a receita, padrão 6) e tabela mensal do IRPF abaixo.
+const IRPF_TABLE: Array<[number, number, number]> = [[2428.8, 0, 0], [2826.65, 0.075, 182.16], [3751.05, 0.15, 394.16], [4664.68, 0.225, 675.49], [Infinity, 0.275, 908.73]]
+const irpfMonthly = (base: number) => {
+  if (base <= 0) return 0
+  const [, rate, ded] = IRPF_TABLE.find(([lim]) => base <= lim)!
+  return Math.max(0, base * rate - ded)
+}
+
+export async function proofSuggestion(c: Ctx, amount = 0) {
+  const desde = new Date(Date.now() - 365 * 86400000)
+  const [inc, exp] = await Promise.all([
+    prisma.financialEntry.aggregate({ where: { clinicId: c.clinicId, tenantId: c.tenantId, type: "INCOME", status: "PAID", paidAt: { gte: desde } }, _sum: { amount: true } }),
+    prisma.financialEntry.aggregate({ where: { clinicId: c.clinicId, tenantId: c.tenantId, type: "EXPENSE", status: "PAID", paidAt: { gte: desde } }, _sum: { amount: true } }),
+  ])
+  const income12 = Number(inc._sum.amount || 0)
+  const expense12 = Number(exp._sum.amount || 0)
+  const monthlyIncome = income12 / 12
+  const monthlyExpense = expense12 / 12
+  const pjRate = Math.max(0, Number(process.env.FISCAL_PJ_RATE || 6)) / 100
+  const pjTax = monthlyIncome * pjRate
+  const pfTax = irpfMonthly(monthlyIncome - monthlyExpense)
+  const pfBetter = pfTax < pjTax
+  const round2 = (n: number) => Math.round(n * 100) / 100
+  const forAmount = amount > 0 && monthlyIncome > 0
+    ? { amount, pjTax: round2(amount * pjRate), pfTax: round2(amount * (pfTax / monthlyIncome)) }
+    : null
+  return {
+    suggested: pfBetter ? "RECIBO" : "NOTA",
+    payee: pfBetter ? "PF" : "PJ",
+    monthlyIncome: round2(monthlyIncome), monthlyExpense: round2(monthlyExpense),
+    estimatedMonthlyTaxPJ: round2(pjTax), estimatedMonthlyTaxPF: round2(pfTax),
+    pjRatePercent: round2(pjRate * 100),
+    forAmount,
+    reason: monthlyIncome <= 0
+      ? "Ainda não há receitas pagas suficientes para comparar. Sem despesas para abater, a nota fiscal (pessoa jurídica) costuma pagar menos imposto."
+      : pfBetter
+        ? `As despesas da clínica (média de R$ ${round2(monthlyExpense).toLocaleString("pt-BR")} por mês) abatem a base da pessoa física: imposto estimado de R$ ${round2(pfTax).toLocaleString("pt-BR")} contra R$ ${round2(pjTax).toLocaleString("pt-BR")} na nota fiscal. Sugestão: RECIBO (pessoa física).`
+        : `Com as despesas atuais, a nota fiscal (pessoa jurídica) paga menos: R$ ${round2(pjTax).toLocaleString("pt-BR")} contra R$ ${round2(pfTax).toLocaleString("pt-BR")} na pessoa física. Sugestão: NOTA FISCAL.`,
+    warning: "Estimativa para orientar a escolha. Confirme com o contador antes de decidir.",
+  }
+}
+
+// ---------- relatório de comprovantes ----------
+export async function proofReport(c: Ctx, q: { from?: string; to?: string; kind?: string; issuerType?: string; status?: string; patientId?: string; search?: string }) {
+  const where: any = { clinicId: c.clinicId, tenantId: c.tenantId, status: { not: "CANCELADO" } }
+  if (q.kind) where.kind = q.kind
+  if (q.issuerType) where.issuerType = q.issuerType
+  if (q.status) where.status = q.status
+  if (q.patientId) where.patientId = q.patientId
+  if (q.search) where.OR = [{ payerName: { contains: q.search, mode: "insensitive" } }, { documentNumber: { contains: q.search } }, { payerDocument: { contains: q.search.replace(/\D/g, "") || q.search } }]
+  if (q.from || q.to) where.paymentDate = { ...(q.from ? { gte: new Date(q.from) } : {}), ...(q.to ? { lte: new Date(q.to) } : {}) }
+  const rows = await prisma.fiscalDocument.findMany({ where, orderBy: { paymentDate: "desc" }, take: 1000 })
+  const groups = new Map<string, { kind: string; issuerType: string; count: number; amount: number; pending: number; issued: number }>()
+  for (const r of rows) {
+    const key = `${r.kind}|${r.issuerType}`
+    const g = groups.get(key) || { kind: r.kind, issuerType: r.issuerType, count: 0, amount: 0, pending: 0, issued: 0 }
+    g.count++; g.amount += Number(r.amount)
+    if (PENDENTES.includes(r.status)) g.pending++
+    if (EMITIDOS.includes(r.status)) g.issued++
+    groups.set(key, g)
+  }
+  return { groups: [...groups.values()], rows: rows.map((r) => ({ ...r, amount: Number(r.amount) })) }
 }

@@ -23,7 +23,11 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 export interface FiscalMonthPending { currentMonth: string; totalPending: number; totalAmount: number; months: Array<{ competence: string; total: number; amount: number; byKind: Record<string, { count: number; amount: number }> }> }
 
+export interface ProofSuggestion { suggested: "NOTA" | "RECIBO"; payee: "PF" | "PJ"; monthlyIncome: number; monthlyExpense: number; estimatedMonthlyTaxPJ: number; estimatedMonthlyTaxPF: number; pjRatePercent: number; forAmount: { amount: number; pjTax: number; pfTax: number } | null; reason: string; warning: string }
+export interface ProofReportData { groups: Array<{ kind: string; issuerType: string; count: number; amount: number; pending: number; issued: number }>; rows: Array<FiscalDoc & { issuerType: string; patientId?: string | null; competence?: string | null }> }
 export const FiscalApi = {
+  suggestion: (amount?: number) => req<ProofSuggestion>(`/fiscal/suggestion${amount ? `?amount=${amount}` : ""}`),
+  proofReport: (q: Record<string, string | undefined>) => req<ProofReportData>(`/fiscal/proof-report?${new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]).toString()}`),
   summary: () => req<FiscalSummaryData>("/fiscal/summary"),
   monthPending: () => req<FiscalMonthPending>("/fiscal/month-pending"),
   documents: (grupo?: string) => req<FiscalDoc[]>(`/fiscal/documents${grupo ? `?grupo=${grupo}` : ""}`),
