@@ -116,6 +116,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true })
   } catch (erro) {
     console.error(erro)
-    return res.status(502).json({ erro: 'Não foi possível enviar agora.' })
+    return res.status(502).json({ erro: 'Não foi possível enviar agora.', detalhe: String(erro && erro.message || erro).slice(0, 220) })
   }
 }
