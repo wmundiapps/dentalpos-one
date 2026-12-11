@@ -38,6 +38,7 @@ export default async function handler(req, res) {
 
   const corpo = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
 
+  if (corpo.site) return res.status(200).json({ ok: true })
   const perfil = limpo(corpo.perfil, 40)
   const nome = limpo(corpo.nome, 120)
   const clinica = limpo(corpo.clinica, 160)

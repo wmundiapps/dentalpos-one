@@ -475,44 +475,17 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
     <h2 class="pergunta">Escolha pelo tamanho da operação.</h2>
 
     <div class="lancamento">
-      <span class="lancamento__selo">Promoção de lançamento</span>
-      <p class="lancamento__titulo"><strong>30 dias grátis</strong> e <strong>50% de desconto nos 12 meses seguintes</strong></p>
-      <p class="lancamento__sub">Teste o sistema inteiro por 30 dias, sem cartão de crédito. Se continuar, você paga metade do valor do plano durante o primeiro ano de assinatura.</p>
-      <div class="contador" id="contador-promo" aria-live="polite">
-        <span class="contador__rotulo">Promoção válida até 04/12/2026. Faltam:</span>
-        <div class="contador__itens">
-          <div class="contador__item"><b id="ct-d">--</b><span>dias</span></div>
-          <div class="contador__item"><b id="ct-h">--</b><span>horas</span></div>
-          <div class="contador__item"><b id="ct-m">--</b><span>min</span></div>
-          <div class="contador__item"><b id="ct-s">--</b><span>seg</span></div>
-        </div>
-      </div>
-      <script>
-      (function(){
-        var fim=new Date("2026-12-04T23:59:59-03:00").getTime(),box=document.getElementById("contador-promo");
-        function p(n){return n<10?"0"+n:String(n)}
-        function tick(){
-          var r=fim-Date.now();
-          if(r<=0){box.className="contador contador--fim";box.textContent="Promoção encerrada.";return}
-          var s=Math.floor(r/1000);
-          document.getElementById("ct-d").textContent=Math.floor(s/86400);
-          document.getElementById("ct-h").textContent=p(Math.floor(s%86400/3600));
-          document.getElementById("ct-m").textContent=p(Math.floor(s%3600/60));
-          document.getElementById("ct-s").textContent=p(s%60);
-          setTimeout(tick,1000);
-        }
-        tick();
-      })();
-      </script>
+      <span class="lancamento__selo">Teste grátis</span>
+      <p class="lancamento__titulo"><strong>30 dias grátis</strong>, sem cartão de crédito</p>
+      <p class="lancamento__sub">Teste o sistema inteiro por 30 dias, sem cartão de crédito e sem fidelidade. Se gostar, escolha o plano; cancele quando quiser.</p>
       <a class="btn btn--ouro" href="https://app.completodonto.com.br/cadastro">Começar gratuito agora</a>
     </div>
 
     <div class="planos">
       <div class="plano">
         <h3>Basic</h3>
-        <span class="plano__oferta">50% nos primeiros 12 meses</span>
-        <p class="plano__preco">R$ 98,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 197/mês</p>
+        <p class="plano__preco">R$ 197 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__quem">Para iniciantes e clínicas pequenas.</p>
         <p class="plano__itens">Agenda e pacientes, prontuário, documentos e tratamento, configurações e integrações.</p>
         <a class="btn btn--preto" href="https://app.completodonto.com.br/cadastro">Começar gratuito agora</a>
@@ -521,9 +494,8 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
       <div class="plano plano--destaque">
         <span class="plano__selo">Mais escolhido</span>
         <h3>Intermedium</h3>
-        <span class="plano__oferta">50% nos primeiros 12 meses</span>
-        <p class="plano__preco">R$ 198,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 397/mês</p>
+        <p class="plano__preco">R$ 397 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__quem">Para médio porte ou mais funcionalidades.</p>
         <p class="plano__itens">Tudo do Basic, mais financeiro e fiscal, laboratório e estoque e painel executivo.</p>
         <a class="btn btn--ouro" href="https://app.completodonto.com.br/cadastro">Começar gratuito agora</a>
@@ -531,9 +503,8 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
 
       <div class="plano">
         <h3>Plenum</h3>
-        <span class="plano__oferta">50% nos primeiros 12 meses</span>
-        <p class="plano__preco">R$ 298,50 <span>/mês</span></p>
-        <p class="plano__cheio">Depois de 12 meses, R$ 597/mês</p>
+        <p class="plano__preco">R$ 597 <span>/mês</span></p>
+        <p class="plano__cheio">Após os 30 dias grátis</p>
         <p class="plano__quem">Todas as funcionalidades, para clínicas maiores.</p>
         <p class="plano__itens">Tudo do Intermedium, mais equipe e recursos humanos, marketing e relacionamento, comercial e vendas e acadêmico.</p>
         <a class="btn btn--preto" href="https://app.completodonto.com.br/cadastro">Começar gratuito agora</a>
@@ -737,5 +708,50 @@ a:focus-visible{outline:3px solid var(--ouro-esc);outline-offset:3px}
 })();
 </script>
 
+<!-- PORTAO-LEAD: captura nome, e-mail e WhatsApp antes de abrir a página (anti-robô) -->
+<style>
+#pl-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;font-family:system-ui,Segoe UI,Arial,sans-serif}
+#pl-gate form{background:#fff;color:#1D1D1F;max-width:420px;width:100%;border-radius:16px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#pl-gate h2{margin:0 0 6px;font-size:21px}#pl-gate p{margin:0 0 16px;color:#6B6660;font-size:14.5px;line-height:1.5}
+#pl-gate label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#pl-gate input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfcac2;border-radius:10px;font-size:16px}
+#pl-gate button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:10px;background:#B9821F;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+#pl-gate button:disabled{opacity:.6}#pl-gate .pl-e{color:#b3261e;font-size:13.5px;margin-top:10px}
+#pl-gate .pl-h{position:absolute;left:-9999px;height:0;overflow:hidden}
+</style>
+<div id="pl-gate" hidden><form id="pl-f" novalidate>
+<h2>Abra a página</h2><p>Informe seus dados para ver a apresentação. É rápido e não pedimos cartão.</p>
+<label for="pl-n">Nome</label><input id="pl-n" autocomplete="name" maxlength="120">
+<label for="pl-m">E-mail</label><input id="pl-m" type="email" autocomplete="email" maxlength="160">
+<label for="pl-w">WhatsApp com DDD</label><input id="pl-w" type="tel" autocomplete="tel" inputmode="tel" placeholder="(44) 99999-9999" maxlength="25">
+<label for="pl-q" id="pl-ql"></label><input id="pl-q" inputmode="numeric" autocomplete="off" maxlength="3">
+<div class="pl-h" aria-hidden="true"><label>Site<input id="pl-hp" tabindex="-1" autocomplete="off"></label></div>
+<div class="pl-e" id="pl-e" hidden></div>
+<button type="submit" id="pl-b">Abrir a página</button></form></div>
+<script>
+(function(){
+  var K="pl_lead_ok_v1",g=document.getElementById("pl-gate");
+  try{if(localStorage.getItem(K)==="1")return}catch(e){}
+  var a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8),t0=Date.now();
+  document.getElementById("pl-ql").textContent="Quanto é "+a+" + "+b+"?";
+  g.hidden=false;document.documentElement.style.overflow="hidden";
+  var f=document.getElementById("pl-f"),er=document.getElementById("pl-e"),bt=document.getElementById("pl-b");
+  function v(i){return document.getElementById(i).value.trim()}
+  function erro(m){er.textContent=m;er.hidden=false}
+  f.addEventListener("submit",function(ev){
+    ev.preventDefault();er.hidden=true;
+    if(v("pl-n").length<2)return erro("Informe seu nome.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("pl-m")))return erro("Informe um e-mail válido.");
+    if(v("pl-w").replace(/\D/g,"").length<10)return erro("Informe o WhatsApp com DDD.");
+    if(parseInt(v("pl-q"),10)!==a+b)return erro("A conta está incorreta. Tente de novo.");
+    if(v("pl-hp")||Date.now()-t0<3000)return erro("Aguarde alguns segundos e tente de novo.");
+    bt.disabled=true;bt.textContent="Abrindo...";
+    function abre(){try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
+    fetch("/api/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname})})
+      .then(function(r){if(!r.ok)throw 0;abre()})
+      .catch(function(){bt.disabled=false;bt.textContent="Abrir a página";erro("Não foi possível enviar agora. Tente de novo.")});
+  });
+})();
+</script>
 </body>
 </html>
