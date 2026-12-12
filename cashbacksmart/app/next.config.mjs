@@ -33,7 +33,12 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+  { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+  { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
+// Telas com dados de clientes nunca ficam em cache (navegador, proxy ou CDN)
+const privateHeaders = [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -41,7 +46,13 @@ const nextConfig = {
   serverExternalPackages: ['pg', 'bcryptjs'],
   experimental: { serverActions: { bodySizeLimit: '7mb' } },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/app/:path*', headers: privateHeaders },
+      { source: '/painel/:path*', headers: privateHeaders },
+      { source: '/admin/:path*', headers: privateHeaders },
+      { source: '/api/conta/:path*', headers: privateHeaders },
+    ];
   },
   webpack(config) {
     config.resolve.alias['@'] = dir;

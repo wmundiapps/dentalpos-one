@@ -92,3 +92,18 @@ describe('Cashbacksmart Ads', () => {
     await expect(createAdsCampaign({ businessId: biz.businessId, actorId: biz.id, subject: 'Ganhe dinheiro fácil', body: 'Envie sua senha e o código do cartão para receber o prêmio.' }, T0)).rejects.toThrow();
   });
 });
+
+describe('Proteção contra varredura de clientes', () => {
+  it('trava a loja que erra muitas buscas por CPF/celular', async () => {
+    const biz = await lojaComClientes('scanner', 1);
+    let travou = false;
+    for (let i = 0; i < 20; i++) {
+      try {
+        await registerPurchase({ businessId: biz.businessId, actorId: biz.id, customer: '1234567' + String(1000 + i), amountCents: 1000 }, T0);
+      } catch (e: any) {
+        if (/Por segurança/.test(e.message)) { travou = true; break; }
+      }
+    }
+    expect(travou).toBe(true);
+  });
+});

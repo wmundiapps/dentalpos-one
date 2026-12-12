@@ -1,3 +1,4 @@
+import { rateLimit } from '../security';
 import { PoolClient } from 'pg';
 import { one, q, tx, UserError, Db } from '../db';
 import { config } from '../config';
@@ -204,7 +205,11 @@ export async function registerPurchase(input: PurchaseInput, now = new Date()) {
     const bSub = await subscriptionState(c, { businessId: input.businessId }, now);
     if (!bSub.ok) throw new UserError('A assinatura da empresa está vencida. Regularize a fatura para voltar a lançar compras.');
 
+    // Anti-varredura: quem erra muitas buscas, ou consulta CPF/celular/e-mail em excesso, é travado (impede descobrir quem é cliente)
+    const byCode = /^[A-Za-z0-9]{8}$/.test(String(input.customer || '').trim()) && !/^\d{8}$/.test(String(input.customer || '').trim());
+    if (!byCode) await rateLimit(`lookup-pii:${input.actorId}`, 200, 3600, 'Muitas consultas de clientes por CPF, celular ou e-mail. Use o código do cliente ou aguarde.');
     const consumer = await findConsumer(input.customer, c);
+    if (!consumer) await rateLimit(`lookup-miss:${input.businessId}`, 15, 600, 'Muitas buscas sem resultado. Por segurança, aguarde alguns minutos.');
     if (!consumer) throw new UserError('Cliente não encontrado. Confira o código, CPF, celular ou e-mail.');
 
     // Evita lançamento em dobro: mesma nota, ou nota que o cliente já enviou
