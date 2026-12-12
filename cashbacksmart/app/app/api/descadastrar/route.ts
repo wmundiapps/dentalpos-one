@@ -19,16 +19,19 @@ function appeal(token: string, name: string, role: string) {
   const first = name.split(' ')[0] || 'amigo';
   const texto =
     role === 'consumer'
-      ? `<p style="font-size:20px;margin:0 0 8px"><strong>${first}, antes de ir embora...</strong></p>
-         <p>Cada oferta que chega aqui é dinheiro que volta para o seu bolso: cashback de lojas do seu bairro que <strong>só quem está na lista fica sabendo</strong>. Quando você sai, as promoções, os dias de cashback em dobro e os avisos do seu saldo passam sem você ver.</p>
-         <p>Pode ser que a gente esteja mandando demais. Então fica com a gente: continuamos, <strong>sem encher</strong>, só o que vale a pena.</p>`
-      : `<p style="font-size:20px;margin:0 0 8px"><strong>${first}, a sua loja está crescendo com a gente.</strong></p>
-         <p>São clientes que voltam, vendas que não vão para o concorrente e avisos que mantêm a sua loja na cabeça de quem já comprou. Sem essas mensagens você perde o que estava ganhando.</p>
-         <p>Se o problema é o volume, fique: a gente reduz, mas não deixa a sua loja sem acompanhar os clientes.</p>`;
+      ? `<p style="font-size:44px;margin:0">🥺</p>
+         <p style="font-size:20px;margin:0 0 8px"><strong>${first}, antes de ir embora...</strong></p>
+         <p>A gente se esforça tanto! Só manda o que vale a pena, e as ofertas das lojas do seu bairro <strong>só chegam para quem está na lista</strong>. Sem elas, o cashback em dobro passa e você nem fica sabendo. 😢</p>
+         <p>O seu cashback está aqui, olhando pela janela, esperando você voltar. Vai mesmo deixar ele sozinho?</p>
+         <p style="color:#6B7280;font-size:14px">Prometemos não encher. Palavra de Cashbacksmart. 🤞</p>`
+      : `<p style="font-size:44px;margin:0">🥺</p>
+         <p style="font-size:20px;margin:0 0 8px"><strong>${first}, a sua loja e a gente somos um time!</strong></p>
+         <p>Cada aviso ajuda o cliente a lembrar de você e voltar ao caixa. Sem eles, quem vai cuidar disso? A gente ficaria sentindo a sua falta. 😢</p>
+         <p>Se o problema é o volume, é só falar: a gente fala menos, mas continua do seu lado.</p>`;
   return shell(`${texto}
-    <a href="/app" style="${btn('#12A150', '#fff')}">Quero continuar recebendo</a>
+    <a href="/app" style="${btn('#12A150', '#fff')}">Ai, fico! Continuar recebendo 💚</a>
     <form method="post" action="/api/descadastrar?t=${encodeURIComponent(token)}" style="margin:0">
-      <button style="${btn('transparent', '#6B7280')};font-weight:normal;font-size:14px;text-decoration:underline">Mesmo assim, descadastrar</button>
+      <button style="${btn('transparent', '#6B7280')};font-weight:normal;font-size:14px;text-decoration:underline">Mesmo assim, descadastrar (😭)</button>
     </form>`);
 }
 
@@ -45,7 +48,8 @@ export async function POST(req: NextRequest) {
   const id = verifyUnsubscribeToken(req.nextUrl.searchParams.get('t') || '');
   if (!id) return shell('<p>Link inválido ou expirado.</p>');
   await setEmailOptin(id, false);
-  return shell(`<p style="font-size:20px"><strong>Tudo bem, a gente entendeu.</strong></p>
-    <p>Você não vai mais receber ofertas por e-mail. As ofertas e o seu saldo continuam no app, e a porta fica aberta: se sentir falta, é só voltar a ativar em <em>Conta</em>.</p>
+  return shell(`<p style="font-size:44px;margin:0">😭</p>
+    <p style="font-size:20px"><strong>Tudo bem... a gente entendeu. Snif.</strong></p>
+    <p>Você não vai mais receber ofertas por e-mail. As ofertas e o seu saldo continuam no app, e a porta fica aberta: quando sentir saudade, é só ativar de novo em <em>Conta</em>. A gente vai estar aqui. 💚</p>
     <a href="/app" style="${btn('#12A150', '#fff')}">Abrir o Cashbacksmart</a>`);
 }
