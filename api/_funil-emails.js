@@ -345,12 +345,24 @@ add({ chave: 'r34', dia: 34, slot: 'r',
     ['Se foi a dúvida', 'Responda este e-mail com a sua dúvida e eu respondo pessoalmente.']],
   cta: ['Assinar agora', APP] })
 
+// Contas criadas antes da promoção de Natal: NUNCA oferecer outra condição; vale o combinado no cadastro.
+const COMB = 'as condições combinadas no seu cadastro'
+const LEGADO = {
+  d27: { abertura: 'Seu período gratuito termina em <strong>{fim}</strong>. Até lá, tudo o que você registrou continua com você. Se estiver gostando, ao assinar valem para você <strong>' + COMB + '</strong>.' },
+  d29t: { blocos: [['Comece pelo que cabe', 'Dá para mudar de plano conforme a clínica evolui.'], ['Suas condições', 'Para você valem ' + COMB + ', sem mudança.']] },
+  d30m: { assunto: 'Último dia do seu teste gratuito', abertura: 'Hoje é o último dia do seu teste gratuito ({fim}). Ao assinar valem para você <strong>' + COMB + '</strong>.' },
+  d30t: { assunto: 'Seu teste termina hoje', abertura: 'Só passando para avisar com carinho: seu teste termina hoje. Ao assinar valem ' + COMB + '.' },
+  r31: { assunto: 'Seu acesso continua esperando por você', abertura: 'Percebi que o seu teste terminou e você ainda não escolheu um plano. Sem problema: seus dados continuam guardados e, ao assinar, valem <strong>' + COMB + '</strong>.' },
+  r34: { assunto: 'Posso te ajudar a retomar?', abertura: 'Passando uma última vez para saber se posso ajudar você a retomar de onde parou. Ao assinar valem <strong>' + COMB + '</strong>.' }
+}
+
 function fmt(d) {
   const x = new Date(String(d).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(d)) ? '' : 'Z'))
   return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0')
 }
 
-function render(e, ctx) {
+function render(e0, ctx) {
+  const e = (ctx.legado && LEGADO[e0.chave]) ? Object.assign({}, e0, LEGADO[e0.chave]) : e0
   const nome = (ctx.nome || '').trim()
   const fim = ctx.fim ? fmt(ctx.fim) : 'em breve'
   const prorroga = ctx.fim ? fmt(new Date(new Date(String(ctx.fim).replace(' ', 'T') + 'Z').getTime() + 3 * 86400000)) : 'em 3 dias'
@@ -374,4 +386,4 @@ function render(e, ctx) {
 }
 
 export const EMAILS = E
-export { render }
+export { render, LEGADO }

@@ -1,7 +1,7 @@
 // Funil de acompanhamento: chamado por agendador (Supabase pg_cron) e para pré-visualizar/descadastrar
 // Exige no projeto dentalpos-landing: RESEND_API_KEY e LEAD_TOKEN
 import { createHmac } from 'node:crypto'
-import { EMAILS, render } from './_funil-emails.js'
+import { EMAILS, render, LEGADO } from './_funil-emails.js'
 
 const FUNIL_URL = 'https://lfeqfzvmasqnnmqvkjyg.supabase.co/functions/v1/funil'
 const REMETENTE = 'CompletoDonto <contato@dentalpos.com.br>'
@@ -73,7 +73,8 @@ export default async function handler(req, res) {
     if (!e) continue
     if (e.slot !== 'r' && c.dia > 30 && e.dia <= 30) continue // não manda instrução atrasada depois do fim
     try {
-      await enviar(c.email, e.assunto, render(e, { nome: c.nome, fim: c.trial_ends_at, sairUrl: BASE + '/api/funil?sair=' + encodeURIComponent(c.email) + '&sig=' + assinatura(c.email) }))
+      const ee = c.legado ? Object.assign({}, e, (LEGADO[e.chave] || {})) : e
+      await enviar(c.email, ee.assunto, render(e, { legado: c.legado, nome: c.nome, fim: c.trial_ends_at, sairUrl: BASE + '/api/funil?sair=' + encodeURIComponent(c.email) + '&sig=' + assinatura(c.email) }))
       await funil({ acao: 'marcar', clinic_id: c.clinic_id, email: c.email, chave: e.chave })
       resumo.push(c.email + ' <- ' + e.chave)
     } catch (err) {
