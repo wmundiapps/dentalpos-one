@@ -63,6 +63,7 @@ export default async function handler(req, res) {
   for (const c of lista) {
     // slot h: só o e-mail 1; slot m: manhã e recuperação; slot t: tarde
     const aptos = EMAILS.filter(function (e) {
+      if (e.grupo === 'lead') return false
       if (c.enviados.indexOf(e.chave) >= 0 || e.dia > c.dia) return false
       if (slot === 'h') return e.chave === 'd01'
       if (slot === 'm') return e.slot === 'm' || e.slot === 'r'
@@ -80,6 +81,22 @@ export default async function handler(req, res) {
     } catch (err) {
       console.error('falha funil', c.email, e.chave, err)
       resumo.push(c.email + ' FALHOU ' + e.chave)
+    }
+  }
+  // leads que abriram a landing e ainda não criaram acesso no sistema (só rodada da manhã)
+  if (slot === 'm') {
+    const { leads } = await funil({ acao: 'leads' })
+    for (const l of leads) {
+      const e = EMAILS.filter(function (x) { return x.grupo === 'lead' && l.enviados.indexOf(x.chave) < 0 && x.dia <= l.dia }).sort(function (a, b) { return a.dia - b.dia })[0]
+      if (!e) continue
+      try {
+        await enviar(l.email, e.assunto, render(e, { nome: l.nome, sairUrl: BASE + '/api/funil?sair=' + encodeURIComponent(l.email) + '&sig=' + assinatura(l.email) }))
+        await funil({ acao: 'marcar', clinic_id: 'lead:' + l.email, email: l.email, chave: e.chave })
+        resumo.push('lead ' + l.email + ' <- ' + e.chave)
+      } catch (err) {
+        console.error('falha funil lead', l.email, e.chave, err)
+        resumo.push('lead ' + l.email + ' FALHOU ' + e.chave)
+      }
     }
   }
   return res.status(200).json({ ok: true, slot: slot, enviados: resumo })

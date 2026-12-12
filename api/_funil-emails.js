@@ -345,6 +345,58 @@ add({ chave: 'r34', dia: 34, slot: 'r',
     ['Se foi a dúvida', 'Responda este e-mail com a sua dúvida e eu respondo pessoalmente.']],
   cta: ['Assinar agora', APP] })
 
+
+// ---------- Funil de LEADS: abriu a landing e ainda NÃO se cadastrou no sistema ----------
+// grupo:'lead'. Para quando a pessoa cria o acesso no sistema (aí começa o funil de conversão) ou pede para sair.
+const CAD = 'https://app.completodonto.com.br/cadastro'
+function lead(chave, dia, assunto, abertura, blocos, dica, cta) {
+  add({ chave: chave, dia: dia, slot: 'm', grupo: 'lead', assunto: assunto, abertura: abertura, blocos: blocos, dica: dica, cta: cta || ['Criar meu acesso grátis', CAD] })
+}
+lead('L01', 2, 'Seu acesso ao CompletoDonto está esperando por você',
+  'Você abriu a porta do CompletoDonto, mas ainda não criou o seu acesso. Falta só um passo: <strong>criar a sua conta, em 2 minutos</strong>. São 30 dias grátis, sem cartão de crédito.',
+  [['Sem compromisso', 'Você testa o sistema inteiro com a sua clínica e só decide no fim.'],
+   ['Seus dados ficam guardados', 'Mesmo que decida não seguir, o que você registrar continua com você.']],
+  'Se preferir que a gente faça junto, chame no WhatsApp ' + ZAP_TXT + '.')
+lead('L02', 3, 'O que o CompletoDonto resolve na sua clínica',
+  'Antes de criar o acesso, veja em três pontos o que muda no dia a dia de quem usa.',
+  [['Agenda cheia e sem falta', 'Confirmação automática por WhatsApp e reencaixe dos horários que ficam livres.'],
+   ['Dinheiro sob controle', 'Contas a pagar e a receber, cobrança por boleto e Pix e aviso diário do que vence.'],
+   ['Prontuário completo', 'Odontograma, evolução, imagens, orçamento e contrato num lugar só.']],
+  'O mais difícil é começar. Em 2 minutos você tem o acesso.')
+lead('L03', 5, 'Você só precisa atender',
+  'Essa é a ideia do CompletoDonto: a rotina da clínica roda, e você atende. Alguns exemplos do que fica automático.',
+  [['Recall de pacientes', 'O sistema chama quem está há tempo sem voltar.'],
+   ['Laboratório sem atraso', 'Prazo de entrega sempre à vista, com alerta antes de atrasar.'],
+   ['Indicadores em tempo real', 'Produção, faltas e receita sem esperar relatório.']],
+  'Quem cria o acesso hoje já começa a usar ainda esta semana.')
+lead('L04', 7, 'Tem gente de verdade por trás do sistema',
+  'Sistema bom é aquele que tem gente por trás. O CompletoDonto é da WMundi Technologies, com sede em Maringá, e você consegue falar com uma pessoa quando precisar.',
+  [['Uma pessoa para conversar', 'Dúvida de configuração ou de uso: chame no WhatsApp ' + ZAP_TXT + '.'],
+   ['Acompanhamento durante o teste', 'Quem cria o acesso recebe um e-mail por dia, durante 30 dias, ensinando a usar o sistema passo a passo.'],
+   ['Empresa com endereço', 'Av. XV de Novembro, 255, Maringá-PR.']],
+  'Quer que eu crie o seu acesso com você? Responda este e-mail.')
+lead('L05', 10, 'Criado por quem vive a rotina da clínica',
+  'O CompletoDonto nasceu da experiência de gestores e professores de odontologia, e hoje já é usado por professores e clínicas no dia a dia. Cada módulo resolve algo que foi vivido na prática.',
+  [['Para clínicas', 'Agenda, prontuário, financeiro, laboratório, estoque e equipe.'],
+   ['Para professores e supervisores', 'Acompanhamento dos atendimentos e da evolução de cada aluno.'],
+   ['Para acadêmicos', 'Uso gratuito no último ano da graduação.']],
+  'São 30 dias grátis, sem cartão de crédito e sem fidelidade.')
+lead('L06', 14, 'Os primeiros passos em 10 minutos',
+  'Se o que falta é tempo, aqui vai o caminho mais curto: crie o acesso, cadastre 3 pacientes e abra a agenda. Nos dias seguintes você recebe, por e-mail, uma instrução curta por dia.',
+  [['1. Crie o acesso', 'São 2 minutos e sem cartão de crédito.'],
+   ['2. Cadastre 3 pacientes', 'Com dados reais, o valor aparece rápido.'],
+   ['3. Abra a agenda', 'Veja os horários da semana organizados.']],
+  'Se travar em qualquer ponto, é só chamar no WhatsApp ' + ZAP_TXT + '.')
+lead('L07', 19, 'Ainda faz sentido para você?',
+  'Faz alguns dias que você conheceu o CompletoDonto. Se ficou alguma dúvida que impediu você de criar o acesso, me conta respondendo este e-mail. Eu respondo pessoalmente.',
+  [['Dúvida de preço', 'O teste é grátis por 30 dias e depois você escolhe o plano que cabe.'],
+   ['Dúvida de uso', 'A gente ajuda a configurar, pelo WhatsApp.']],
+  'Se não for o momento, tudo bem. Você pode parar de receber pelo link no rodapé.')
+lead('L08', 25, 'Última lembrança: seu acesso gratuito continua disponível',
+  'Esta é a última mensagem desta sequência. Seu acesso de 30 dias grátis continua disponível sempre que você quiser começar.',
+  [['Quando quiser', 'Crie o acesso em 2 minutos e comece de onde parar.']],
+  'Obrigado pelo interesse no CompletoDonto.')
+
 // Contas criadas antes da promoção de Natal: NUNCA oferecer outra condição; vale o combinado no cadastro.
 const COMB = 'as condições combinadas no seu cadastro'
 const LEGADO = {
