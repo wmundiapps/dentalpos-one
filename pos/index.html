@@ -22,6 +22,20 @@ section{padding:46px 0}section.c{background:var(--creme)}
 h2{font-size:clamp(1.4rem,3.5vw,2rem);margin:0 0 8px}.sub{color:#5a554c;margin:0 0 26px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .coord{display:flex;gap:22px;align-items:center;margin:34px 0 0;padding:20px;border:1px solid #E7DFCC;border-radius:18px;background:var(--creme)}.coord img{width:150px;height:187px;object-fit:cover;border-radius:14px;flex:none}.coord h3{margin:0 0 6px}.coord p{margin:0;font-size:15px}@media(max-width:560px){.coord{flex-direction:column;text-align:center}}
+.ins{background:#fff;border:2px solid var(--ouro);border-radius:22px;padding:26px;max-width:720px;margin:0 auto}
+.ins label{display:block;font-weight:700;font-size:14px;margin:14px 0 4px}.ins input,.ins select{width:100%;padding:12px 13px;border:1px solid #CFC7B4;border-radius:10px;font:inherit;background:#fff}
+.ins input:focus,.ins select:focus{outline:2px solid var(--ouro);border-color:var(--ouro)}
+.ins .l2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ins .l3{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media(max-width:520px){.ins .l2,.ins .l3{grid-template-columns:1fr}}
+.ins .aceite{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#4A453D;margin-top:18px;font-weight:400}.ins .aceite input{width:auto;margin-top:4px}
+.ins .resumo{background:var(--creme);border-radius:14px;padding:14px 16px;font-size:14.5px;margin-bottom:6px}
+.ins button.pagar{width:100%;border:0;cursor:pointer;background:var(--ouro);color:var(--preto);font-weight:800;font-size:1.05rem;padding:16px;border-radius:999px;margin-top:18px}
+.ins button.pagar[disabled]{opacity:.6;cursor:wait}
+.ins .erro{color:#B3261E;font-size:14px;margin-top:10px;min-height:18px}
+.pix{text-align:center}.pix img{width:230px;height:230px;max-width:70vw;border:1px solid #E7DFCC;border-radius:12px}
+.pix textarea{width:100%;height:96px;font:12px ui-monospace,Menlo,monospace;padding:10px;border:1px solid #CFC7B4;border-radius:10px;resize:none}
+.pix .cp{border:0;cursor:pointer;background:var(--preto);color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;margin:10px 0}
+.ok-box{text-align:center;padding:10px}.ok-box h3{color:#1c7a3a;font-size:1.4rem;margin:0 0 8px}
 .card{background:#fff;border:1px solid #E7DFCC;border-radius:18px;padding:20px;display:flex;flex-direction:column}
 .card h3{margin:0 0 4px}.card small{color:#7a7468}.card .pr{margin:12px 0;font-size:14px}.card .pr strong{font-size:1.15rem}
 .card .btn{margin-top:auto;text-align:center;font-size:14px;padding:11px 16px}
@@ -31,6 +45,7 @@ ul.ok li:before{content:"✓";position:absolute;left:0;color:var(--ouro);font-we
 footer{background:var(--preto);color:#B9B4AC;padding:30px 0;font-size:13px}footer a{color:#fff}
 .zap{position:fixed;right:16px;bottom:16px;background:var(--verde);color:#0b3d1d;font-weight:800;text-decoration:none;padding:13px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 </style>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1480394986782004');fbq('track','PageView');</script>
 </head>
 <body>
 <header><div class="w"><b>DENTAL PÓS</b><a href="#zap" data-z="Olá! Quero informações sobre as especializações da Dental Pós 2027.">Falar no WhatsApp</a></div></header>
@@ -39,7 +54,7 @@ footer{background:var(--preto);color:#B9B4AC;padding:30px 0;font-size:13px}foote
 <span class="selo">Turmas 2027 · Maringá-PR</span>
 <h1>Sua <em>especialização</em> em odontologia, com quem faz na prática.</h1>
 <p>Ortodontia, Implantodontia, Prótese e Harmonização Orofacial. Cursos presenciais, com início em <b>26 de fevereiro de 2027</b>, na Dental Pós, credenciada pelo MEC desde 2007.</p>
-<a class="btn" href="#zap" data-z="Olá! Quero garantir minha vaga na especialização da Dental Pós 2027.">Quero garantir minha vaga</a>
+<a class="btn" href="#inscricao">Garantir minha vaga com PIX</a>
 </div></div>
 
 <section><div class="w">
@@ -48,19 +63,45 @@ footer{background:var(--preto);color:#B9B4AC;padding:30px 0;font-size:13px}foote
 <div class="grid">
 <div class="card"><h3>Ortodontia</h3><small>Coordenação: Me. Adriana Oliveira</small>
 <p class="pr">4 primeiras parcelas de <strong>R$ 500</strong><br>demais parcelas de <strong>R$ 1.100</strong></p>
-<a class="btn" href="#zap" data-z="Olá! Tenho interesse na especialização em Ortodontia 2027 da Dental Pós.">Quero Ortodontia</a></div>
+<a class="btn" href="#inscricao" data-curso="Ortodontia">Quero Ortodontia</a></div>
 <div class="card"><h3>Implantodontia</h3><small>Coordenação: Me. Robson Ravel</small>
 <p class="pr">4 primeiras parcelas de <strong>R$ 500</strong><br>demais parcelas de <strong>R$ 1.400</strong></p>
-<a class="btn" href="#zap" data-z="Olá! Tenho interesse na especialização em Implantodontia 2027 da Dental Pós.">Quero Implantodontia</a></div>
+<a class="btn" href="#inscricao" data-curso="Implantodontia">Quero Implantodontia</a></div>
 <div class="card"><h3>Prótese</h3><small>Coordenação: Me. Robson Ravel</small>
 <p class="pr">4 primeiras parcelas de <strong>R$ 500</strong><br>demais parcelas de <strong>R$ 1.400</strong></p>
-<a class="btn" href="#zap" data-z="Olá! Tenho interesse na especialização em Prótese 2027 da Dental Pós.">Quero Prótese</a></div>
+<a class="btn" href="#inscricao" data-curso="Prótese">Quero Prótese</a></div>
 <div class="card"><h3>Harmonização Orofacial</h3><small>Coordenação: Júlio Nozimoto</small>
 <p class="pr">4 primeiras parcelas de <strong>R$ 500</strong><br>demais parcelas de <strong>R$ 1.400</strong></p>
-<a class="btn" href="#zap" data-z="Olá! Tenho interesse na especialização em Harmonização Orofacial 2027 da Dental Pós.">Quero HOF</a></div>
+<a class="btn" href="#inscricao" data-curso="Harmonização Orofacial">Quero HOF</a></div>
 </div>
 <div class="coord"><img src="/pos/robson-ravel.jpg" alt="Me. Robson Ravel" width="150" height="187" loading="lazy"><div><h3>Me. Robson Ravel</h3><p>Cirurgião-dentista, mestre em Ortodontia e Ortopedia Facial, especialista em Implantodontia, Prótese, DTM e Dor Orofacial, Radiologia e Harmonização Orofacial. Coordena as especializações em Implantodontia e Prótese.</p></div></div>
 <div class="bonus"><b>Bônus para quem se matricular:</b> 6 meses grátis do Completodonto, o gerenciador de clínicas odontológicas, para organizar agenda, prontuário e financeiro do seu consultório desde o início.</div>
+</div></section>
+
+<section id="inscricao"><div class="w">
+<h2>Garanta sua vaga agora</h2>
+<p class="sub">Preencha os dados e pague a 1ª parcela por PIX. A inscrição vale como a primeira parcela e a vaga é confirmada na hora.</p>
+<div class="ins" id="ins">
+<form id="f" novalidate>
+<div class="resumo"><b>1ª parcela: R$ 500,00 via PIX.</b> Se não houver número suficiente de alunos para abrir a turma, o valor é <b>devolvido integralmente</b>.</div>
+<label for="curso">Curso pretendido</label>
+<select id="curso" name="curso" required><option value="">Escolha o curso</option><option>Ortodontia</option><option>Implantodontia</option><option>Prótese</option><option>Harmonização Orofacial</option></select>
+<label for="nome">Nome completo</label><input id="nome" name="nome" autocomplete="name" required>
+<div class="l2"><div><label for="cpf">CPF (para a nota fiscal)</label><input id="cpf" name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" required></div>
+<div><label for="cro">CRO (número e UF)</label><input id="cro" name="cro" placeholder="Ex.: PR-12345" required></div></div>
+<div class="l2"><div><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+<div><label for="tel">Telefone / WhatsApp</label><input id="tel" name="telefone" inputmode="tel" autocomplete="tel" required></div></div>
+<div class="l2"><div><label for="cep">CEP</label><input id="cep" name="cep" inputmode="numeric" maxlength="9" autocomplete="postal-code" required></div>
+<div><label for="num">Número</label><input id="num" name="numero" autocomplete="off" required></div></div>
+<label for="end">Endereço</label><input id="end" name="endereco" autocomplete="street-address" required>
+<div class="l3"><div><label for="comp">Complemento (opcional)</label><input id="comp" name="complemento"></div><div></div></div>
+<div class="l3"><div><label for="cid">Cidade</label><input id="cid" name="cidade" required></div><div><label for="uf">UF</label><input id="uf" name="uf" maxlength="2" required></div></div>
+<label class="aceite"><input type="checkbox" id="aceite" required><span>Li e aceito: a inscrição de R$ 500,00 vale como a 1ª parcela da especialização e, se não houver número suficiente de alunos para abrir a turma, o valor é devolvido integralmente. Bônus: CompletoDonto grátis por 6 meses a partir da inscrição; quem assinar antes do fim do período gratuito ganha 50% de desconto por 4 meses. Autorizo o uso dos meus dados para emissão da nota fiscal e o envio de e-mails da Dental Pós, dos quais posso sair a qualquer momento.</span></label>
+<button class="pagar" id="btn" type="submit">Gerar PIX de R$ 500,00</button>
+<div class="erro" id="erro" role="alert"></div>
+</form>
+<div id="res" hidden></div>
+</div>
 </div></section>
 
 <section class="c"><div class="w">
@@ -94,6 +135,52 @@ footer{background:var(--preto);color:#B9B4AC;padding:30px 0;font-size:13px}foote
       window.open("https://wa.me/"+N+"?text="+encodeURIComponent(t),"_blank","noopener");
     });
   }
+})();
+
+(function(){
+  var f=document.getElementById("f"),btn=document.getElementById("btn"),erro=document.getElementById("erro"),res=document.getElementById("res");
+  function $(i){return document.getElementById(i)}
+  var cs=document.querySelectorAll("[data-curso]");
+  for(var i=0;i<cs.length;i++)cs[i].addEventListener("click",function(){$("curso").value=this.getAttribute("data-curso")});
+  $("cpf").addEventListener("input",function(){var d=this.value.replace(/\D/g,"").slice(0,11);this.value=d.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2")});
+  $("tel").addEventListener("input",function(){var d=this.value.replace(/\D/g,"").slice(0,11);this.value=d.length>10?d.replace(/(\d{2})(\d{5})(\d{4})/,"($1) $2-$3"):d.replace(/(\d{2})(\d{4})(\d{0,4})/,"($1) $2-$3")});
+  $("cep").addEventListener("input",function(){var d=this.value.replace(/\D/g,"").slice(0,8);this.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d;
+    if(d.length===8){fetch("https://viacep.com.br/ws/"+d+"/json/").then(function(r){return r.json()}).then(function(j){if(j&&!j.erro){if(!$("end").value)$("end").value=j.logradouro||"";$("cid").value=j.localidade||"";$("uf").value=j.uf||""}}).catch(function(){})}});
+  $("uf").addEventListener("input",function(){this.value=this.value.toUpperCase()});
+  function msg(t){erro.textContent=t||""}
+  function mostraPix(d){
+    f.hidden=true;res.hidden=false;
+    var h='<div class="pix"><h3>Quase lá! Pague o PIX para garantir a vaga</h3><p>Valor: <b>R$ 500,00</b> (1ª parcela). Válido até '+d.pix.vence+'.</p>';
+    if(d.pix.imagem)h+='<img alt="QR Code PIX" src="data:image/png;base64,'+d.pix.imagem+'">';
+    h+='<p>Ou copie o código e cole no app do seu banco:</p><textarea id="pl" readonly></textarea><br><button class="cp" id="cp" type="button">Copiar código PIX</button>';
+    h+='<p style="font-size:14px;color:#5a554c">Assim que o pagamento for confirmado, esta tela avisa e você recebe um e-mail com os próximos passos. Enviamos também o código para o seu e-mail.</p></div>';
+    res.innerHTML=h;$("pl").value=d.pix.payload;
+    $("cp").onclick=function(){var t=$("pl");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}this.textContent="Código copiado!"};
+    var n=0,iv=setInterval(function(){n++;if(n>180){clearInterval(iv);return}
+      fetch("/api/pos-inscricao?id="+d.id).then(function(r){return r.json()}).then(function(j){if(j&&j.status==="pago"){clearInterval(iv);pago()}}).catch(function(){})},5000);
+  }
+  function pago(){
+    try{if(window.fbq)fbq("track","Purchase",{value:500,currency:"BRL"})}catch(e){}
+    res.innerHTML='<div class="ok-box"><h3>Pagamento confirmado! Sua vaga está garantida.</h3><p>Enviamos um e-mail com os próximos passos e o acesso ao <b>CompletoDonto, 6 meses grátis</b>. Abra o seu e-mail todos os dias: é por ele que enviamos os avisos importantes.</p></div>';
+  }
+  f.addEventListener("submit",function(ev){
+    ev.preventDefault();msg("");
+    var d={curso:$("curso").value,nome:$("nome").value,cpf:$("cpf").value,cro:$("cro").value,email:$("email").value,telefone:$("tel").value,cep:$("cep").value,numero:$("num").value,endereco:$("end").value,complemento:$("comp").value,cidade:$("cid").value,uf:$("uf").value,aceite:$("aceite").checked};
+    if(!d.curso)return msg("Escolha o curso.");
+    var falta=["nome","cpf","cro","email","telefone","cep","numero","endereco","cidade","uf"].filter(function(k){return !String(d[k]).trim()});
+    if(falta.length)return msg("Preencha todos os campos obrigatórios.");
+    if(!d.aceite)return msg("Marque que leu e aceita as condições.");
+    btn.disabled=true;btn.textContent="Gerando o PIX...";
+    fetch("/api/pos-inscricao",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        btn.disabled=false;btn.textContent="Gerar PIX de R$ 500,00";
+        if(!x.ok||!x.j.ok)return msg((x.j&&x.j.erro)||"Não foi possível agora. Tente de novo ou fale no WhatsApp (44) 99946-6451.");
+        try{if(window.fbq)fbq("track","Lead")}catch(e){}
+        if(x.j.semPix){f.hidden=true;res.hidden=false;res.innerHTML='<div class="ok-box"><h3>Inscrição recebida!</h3><p>Em instantes a nossa equipe envia o PIX de R$ 500,00 para o seu WhatsApp e e-mail. Abra o seu e-mail todos os dias para não perder os avisos.</p></div>';return}
+        mostraPix(x.j);
+      }).catch(function(){btn.disabled=false;btn.textContent="Gerar PIX de R$ 500,00";msg("Sem conexão. Tente novamente.")});
+  });
 })();
 </script>
 </body>
