@@ -60,13 +60,13 @@ for k, d in L.items():
 <style>:root{{--ink:#0b1b3f;--blue:#2f5bff}}body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0e1a38;line-height:1.55}}
 header,section,footer{{padding:28px clamp(16px,6vw,72px)}}header{{background:var(--ink);color:#fff}}header a{{color:#ffd166}}h1{{font-size:clamp(1.8rem,5vw,3rem);margin:.4em 0}}
 .btn{{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:700}}ul{{columns:2 320px;padding-left:18px}}li{{margin:0 0 6px}}
-.box{{background:#f5f7fc;border-radius:16px;padding:18px}}footer{{background:#0b1b3f;color:#c3cdee;font-size:.9rem}}small{{color:#667}}</style></head>
+.box{{background:#f5f7fc;border-radius:16px;padding:18px}}footer{{background:#0b1b3f;color:#c3cdee;font-size:.9rem}}small{{color:#667}}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap"><link rel="stylesheet" href="/assets/futuro.css"></head>
 <body><header><div>{outras} · <a href="/">{d['back']}</a></div><h1>{d['h1']}</h1><p>{d['sub']}</p><a class="btn" href="/#portfolio-lista">{d['cta']}</a></header>
 <section><h2>{d['prod']}</h2><p>{d['prodsub']}</p><ul>{linhas(d)}</ul><p><small>{d['demo']} {d['legal']}</small></p></section>
 <section><div class="box"><h2>{d['partner']}</h2><p>{d['partp']}</p><a class="btn" href="/parceiros/">{d['partner']}</a></div></section>
 <section><h2>{d['contact']}</h2><p><a class="btn" href="#atendimento" data-atendimento="1">{d['contact']}</a> <a href="mailto:info@wmundi.com">info@wmundi.com</a> · +55 44 99946-6451</p></section>
 <footer><b>{d['about']}</b><br>{d['aboutp']}<br>Av. XV de Novembro, 255, Sobreloja · Maringá-PR</footer>
-<script src="/assets/catalogo.js" defer></script><script src="/assets/atendimento.js" defer></script></body></html>"""
+<script src="/assets/catalogo.js" defer></script><script src="/assets/atendimento.js" defer></script><script src="/assets/futuro.js" defer></script></body></html>"""
     (AQUI / k).mkdir(exist_ok=True)
     (AQUI / k / "index.html").write_text(html, encoding="utf-8")
     print(k, len(html))
