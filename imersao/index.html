@@ -302,7 +302,7 @@ langNote:"Les cours sont en portugais avec un appui en italien. Un appui dans d'
 const $=s=>document.querySelector(s);
 let lang="en",cur="EUR";
 try{const s=localStorage.getItem("dp-lang");if(s&&L[s])lang=s;else{const n=(navigator.language||"en").slice(0,2);if(L[n])lang=n}
-const c=localStorage.getItem("dp-cur");if(c)cur=c}catch(e){const n=(navigator.language||"en").slice(0,2);if(L[n])lang=n}
+const c=localStorage.getItem("dp-cur");if(c)cur=c;else cur=lang==="en"?"USD":"EUR"}catch(e){const n=(navigator.language||"en").slice(0,2);if(L[n])lang=n;cur=lang==="en"?"USD":"EUR"}
 const money=n=>new Intl.NumberFormat(L[lang].loc,{style:"currency",currency:cur,maximumFractionDigits:0}).format(n);
 function waLink(text){return "https://wa.me/"+CFG.whatsapp+"?text="+encodeURIComponent(text)}
 function render(){
@@ -330,7 +330,7 @@ function bot(x){const d=document.createElement("div");d.className="m bot";d.text
 function me(x){const d=document.createElement("div");d.className="m me";d.textContent=x;$("#msgs").append(d)}
 $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.q,t=L[lang];me(t.q[i]);
   setTimeout(()=>bot(i===0?`${t.pk[0]}: ${money(5000)}. ${t.pk[1]}: ${money(9000)}. ${t.a[1]}`:t.a[i]),250)});
-$("#langs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;try{localStorage.setItem("dp-lang",lang)}catch(x){}render()});
+$("#langs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;cur=lang==="en"?"USD":"EUR";try{localStorage.setItem("dp-lang",lang);localStorage.setItem("dp-cur",cur)}catch(x){}render()});
 $("#cur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur=b.dataset.c;try{localStorage.setItem("dp-cur",cur)}catch(x){}render()});
 $("#fab").addEventListener("click",()=>{const o=$("#chat").hidden;$("#chat").hidden=!o;$("#fab").setAttribute("aria-expanded",o)});
 $("#chX").addEventListener("click",()=>{$("#chat").hidden=true;$("#fab").setAttribute("aria-expanded",false)});
