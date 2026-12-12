@@ -1,0 +1,374 @@
+// Funil de acompanhamento do CompletoDonto: 30 dias de instruções + recuperação.
+// Cada e-mail: { chave, dia, slot, assunto, abertura, blocos: [[titulo, texto]], dica, cta: [texto, link], fecho }
+// slot "m" = manhã (1 por dia); "t" = tarde (só nos 3 últimos dias); "r" = recuperação.
+
+const APP = 'https://app.completodonto.com.br'
+const ZAP = 'https://wa.me/5544999466451'
+const ZAP_TXT = '(44) 99946-6451'
+
+// Oferta (ajuste aqui se mudar)
+const OFERTA = '3 meses com 50% de desconto'
+const OFERTA_BONUS = 'mais 1 mês com 50% (4 meses no total)'
+
+const E = []
+function add(o) { E.push(o) }
+
+// ---------- Semana 1: começar certo ----------
+add({ chave: 'd01', dia: 1, slot: 'm',
+  assunto: 'Bem-vindo(a)! Nos próximos 30 dias você vai receber um e-mail por dia',
+  abertura: 'Seu teste de 30 dias começou, e eu quero que você aproveite cada dia dele. Por isso, a partir de hoje você vai receber <strong>um e-mail por dia, durante 30 dias</strong>, com instruções curtas de como usar o sistema. Abra cada e-mail e leia: são 2 minutos e cada um deixa a sua clínica um passo mais organizada.',
+  blocos: [
+    ['Agenda inteligente e sala de espera', 'Comece cadastrando seus profissionais e abrindo a agenda. É a base de todo o resto.'],
+    ['Cadastro de paciente', 'Cadastre 3 pacientes reais hoje. Com os seus dados de verdade, o sistema mostra valor muito mais rápido.'],
+    ['Prontuário e odontograma', 'Abra o prontuário de um deles e veja como o atendimento fica registrado enquanto acontece.']],
+  dica: 'Missão de hoje: cadastrar 3 pacientes e criar 1 agendamento.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd02', dia: 2, slot: 'm',
+  assunto: 'Dia 2: valide o número de WhatsApp da clínica (leva poucos minutos)',
+  abertura: 'Hoje é o passo que mais faz diferença: deixar o <strong>WhatsApp da clínica</strong> pronto para o sistema falar com seus pacientes. Quanto antes você fizer, mais cedo as confirmações começam a trabalhar por você.',
+  blocos: [
+    ['1. Tenha uma conta Meta Business', 'Entre em business.facebook.com com o login da clínica e crie (ou escolha) o seu negócio.'],
+    ['2. Adicione o número no WhatsApp Manager', 'Cadastre o número que a clínica usa para atender e confirme com o código que chega por SMS ou ligação.'],
+    ['3. Número livre', 'O número precisa estar livre no aplicativo comum do WhatsApp ou ser migrado. Se tiver dúvida nesta etapa, chame a gente: fazemos junto com você.']],
+  dica: 'Travou em algum ponto? Chame no WhatsApp ' + ZAP_TXT + ' e a gente resolve com você.',
+  cta: ['Falar com a equipe no WhatsApp', ZAP] })
+
+add({ chave: 'd03', dia: 3, slot: 'm',
+  assunto: 'Dia 3: ligue os botões de confirmação do paciente',
+  abertura: 'Com o WhatsApp validado, agora é a hora de ligar a <strong>confirmação automática</strong>. O paciente recebe o lembrete e confirma ou remarca com um toque, sem ninguém da recepção precisar ligar.',
+  blocos: [
+    ['Confirmação automática por WhatsApp', 'Ative as mensagens de confirmação e escolha com quanto tempo de antecedência elas saem.'],
+    ['Reorganização de faltas', 'Quando o paciente não confirma ou cancela, o horário aparece livre para você reencaixar.'],
+    ['Sala de espera', 'Acompanhe quem chegou e quem está aguardando, em tempo real.']],
+  dica: 'Missão de hoje: ativar a confirmação e testar com o seu próprio número.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd04', dia: 4, slot: 'm',
+  assunto: 'Dia 4: coloque o financeiro no Asaas desde o início',
+  abertura: 'Hoje o assunto é dinheiro entrando. Conecte o <strong>Asaas</strong> logo agora para emitir boletos e cobranças direto do sistema. Quem começa com o financeiro organizado desde o primeiro mês não volta para a planilha.',
+  blocos: [
+    ['Cobrança sem esforço', 'Gere boletos e links de pagamento a partir do orçamento aprovado.'],
+    ['Contas a receber e a pagar', 'Tudo em um só lugar, com o aviso diário do que vence.'],
+    ['Nota e recibo junto com o pagamento', 'O documento sai junto, sem retrabalho no fim do mês.']],
+  dica: 'Missão de hoje: conectar sua conta Asaas (se ainda não tem, criar leva poucos minutos).',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd05', dia: 5, slot: 'm',
+  assunto: 'Dia 5: agenda cheia sem ninguém correr atrás',
+  abertura: 'Uma agenda com buracos custa caro. Veja como o sistema ajuda a mantê-la cheia.',
+  blocos: [
+    ['Agenda inteligente', 'Visualize por profissional, sala e procedimento, sem choque de horário.'],
+    ['Reorganização de faltas', 'Cada falta vira uma oportunidade de reencaixe com a lista de espera.'],
+    ['Origem de cada paciente', 'Descubra de onde vêm os pacientes e invista no que funciona.']],
+  dica: 'Missão de hoje: marcar a origem dos 3 pacientes que você cadastrou.',
+  cta: ['Abrir a agenda', APP] })
+
+add({ chave: 'd06', dia: 6, slot: 'm',
+  assunto: 'Dia 6: prontuário e odontograma, registro feito durante o atendimento',
+  abertura: 'O melhor prontuário é o que fica pronto quando a consulta termina.',
+  blocos: [
+    ['Odontograma', 'Marque dente por dente e acompanhe a evolução ao longo do tempo.'],
+    ['Evolução clínica', 'Registre o que foi feito em cada visita, com data e profissional.'],
+    ['Documentos', 'Gere receitas, atestados e termos a partir do próprio prontuário.']],
+  dica: 'Missão de hoje: registrar uma evolução no prontuário de um paciente.',
+  cta: ['Abrir o prontuário', APP] })
+
+add({ chave: 'd07', dia: 7, slot: 'm',
+  assunto: 'Dia 7: orçamento e contrato num clique',
+  abertura: 'Primeira semana concluída! Agora vamos transformar atendimento em receita.',
+  blocos: [
+    ['Plano de tratamento', 'Monte o plano com os procedimentos e acompanhe cada etapa.'],
+    ['Orçamento', 'Envie o orçamento ao paciente com as condições de pagamento.'],
+    ['Contrato gerado a partir do orçamento', 'Aprovou? O contrato sai pronto, sem redigitar nada.']],
+  dica: 'Missão de hoje: criar um orçamento de teste e gerar o contrato.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+// ---------- Semana 2 ----------
+add({ chave: 'd08', dia: 8, slot: 'm',
+  assunto: 'Dia 8: orçamento enviado nunca mais fica esquecido',
+  abertura: 'A maior parte das vendas se perde no silêncio depois do orçamento. O sistema acompanha por você.',
+  blocos: [
+    ['Acompanhamento de orçamento', 'Veja quais orçamentos estão abertos e há quanto tempo.'],
+    ['Funil de leads e CRM', 'Cada interessado fica no funil até virar paciente.']],
+  dica: 'Missão de hoje: olhar o funil e retomar o contato com um orçamento aberto.',
+  cta: ['Abrir o funil', APP] })
+
+add({ chave: 'd09', dia: 9, slot: 'm',
+  assunto: 'Dia 9: recupere quem parou de voltar com o recall automático',
+  abertura: 'Todo consultório tem pacientes que sumiram sem querer. O recall vai buscá-los.',
+  blocos: [
+    ['Recall de pacientes inativos', 'O sistema identifica quem está há tempo sem voltar e envia o convite.'],
+    ['Campanhas por WhatsApp, e-mail e SMS', 'Escolha o canal e o texto, e a mensagem sai no momento certo.']],
+  dica: 'Missão de hoje: ativar o recall para pacientes com mais de 6 meses sem retorno.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd10', dia: 10, slot: 'm',
+  assunto: 'Dia 10: nada vence sem você saber',
+  abertura: 'Conta vencida custa multa e estresse. Deixe o sistema avisar.',
+  blocos: [
+    ['Contas a pagar', 'Cadastre as contas fixas e receba o aviso diário do que vence.'],
+    ['Contas a receber', 'Acompanhe o que entrou, o que está para entrar e o que atrasou.']],
+  dica: 'Missão de hoje: lançar as 5 contas fixas mais importantes da clínica.',
+  cta: ['Abrir o financeiro', APP] })
+
+add({ chave: 'd11', dia: 11, slot: 'm',
+  assunto: 'Dia 11: quanto a clínica produziu este mês?',
+  abertura: 'Decidir com número na mão é muito diferente de decidir no palpite.',
+  blocos: [
+    ['Indicadores em tempo real', 'Produção, faltas, retorno e receita atualizados a cada atendimento.'],
+    ['Painel executivo', 'Uma tela só para o dono enxergar a clínica inteira.']],
+  dica: 'Missão de hoje: abrir o painel e anotar 1 número que te surpreendeu.',
+  cta: ['Abrir o painel', APP] })
+
+add({ chave: 'd12', dia: 12, slot: 'm',
+  assunto: 'Dia 12: laboratório com prazo e etapa sempre à vista',
+  abertura: 'Prótese atrasada é paciente insatisfeito. Acompanhe cada trabalho passo a passo.',
+  blocos: [
+    ['Próteses e aparelhos', 'Registre o trabalho enviado e a etapa em que ele está.'],
+    ['Aviso de atraso', 'Receba o alerta antes de o paciente cobrar.'],
+    ['Guias cirúrgicos e alinhadores', 'Tudo no mesmo fluxo, com prazo definido.']],
+  dica: 'Missão de hoje: cadastrar um trabalho de laboratório com a data de entrega.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd13', dia: 13, slot: 'm',
+  assunto: 'Dia 13: descubra que o material vai acabar antes de acabar',
+  abertura: 'Faltar material no meio do atendimento é evitável.',
+  blocos: [
+    ['Entrada e saída por atendimento', 'O estoque baixa automaticamente conforme os procedimentos.'],
+    ['Alerta de estoque mínimo', 'Você é avisado antes de faltar.'],
+    ['Reposição ligada às contas a pagar', 'A compra já entra no financeiro.']],
+  dica: 'Missão de hoje: cadastrar 5 materiais e definir o estoque mínimo de cada um.',
+  cta: ['Abrir o estoque', APP] })
+
+add({ chave: 'd14', dia: 14, slot: 'm',
+  assunto: 'Dia 14: duas semanas! Veja o que já está funcionando',
+  abertura: 'Você chegou na metade do caminho. Vale parar um minuto e conferir o que já está rodando sozinho na sua clínica.',
+  blocos: [
+    ['Confirmação automática', 'Já está ligada? Se sim, você já está economizando ligações toda semana.'],
+    ['Financeiro no Asaas', 'Cobranças sendo emitidas pelo sistema são o começo do fim da planilha.'],
+    ['Recall', 'Cada paciente que volta por ele é receita que estava parada.']],
+  dica: 'Se algum desses ainda não está ligado, responda este e-mail ou chame no WhatsApp ' + ZAP_TXT + ' e a gente ajuda.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd15', dia: 15, slot: 'm',
+  assunto: 'Dia 15: fale com seus pacientes sem pegar no telefone',
+  abertura: 'A clínica continua se comunicando mesmo quando a recepção está ocupada.',
+  blocos: [
+    ['Campanhas', 'Aniversário, retorno, promoção: monte uma vez e deixe programado.'],
+    ['Relacionamento', 'Mensagens certas no momento certo fortalecem a confiança.']],
+  dica: 'Missão de hoje: criar uma campanha de aniversariantes do mês.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd16', dia: 16, slot: 'm',
+  assunto: 'Dia 16: pesquisa de satisfação depois do atendimento',
+  abertura: 'Saber o que o paciente achou é o jeito mais barato de melhorar.',
+  blocos: [
+    ['Pesquisa pós-atendimento', 'O paciente responde em segundos e você enxerga o resultado.'],
+    ['Avaliação da clínica', 'Use as respostas para reconhecer a equipe e corrigir o que precisa.']],
+  dica: 'Missão de hoje: ativar a pesquisa de satisfação.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd17', dia: 17, slot: 'm',
+  assunto: 'Dia 17: o RH da clínica em um lugar só',
+  abertura: 'Equipe organizada é clínica tranquila.',
+  blocos: [
+    ['Ponto, folha e férias', 'Controle de jornada, folha e período de férias sem papel.'],
+    ['Documentos com validade', 'Receba aviso antes de vencer cada documento.']],
+  dica: 'Missão de hoje: cadastrar sua equipe no módulo de RH.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd18', dia: 18, slot: 'm',
+  assunto: 'Dia 18: cada pessoa vê só o que precisa ver',
+  abertura: 'Dar acesso certo para cada função protege a clínica e simplifica o dia a dia.',
+  blocos: [
+    ['Usuários e permissões', 'Defina o que cada pessoa pode fazer no sistema.'],
+    ['Auditoria', 'Saiba quem fez o quê e quando.']],
+  dica: 'Missão de hoje: convidar a recepção e definir as permissões dela.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd19', dia: 19, slot: 'm',
+  assunto: 'Dia 19: de onde vem cada paciente?',
+  abertura: 'Sem saber a origem, é impossível investir bem em marketing.',
+  blocos: [
+    ['Origem de cada paciente', 'Registre se veio por indicação, Instagram, Google ou outro canal.'],
+    ['Funil de leads', 'Veja quantos interessados viraram pacientes.']],
+  dica: 'Missão de hoje: preencher a origem dos pacientes mais recentes.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd20', dia: 20, slot: 'm',
+  assunto: 'Dia 20: a clínica segue rodando quando você para',
+  abertura: 'O objetivo final é simples: você só precisa atender.',
+  blocos: [
+    ['Rotinas automáticas', 'Confirmação, cobrança e lembrete acontecem sem ninguém lembrar.'],
+    ['Aviso diário', 'Receba o resumo do que precisa da sua atenção, e só isso.']],
+  dica: 'Missão de hoje: revisar suas automações e ligar as que faltam.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd21', dia: 21, slot: 'm',
+  assunto: 'Dia 21: checklist da terceira semana',
+  abertura: 'Faltam 9 dias de teste. Confira se o essencial já está no lugar.',
+  blocos: [
+    ['Agenda e confirmação', 'Profissionais cadastrados e confirmação automática ligada.'],
+    ['Financeiro', 'Asaas conectado e contas fixas lançadas.'],
+    ['Relacionamento', 'Recall e pesquisa de satisfação ativos.']],
+  dica: 'Falta algum? Responda este e-mail ou chame no WhatsApp ' + ZAP_TXT + '.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd22', dia: 22, slot: 'm',
+  assunto: 'Dia 22: para professores e supervisores',
+  abertura: 'Se você ensina ou supervisiona, o sistema acompanha a turma sem você perder o controle do caso.',
+  blocos: [
+    ['Supervisão dos atendimentos', 'Veja o que cada aluno ou profissional está atendendo.'],
+    ['Registro de quem fez o quê', 'Cada ato clínico fica identificado.'],
+    ['Avaliação do desempenho', 'Acompanhe a evolução de cada pessoa.']],
+  dica: 'Missão de hoje: abrir o módulo de supervisão e explorar.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd23', dia: 23, slot: 'm',
+  assunto: 'Dia 23: cursos dentro do próprio sistema',
+  abertura: 'O CompletoDonto Educacional leva aprendizado para dentro da rotina da clínica.',
+  blocos: [
+    ['Cursos gratuitos e on-line', 'Conteúdo para você e para a equipe, no próprio sistema.'],
+    ['Certificados', 'Aperfeiçoamento e extensão com certificado.']],
+  dica: 'Missão de hoje: abrir a área de cursos e escolher um para a equipe.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd24', dia: 24, slot: 'm',
+  assunto: 'Dia 24: seus dados ficam guardados',
+  abertura: 'Uma tranquilidade para quem está decidindo: tudo o que você registrou no teste fica guardado, mesmo que ainda não seja o momento de assinar.',
+  blocos: [
+    ['Sem risco para decidir', 'Seus dados são mantidos ao final do período gratuito.'],
+    ['Quem fez o quê', 'A auditoria registra as ações dentro do sistema.']],
+  dica: 'Continue usando: quanto mais dados reais, mais claro fica o valor.',
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd25', dia: 25, slot: 'm',
+  assunto: 'Dia 25: como outras clínicas e professores estão usando',
+  abertura: 'O CompletoDonto nasceu da experiência de gestores e professores de odontologia, e hoje já é usado por professores e clínicas no dia a dia.',
+  blocos: [
+    ['Comunidade', 'Você não está sozinho: tem gente da área testando e trocando ideias sobre o sistema.'],
+    ['Feito por quem vive a rotina', 'Cada módulo resolve algo que já foi vivido na prática da clínica.']],
+  dica: 'Quer conversar com quem já usa? Chame no WhatsApp ' + ZAP_TXT + '.',
+  cta: ['Falar no WhatsApp', ZAP] })
+
+add({ chave: 'd26', dia: 26, slot: 'm',
+  assunto: 'Dia 26: qual plano combina com a sua clínica?',
+  abertura: 'Hoje, uma conversa franca sobre planos.',
+  blocos: [
+    ['Basic, R$ 197/mês', 'Agenda, pacientes, prontuário, documentos, tratamento, configurações e integrações. Ideal para quem está começando.'],
+    ['Intermedium, R$ 397/mês', 'Tudo do Basic, mais financeiro e fiscal, laboratório, estoque e painel executivo.'],
+    ['Plenum, R$ 597/mês', 'Tudo do Intermedium, mais equipe e RH, marketing e relacionamento, comercial e vendas e acadêmico.']],
+  dica: 'Dúvida sobre qual escolher? Responda este e-mail e a gente indica o melhor para o seu caso.',
+  cta: ['Ver os planos', APP] })
+
+add({ chave: 'd27', dia: 27, slot: 'm',
+  assunto: 'Dia 27: faltam 3 dias do seu teste. Já pensou em como seria seguir?',
+  abertura: 'Seu período gratuito termina em <strong>{fim}</strong>. Até lá, tudo o que você registrou continua com você. Se estiver gostando, a condição de lançamento é esta: <strong>' + OFERTA + '</strong>.',
+  blocos: [
+    ['O que você já construiu', 'Pacientes, agenda, orçamentos e rotinas já estão no sistema. Seguir é continuar de onde parou.'],
+    ['Sem fidelidade', 'Você pode cancelar quando quiser.']],
+  dica: 'Nos próximos dias vou te contar com calma o que muda ao assinar.',
+  cta: ['Ver os planos', APP] })
+
+// ---------- Últimos 3 dias: 2 e-mails por dia ----------
+add({ chave: 'd28m', dia: 28, slot: 'm',
+  assunto: 'Faltam 3 dias: o que a sua clínica ganha com o CompletoDonto',
+  abertura: 'Faltam 3 dias para o fim do teste. Hoje, três coisas que a sua clínica passa a ter com o sistema funcionando.',
+  blocos: [
+    ['Confirmação e recall automáticos', 'Menos faltas e pacientes voltando sem ninguém ligar.'],
+    ['Financeiro organizado', 'Cobrança, contas e aviso diário do que vence.'],
+    ['Indicadores em tempo real', 'Você sabe o que a clínica produz sem esperar relatório.']],
+  cta: ['Abrir o CompletoDonto', APP] })
+
+add({ chave: 'd28t', dia: 28, slot: 't',
+  assunto: 'Por que ter uma sede e uma pessoa de verdade para conversar importa',
+  abertura: 'Sistema bom é aquele que tem gente por trás. Por trás do CompletoDonto estão a WMundi Technologies, com sede em Maringá, e uma equipe que você consegue chamar quando precisar.',
+  blocos: [
+    ['Uma pessoa para conversar', 'Dúvida de configuração, de uso ou de plano: você fala com alguém, pelo WhatsApp ' + ZAP_TXT + '.'],
+    ['Empresa com endereço', 'Av. XV de Novembro, 255, Maringá-PR. Você sabe com quem está contratando.']],
+  dica: 'Se quiser, marque uma conversa rápida e eu mostro o seu caso funcionando.',
+  cta: ['Falar com a equipe no WhatsApp', ZAP] })
+
+add({ chave: 'd29m', dia: 29, slot: 'm',
+  assunto: 'Atualizações gratuitas no primeiro ano (e o que muda depois)',
+  abertura: 'Quem assina agora recebe <strong>todas as atualizações gratuitas durante o primeiro ano</strong>. Estamos evoluindo o sistema com frequência, e você acompanha tudo sem pagar a mais.',
+  blocos: [
+    ['Versão atual', 'Os planos de lançamento reúnem em um só lugar módulos que muitos sistemas vendem separadamente.'],
+    ['Próximas versões', 'As versões futuras não terão os mesmos bônus e poderão ter reajuste de valores. Assinar agora garante as condições de hoje.']],
+  cta: ['Ver os planos', APP] })
+
+add({ chave: 'd29t', dia: 29, slot: 't',
+  assunto: 'Uma ajuda para decidir: o que professores e gestores têm feito',
+  abertura: 'O CompletoDonto foi criado por professores e gestores de odontologia, e hoje professores já usam o sistema na rotina. Muitos começam pelo plano que cabe agora e sobem quando a clínica cresce.',
+  blocos: [
+    ['Comece pelo que cabe', 'Dá para mudar de plano conforme a clínica evolui.'],
+    ['Condição de lançamento', 'Esta versão está mais completa do que o normalmente oferecido nesse valor, e as vagas com a condição especial são limitadas.']],
+  dica: 'Responda este e-mail com a sua dúvida. Vou te ajudar a escolher.',
+  cta: ['Ver os planos', APP] })
+
+add({ chave: 'd30m', dia: 30, slot: 'm',
+  assunto: 'Último dia do teste: ' + OFERTA + ' + bônus para fechar hoje',
+  abertura: 'Hoje é o último dia do seu teste gratuito ({fim}). A condição de lançamento é <strong>' + OFERTA + '</strong>, e quem fecha <strong>hoje</strong> ganha <strong>' + OFERTA_BONUS + '</strong>.',
+  blocos: [
+    ['O que você mantém', 'Tudo o que já registrou, sem recomeçar.'],
+    ['Sem fidelidade', 'Cancele quando quiser.']],
+  dica: 'Se ficou alguma dúvida, é só responder este e-mail ou chamar no WhatsApp ' + ZAP_TXT + '.',
+  cta: ['Assinar agora', APP] })
+
+add({ chave: 'd30t', dia: 30, slot: 't',
+  assunto: 'Seu teste termina hoje: ainda dá tempo do bônus',
+  abertura: 'Só passando para avisar com carinho: seu teste termina hoje. Se fechar até o fim do dia, você leva <strong>' + OFERTA_BONUS + '</strong>.',
+  blocos: [
+    ['Fechar leva poucos minutos', 'Escolha o plano e siga de onde parou.']],
+  dica: 'Prefere conversar antes? Chame no WhatsApp ' + ZAP_TXT + '.',
+  cta: ['Assinar e garantir o bônus', APP] })
+
+// ---------- Recuperação (depois do fim do teste) ----------
+add({ chave: 'r31', dia: 31, slot: 'r',
+  assunto: 'Prorrogamos a sua condição por mais 3 dias',
+  abertura: 'Percebi que o seu teste terminou e você ainda não escolheu um plano. Sem problema: <strong>prorroguei a condição por mais 3 dias, até {prorroga}</strong>, com ' + OFERTA + ' e ' + OFERTA_BONUS + '.',
+  blocos: [
+    ['Facilitei o pagamento', 'Você pode pagar em até 2 cartões, por Pix ou boleto via Asaas, ou pelo Mercado Pago.'],
+    ['Seus dados continuam guardados', 'Pacientes, agenda e orçamentos estão do jeito que você deixou.']],
+  dica: 'Prefere conversar? Chame no WhatsApp ' + ZAP_TXT + '.',
+  cta: ['Retomar de onde parei', APP] })
+
+add({ chave: 'r34', dia: 34, slot: 'r',
+  assunto: 'Última chamada: sua condição especial termina hoje',
+  abertura: 'Este é o último aviso sobre a condição de lançamento: <strong>' + OFERTA + '</strong> com <strong>' + OFERTA_BONUS + '</strong>. Depois de hoje, volta ao valor normal e os bônus de lançamento deixam de valer.',
+  blocos: [
+    ['Se foi a falta de tempo', 'Eu e a equipe te ajudamos a configurar em poucos minutos pelo WhatsApp.'],
+    ['Se foi a dúvida', 'Responda este e-mail com a sua dúvida e eu respondo pessoalmente.']],
+  cta: ['Assinar agora', APP] })
+
+function fmt(d) {
+  const x = new Date(String(d).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(d)) ? '' : 'Z'))
+  return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0')
+}
+
+function render(e, ctx) {
+  const nome = (ctx.nome || '').trim()
+  const fim = ctx.fim ? fmt(ctx.fim) : 'em breve'
+  const prorroga = ctx.fim ? fmt(new Date(new Date(String(ctx.fim).replace(' ', 'T') + 'Z').getTime() + 3 * 86400000)) : 'em 3 dias'
+  const sub = function (t) { return String(t).replace(/\{fim\}/g, fim).replace(/\{prorroga\}/g, prorroga) }
+  const blocos = e.blocos.map(function (b) {
+    return '<tr><td style="padding:12px 0;border-top:1px solid #EFE7D6"><div style="font-weight:700;color:#1D1D1F;font-size:16px">' + b[0] +
+           '</div><div style="color:#4A453D;font-size:15px;line-height:1.55;margin-top:3px">' + sub(b[1]) + '</div></td></tr>'
+  }).join('')
+  const dica = e.dica ? '<p style="background:#FBF3E0;border-radius:12px;padding:12px 14px;color:#6B4E12;font-size:14.5px;line-height:1.5;margin:18px 0 6px">' + sub(e.dica) + '</p>' : ''
+  const sair = ctx.sairUrl
+  return '<div style="background:#F7F3EA;padding:22px 10px"><div style="font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;background:#fff;border-radius:18px;padding:26px;color:#1D1D1F">' +
+    '<div style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#B9821F;font-weight:700">CompletoDonto</div>' +
+    '<h2 style="margin:8px 0 12px;font-size:21px;line-height:1.25">' + (nome ? 'Olá, ' + nome + '!' : 'Olá!') + '</h2>' +
+    '<p style="line-height:1.6;margin:0 0 10px;font-size:15.5px">' + sub(e.abertura) + '</p>' +
+    '<table style="border-collapse:collapse;width:100%">' + blocos + '</table>' + dica +
+    '<p style="margin:22px 0"><a href="' + e.cta[1] + '" style="background:#E0A83E;color:#1D1D1F;text-decoration:none;font-weight:800;padding:13px 22px;border-radius:999px;display:inline-block">' + e.cta[0] + '</a></p>' +
+    '<p style="color:#6B6660;font-size:13.5px;line-height:1.6;margin:0">Dúvidas? Responda este e-mail ou chame no WhatsApp <a href="' + ZAP + '" style="color:#B9821F;font-weight:700">' + ZAP_TXT + '</a>.</p>' +
+    '<p style="margin:22px 0 0;color:#8A847A;font-size:12px;line-height:1.5">CompletoDonto · WMundi Technologies · Av. XV de Novembro, 255, Maringá-PR.<br>Você recebe este e-mail porque criou um acesso de teste. ' +
+    (sair ? '<a href="' + sair + '" style="color:#8A847A">Parar de receber estes e-mails</a>.' : '') + '</p>' +
+    '</div></div>'
+}
+
+export const EMAILS = E
+export { render }
