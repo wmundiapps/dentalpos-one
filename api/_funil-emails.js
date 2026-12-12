@@ -7,7 +7,9 @@ const ZAP = 'https://wa.me/5544999466451'
 const ZAP_TXT = '(44) 99946-6451'
 
 // Oferta (ajuste aqui se mudar)
-const OFERTA = '3 meses com 50% de desconto'
+// Promoção de Natal (única válida): 30 dias grátis + 3 meses com 50%; +1 mês com 50% se fechar antes de acabarem os 30 dias grátis.
+// Vale só para quem se cadastrou a partir do início do funil; quem aderiu a campanha anterior mantém as regras do cadastro.
+const OFERTA = '3 meses com 50% de desconto (promoção de Natal)'
 const OFERTA_BONUS = 'mais 1 mês com 50% (4 meses no total)'
 
 const E = []
@@ -20,7 +22,8 @@ add({ chave: 'd01', dia: 1, slot: 'm',
   blocos: [
     ['Agenda inteligente e sala de espera', 'Comece cadastrando seus profissionais e abrindo a agenda. É a base de todo o resto.'],
     ['Cadastro de paciente', 'Cadastre 3 pacientes reais hoje. Com os seus dados de verdade, o sistema mostra valor muito mais rápido.'],
-    ['Prontuário e odontograma', 'Abra o prontuário de um deles e veja como o atendimento fica registrado enquanto acontece.']],
+    ['Prontuário e odontograma', 'Abra o prontuário de um deles e veja como o atendimento fica registrado enquanto acontece.'],
+    ['Avisos automáticos do sistema', 'Além destes e-mails com instruções, o próprio sistema vai te enviar avisos automáticos sobre o seu teste (quantos dias faltam e quando ele termina). Não ignore: abra e leia cada um, porque eles dizem o que fazer para não perder o acesso e para continuar de onde parou. Se algum for para o spam, marque como "não é spam". Qualquer dúvida, responda o e-mail ou chame no WhatsApp.']],
   dica: 'Missão de hoje: cadastrar 3 pacientes e criar 1 agendamento.',
   cta: ['Abrir o CompletoDonto', APP] })
 
@@ -45,13 +48,13 @@ add({ chave: 'd03', dia: 3, slot: 'm',
   cta: ['Abrir o CompletoDonto', APP] })
 
 add({ chave: 'd04', dia: 4, slot: 'm',
-  assunto: 'Dia 4: coloque o financeiro no Asaas desde o início',
-  abertura: 'Hoje o assunto é dinheiro entrando. Conecte o <strong>Asaas</strong> logo agora para emitir boletos e cobranças direto do sistema. Quem começa com o financeiro organizado desde o primeiro mês não volta para a planilha.',
+  assunto: 'Dia 4: abra a sua conta no Asaas para receber dos pacientes',
+  abertura: 'Hoje o assunto é dinheiro entrando. Para cobrar seus pacientes pelo sistema, a clínica precisa ter a <strong>sua própria conta no Asaas</strong> (a abertura é gratuita). Os pagamentos dos pacientes caem direto nessa conta, e o CompletoDonto emite boletos, Pix e cobranças e dá baixa automática. Quem faz isso desde o primeiro mês não volta para a planilha.',
   blocos: [
-    ['Cobrança sem esforço', 'Gere boletos e links de pagamento a partir do orçamento aprovado.'],
-    ['Contas a receber e a pagar', 'Tudo em um só lugar, com o aviso diário do que vence.'],
-    ['Nota e recibo junto com o pagamento', 'O documento sai junto, sem retrabalho no fim do mês.']],
-  dica: 'Missão de hoje: conectar sua conta Asaas (se ainda não tem, criar leva poucos minutos).',
+    ['1. Abra a conta da clínica no Asaas', 'Acesse asaas.com e cadastre a clínica (CNPJ ou CPF). Se já tem conta, use a mesma.'],
+    ['2. Conecte ao CompletoDonto', 'No sistema, vá em integrações, escolha Asaas e conecte a conta da sua clínica.'],
+    ['3. Cobre pelo orçamento aprovado', 'Boletos e links de pagamento saem direto do orçamento, e o recebimento aparece sozinho no financeiro.']],
+  dica: 'Missão de hoje: abrir a conta no Asaas. A aprovação pode levar um tempo, por isso vale começar já. Dúvidas? WhatsApp ' + ZAP_TXT + '.',
   cta: ['Abrir o CompletoDonto', APP] })
 
 add({ chave: 'd05', dia: 5, slot: 'm',
@@ -264,7 +267,7 @@ add({ chave: 'd26', dia: 26, slot: 'm',
 
 add({ chave: 'd27', dia: 27, slot: 'm',
   assunto: 'Dia 27: faltam 3 dias do seu teste. Já pensou em como seria seguir?',
-  abertura: 'Seu período gratuito termina em <strong>{fim}</strong>. Até lá, tudo o que você registrou continua com você. Se estiver gostando, a condição de lançamento é esta: <strong>' + OFERTA + '</strong>.',
+  abertura: 'Seu período gratuito termina em <strong>{fim}</strong>. Até lá, tudo o que você registrou continua com você. Se estiver gostando, a promoção de Natal é esta: <strong>' + OFERTA + '</strong>, e quem fecha <strong>antes de acabarem os 30 dias grátis</strong> ganha <strong>' + OFERTA_BONUS + '</strong>.',
   blocos: [
     ['O que você já construiu', 'Pacientes, agenda, orçamentos e rotinas já estão no sistema. Seguir é continuar de onde parou.'],
     ['Sem fidelidade', 'Você pode cancelar quando quiser.']],
@@ -303,13 +306,13 @@ add({ chave: 'd29t', dia: 29, slot: 't',
   abertura: 'O CompletoDonto foi criado por professores e gestores de odontologia, e hoje professores já usam o sistema na rotina. Muitos começam pelo plano que cabe agora e sobem quando a clínica cresce.',
   blocos: [
     ['Comece pelo que cabe', 'Dá para mudar de plano conforme a clínica evolui.'],
-    ['Condição de lançamento', 'Esta versão está mais completa do que o normalmente oferecido nesse valor, e as vagas com a condição especial são limitadas.']],
+    ['Promoção de Natal', 'Esta versão está mais completa do que o normalmente oferecido nesse valor, e as vagas com a condição especial são limitadas.']],
   dica: 'Responda este e-mail com a sua dúvida. Vou te ajudar a escolher.',
   cta: ['Ver os planos', APP] })
 
 add({ chave: 'd30m', dia: 30, slot: 'm',
   assunto: 'Último dia do teste: ' + OFERTA + ' + bônus para fechar hoje',
-  abertura: 'Hoje é o último dia do seu teste gratuito ({fim}). A condição de lançamento é <strong>' + OFERTA + '</strong>, e quem fecha <strong>hoje</strong> ganha <strong>' + OFERTA_BONUS + '</strong>.',
+  abertura: 'Hoje é o último dia do seu teste gratuito ({fim}). A promoção de Natal é <strong>' + OFERTA + '</strong>, e quem fecha <strong>hoje</strong> ganha <strong>' + OFERTA_BONUS + '</strong>.',
   blocos: [
     ['O que você mantém', 'Tudo o que já registrou, sem recomeçar.'],
     ['Sem fidelidade', 'Cancele quando quiser.']],
@@ -326,8 +329,8 @@ add({ chave: 'd30t', dia: 30, slot: 't',
 
 // ---------- Recuperação (depois do fim do teste) ----------
 add({ chave: 'r31', dia: 31, slot: 'r',
-  assunto: 'Prorrogamos a sua condição por mais 3 dias',
-  abertura: 'Percebi que o seu teste terminou e você ainda não escolheu um plano. Sem problema: <strong>prorroguei a condição por mais 3 dias, até {prorroga}</strong>, com ' + OFERTA + ' e ' + OFERTA_BONUS + '.',
+  assunto: 'Prorrogamos a sua promoção de Natal por mais 3 dias',
+  abertura: 'Percebi que o seu teste terminou e você ainda não escolheu um plano. Sem problema: <strong>prorroguei a promoção por mais 3 dias, até {prorroga}</strong>, com ' + OFERTA + ' e ' + OFERTA_BONUS + '.',
   blocos: [
     ['Facilitei o pagamento', 'Você pode pagar em até 2 cartões, por Pix ou boleto via Asaas, ou pelo Mercado Pago.'],
     ['Seus dados continuam guardados', 'Pacientes, agenda e orçamentos estão do jeito que você deixou.']],
@@ -335,8 +338,8 @@ add({ chave: 'r31', dia: 31, slot: 'r',
   cta: ['Retomar de onde parei', APP] })
 
 add({ chave: 'r34', dia: 34, slot: 'r',
-  assunto: 'Última chamada: sua condição especial termina hoje',
-  abertura: 'Este é o último aviso sobre a condição de lançamento: <strong>' + OFERTA + '</strong> com <strong>' + OFERTA_BONUS + '</strong>. Depois de hoje, volta ao valor normal e os bônus de lançamento deixam de valer.',
+  assunto: 'Última chamada: sua promoção de Natal termina hoje',
+  abertura: 'Este é o último aviso sobre a promoção de Natal: <strong>' + OFERTA + '</strong> com <strong>' + OFERTA_BONUS + '</strong>. Depois de hoje, o bônus de prorrogação deixa de valer.',
   blocos: [
     ['Se foi a falta de tempo', 'Eu e a equipe te ajudamos a configurar em poucos minutos pelo WhatsApp.'],
     ['Se foi a dúvida', 'Responda este e-mail com a sua dúvida e eu respondo pessoalmente.']],
