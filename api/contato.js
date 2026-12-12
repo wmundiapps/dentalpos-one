@@ -56,6 +56,20 @@ export default async function handler(req, res) {
   if (!emailValido(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' })
   if (canal === 'whatsapp' && zap.replace(/\D/g, '').length < 10) return res.status(400).json({ erro: 'Informe seu WhatsApp com DDD para receber o acesso por lá.' })
 
+  // guarda o lead no banco (nunca bloqueia o envio dos e-mails)
+  try {
+    if (process.env.LEAD_TOKEN) {
+      await fetch('https://lfeqfzvmasqnnmqvkjyg.supabase.co/functions/v1/landing-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-lead-token': process.env.LEAD_TOKEN },
+        body: JSON.stringify({
+          origem: limpo(corpo.origem, 80) || 'landing', perfil, nome, email, zap, clinica, cidade, cro, faculdade, anoFormatura, canal, mensagem,
+          utm_source: limpo(corpo.utm_source, 80), utm_campaign: limpo(corpo.utm_campaign, 120)
+        })
+      })
+    }
+  } catch (e) { console.error('lead nao gravado', e) }
+
   const linhas = [
     perfil ? ['Perfil', perfil] : null,
     ['Nome', nome],
