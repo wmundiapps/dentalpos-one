@@ -121,7 +121,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
-      <section className="card">
+      <section className="card" data-testid="ultimas-compras">
         <h2>Últimas compras</h2>
         {recent.length ? (
           <div className="table-wrap">

@@ -15,6 +15,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   return (
     <main className="auth">
       <div className="card">
+        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="auth-mascote" width={96} height={96} />
         <Link href="/" aria-label="Página inicial">
           <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
         </Link>

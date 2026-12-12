@@ -155,10 +155,11 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
 
   test('painel mostra as compras e permite cancelar', async () => {
     await bizPage.goto('/painel');
-    await expect(bizPage.locator('table tbody tr')).toHaveCount(4);
+    const linhas = bizPage.getByTestId('ultimas-compras').locator('tbody tr');
+    await expect(linhas).toHaveCount(4);
     bizPage.once('dialog', (d) => d.accept());
-    await bizPage.locator('table tbody tr').first().getByRole('button', { name: 'Cancelar' }).click();
-    await expect(bizPage.locator('table tbody tr').first().getByText('Cancelada')).toBeVisible();
+    await linhas.first().getByRole('button', { name: 'Cancelar' }).click();
+    await expect(linhas.first().getByText('Cancelada')).toBeVisible();
     await bizPage.screenshot({ path: `${SHOTS}/empresa-painel.png`, fullPage: true });
     // o saldo usado volta para o cliente
     await cliPage.goto('/app/carteira');
@@ -277,7 +278,7 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await expect(bizPage.getByAltText('Foto da nota enviada pelo cliente')).toBeVisible();
     await bizPage.getByRole('button', { name: 'Confirmar compra' }).click();
     await expect(bizPage.getByText('Notas enviadas por clientes (1)')).toBeHidden();
-    await expect(bizPage.locator('table tbody tr').first()).toContainText(/R\$\s?25,00/);
+    await expect(bizPage.getByTestId('ultimas-compras').locator('tbody tr').first()).toContainText(/R\$\s?25,00/);
   });
 
   test('cliente escolhe receber avisos por SMS', async () => {

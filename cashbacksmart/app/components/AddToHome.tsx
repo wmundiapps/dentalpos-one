@@ -63,7 +63,10 @@ export function AddToHome() {
   };
   return (
     <section className="card tight" aria-label="Instalar o Cashbacksmart" style={{ borderColor: 'var(--green)', borderWidth: 2 }}>
-      <strong>Deixe o Cashbacksmart na tela do seu celular</strong>
+      <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+        <img src="/mascote.png" alt="" width={48} height={48} style={{ borderRadius: 12 }} />
+        <strong>Deixe o Cashbacksmart na tela do seu celular</strong>
+      </div>
       <p className="muted" style={{ margin: '4px 0 8px' }}>Abre com um toque, igual a um app, sem baixar nada.</p>
       <div className="row">
         {deferred ? (

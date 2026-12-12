@@ -50,6 +50,7 @@ export default function Landing() {
           <p className="muted lp-fine">Grátis para você. Loja esqueceu de lançar? Envie a nota fiscal pelo app.</p>
         </div>
 
+        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="lp-mascote" width={320} height={320} />
         <figure className="lp-ticket" aria-label="Exemplo de cashback em um mês">
           <div className="lp-ticket-head">
             <strong>CUPOM DO MÊS</strong>

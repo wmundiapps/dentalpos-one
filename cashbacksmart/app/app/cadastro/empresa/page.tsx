@@ -11,6 +11,7 @@ export default function CadastroEmpresa() {
   return (
     <main className="auth">
       <div className="card" style={{ maxWidth: 620 }}>
+        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="auth-mascote" width={96} height={96} />
         <Link href="/" aria-label="Página inicial">
           <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
         </Link>

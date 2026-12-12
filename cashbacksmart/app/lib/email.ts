@@ -47,7 +47,7 @@ export function campaignHtml(opts: { businessName: string; city: string; subject
   return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#EEF3FF;font-family:Arial,Helvetica,sans-serif;color:#1B2A6B">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#1B2A6B;padding:18px 24px;color:#fff;font-size:20px;font-weight:bold">cashback<span style="color:#FFB627">smart</span></td></tr>
+<tr><td style="background:#1B2A6B;padding:14px 24px;color:#fff;font-size:20px;font-weight:bold"><img src="${process.env.APP_URL || 'https://cashbacksmart.com.br'}/mascote.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px">cashback<span style="color:#FFB627">smart</span></td></tr>
 <tr><td style="padding:24px">
 <p style="margin:0 0 6px;font-size:13px;color:#5A6699">${escapeHtml(opts.businessName)} · ${escapeHtml(opts.city)}</p>
 <h1 style="margin:0 0 16px;font-size:22px">${escapeHtml(opts.subject)}</h1>

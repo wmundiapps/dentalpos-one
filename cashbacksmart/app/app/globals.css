@@ -190,3 +190,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .help-fab { position: fixed; right: 16px; bottom: 84px; z-index: 19; display: inline-flex; align-items: center; gap: 6px; background: var(--coin); color: var(--ink); text-decoration: none;
   font-weight: 700; padding: 10px 16px; border-radius: 999px; box-shadow: 0 8px 20px -8px rgba(27,42,107,.5); }
 @media (min-width: 900px) { .help-fab { bottom: 24px; } }
+
+/* Mascote do Cashbacksmart: presente em todas as telas */
+.auth-mascote { display: block; margin: 0 auto 10px; width: 96px; height: 96px; border-radius: 22px; }
+.mascote-top { border-radius: 9px; margin-right: 8px; vertical-align: middle; }
+.topbar .logo { display: inline-flex; align-items: center; }
