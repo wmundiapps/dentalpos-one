@@ -123,10 +123,10 @@ function mixc(a: string, b: string, k: number): string {
   return '#' + [0, 1, 2].map((i) => Math.round(x[i] * (1 - k) + y[i] * k).toString(16).padStart(2, '0')).join('');
 }
 
-const NEUTRAL = { light: '#E39A8A', mid: '#B8524C', dark: '#5E1830' };
-const SKIN = { light: '#FFD9B8', mid: '#F4A97E', dark: '#B9623F' };
-const TENDON = { light: '#FFFFFF', mid: '#F3E7D3', dark: '#BFAE92' };
-const OUT = '#2A0614';
+const NEUTRAL = { light: '#D8574F', mid: '#D8574F', dark: '#D8574F' };
+const SKIN = { light: '#FFC9A0', mid: '#FFC9A0', dark: '#FFC9A0' };
+const TENDON = { light: '#FFF4DC', mid: '#FFF4DC', dark: '#FFF4DC' };
+const OUT = '#1A0610';
 
 export interface AnatomyOpts { view: View; sex: Sex; worked: Map<MuscleId, Level>; prefix?: string }
 
@@ -143,7 +143,7 @@ export function buildAnatomy(o: AnatomyOpts): APrim[] {
 
   // segundo plano do corpo: silhueta escura que une as peças
   for (const u of UNDER[o.view]) for (const mir of [false, true]) {
-    out.push({ t: 'path', d: smoothClosed(scale(u.pts, u.grp, mir)), fill: '#3B0A1A', stroke: OUT, sw: 1.1 });
+    out.push({ t: 'path', d: smoothClosed(scale(u.pts, u.grp, mir)), fill: '#5A1020', stroke: OUT, sw: 1.1 });
   }
   // cabeça, pescoço
   head(out, o, pre);
@@ -163,25 +163,6 @@ export function buildAnatomy(o: AnatomyOpts): APrim[] {
       out.push({ t: 'clip', id: cid, d });
       if (lvl) out.push({ t: 'path', d, stroke: pal.mid, sw: lvl === 'main' ? 3.6 : 2.4, op: lvl === 'main' ? 0.55 : 0.35, pulse: true });
       out.push({ t: 'path', d, fill: `url(#${gid})` });
-      // fibras
-      if (!mus.skin && !mus.tendon && mus.fib !== undefined) {
-        const ang = ((mir ? -mus.fib : mus.fib) * Math.PI) / 180;
-        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.hypot(x1 - x0, y1 - y0);
-        const dx = Math.sin(ang), dy = -Math.cos(ang); // direção das fibras
-        const nx = -dy, ny = dx;
-        let lines = '';
-        for (let t = -R / 2; t <= R / 2; t += 1.5) {
-          const px = cx + nx * t, py = cy + ny * t;
-          lines += `M${f(px - dx * R)} ${f(py - dy * R)} L${f(px + dx * R)} ${f(py + dy * R)} `;
-        }
-        out.push({ t: 'path', d: lines, stroke: pal.dark, sw: 0.22, op: lvl ? 0.5 : 0.42, clip: cid });
-      }
-      // brilho (reflexo)
-      if (!mus.skin && !mus.tendon) {
-        const hx = mir ? x1 - (x1 - x0) * 0.3 : x0 + (x1 - x0) * 0.3;
-        const a: P = [hx, y0 + (y1 - y0) * 0.2], b: P = [hx + (mir ? -1 : 1) * (x1 - x0) * 0.06, y0 + (y1 - y0) * 0.58];
-        out.push({ t: 'path', d: `M${f(a[0])} ${f(a[1])} Q${f(a[0] + (mir ? -1 : 1) * (x1 - x0) * 0.12)} ${f((a[1] + b[1]) / 2)} ${f(b[0])} ${f(b[1])}`, stroke: '#FFFFFF', sw: 0.9, op: lvl ? 0.75 : 0.5 });
-      }
       // contorno bem definido
       out.push({ t: 'path', d, stroke: lvl ? '#FFFFFF' : OUT, sw: lvl ? 0.75 : 0.65, op: 1 });
       if (lvl) out.push({ t: 'path', d, stroke: OUT, sw: 0.35, op: 0.9 });
@@ -193,7 +174,7 @@ export function buildAnatomy(o: AnatomyOpts): APrim[] {
 
 function vivid(m: MuscleId) {
   const c = MUSCLE_COLOR[m];
-  return { light: mixc(c, '#FFFFFF', 0.55), mid: mixc(c, '#FFFFFF', 0.08), dark: mixc(c, '#000000', 0.45) };
+  return { light: c, mid: c, dark: c };
 }
 
 function head(out: APrim[], o: AnatomyOpts, pre: string) {

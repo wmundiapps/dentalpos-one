@@ -75,10 +75,9 @@ export function Glass({ children, style, radius = 24, tinted = false, waves = fa
     <View style={[{ paddingRight: 7, paddingBottom: 7 }, style]}>
       {/* placa por baixo do cartão: o segundo plano */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: 7, top: 7 }, shape, { overflow: 'hidden' }]}>
-        <LinearGradient colors={[t.primary, t.b, t.c]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.primary }]} />
       </View>
       <View style={[{ overflow: 'hidden', borderWidth: 2, borderColor: t.primary, backgroundColor: tinted ? t.tint : t.card }, shape, glow]}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 0, height: 2, backgroundColor: '#FFFFFF', opacity: t.dark ? 0.55 : 0.9 }} />
         {children}
         {waves && <Waves />}
       </View>
@@ -115,12 +114,11 @@ export function Btn({ title, onPress, kind = 'primary', disabled }: { title: str
   const solid = kind === 'primary' || kind === 'danger';
   const R = 26;
   const shape = { borderTopLeftRadius: R, borderTopRightRadius: 18, borderBottomRightRadius: R, borderBottomLeftRadius: 20 };
-  const glow = Platform.OS === 'web' ? ({ boxShadow: solid ? `0 0 26px ${kind === 'danger' ? t.danger : t.primary}, 0 0 8px ${t.b}` : `0 0 16px -4px ${t.primary}` } as any) : { shadowColor: kind === 'danger' ? t.danger : t.primary, shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } };
+  const glow = Platform.OS === 'web' ? ({ boxShadow: solid ? `0 0 26px ${kind === 'danger' ? t.danger : t.primary}` : `0 0 16px -4px ${t.primary}` } as any) : { shadowColor: kind === 'danger' ? t.danger : t.primary, shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } };
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }}
       style={[{ minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 14, opacity: disabled ? 0.45 : 1 }, shape, glow, !solid && { borderWidth: 2, borderColor: t.primary, backgroundColor: t.card }]}>
-      {solid && <LinearGradient colors={kind === 'danger' ? [t.danger, t.danger] : [t.primary, t.b]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, shape]} pointerEvents="none" />}
-      {solid && <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: 3, height: '42%', borderRadius: 14, backgroundColor: '#FFFFFF', opacity: 0.32 }} />}
+      {solid && <View pointerEvents="none" style={[StyleSheet.absoluteFill, shape, { backgroundColor: kind === 'danger' ? t.danger : t.primary }]} />}
       {solid && !disabled && <Ripples radius={R} />}
       <Text style={{ color: solid ? t.onPrimary : t.accentText, fontSize: 16, fontWeight: '800', textAlign: 'center', letterSpacing: -0.1 }}>{solid ? title : `${title}  →`}</Text>
     </Pressable>

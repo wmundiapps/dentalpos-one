@@ -23,12 +23,12 @@ export interface Theme {
 function build(dark: boolean, id: AccentId): Theme {
   const a = ACCENTS[id] ?? ACCENTS.verde;
   return dark
-    ? { dark, accentId: id, bg: a.bg, grad: [mix(a.bg, '#000000', 0.2), mix(a.bg, a.c, 0.34), mix(a.bg, a.b, 0.42)], card: mix(a.bg, a.b, 0.16), blurTint: 'dark',
+    ? { dark, accentId: id, bg: a.bg, grad: [a.bg, a.bg, a.bg], card: mix(a.bg, a.neon, 0.14), blurTint: 'dark',
         text: '#FFFFFF', sub: '#D3E2F5', primary: a.neon, primaryLight: a.light, accentText: a.neon, onPrimary: '#021016',
-        danger: '#FF7F96', warn: '#FFD84D', line: a.neon + 'AA', glow: a.neon, tint: mix(a.bg, a.neon, 0.3), tintBorder: a.neon, tintSoft: a.neon + '30', b: a.b, c: a.c }
-    : { dark, accentId: id, bg: '#EEFFFB', grad: ['#FFFFFF', mix('#FFFFFF', a.neon, 0.3), mix('#FFFFFF', a.b, 0.34)], card: '#FFFFFF', blurTint: 'light',
+        danger: '#FF7F96', warn: '#FFD84D', line: a.neon + 'AA', glow: a.neon, tint: mix(a.bg, a.neon, 0.26), tintBorder: a.neon, tintSoft: a.neon + '30', b: a.neon, c: a.neon }
+    : { dark, accentId: id, bg: '#EEFFFB', grad: ['#F4FFFC', '#F4FFFC', '#F4FFFC'], card: '#FFFFFF', blurTint: 'light',
         text: '#04121F', sub: '#34495E', primary: a.neon, primaryLight: a.light, accentText: a.ink, onPrimary: '#021016',
-        danger: '#B3261E', warn: '#8A5A00', line: a.ink + 'AA', glow: a.neon, tint: mix('#FFFFFF', a.neon, 0.28), tintBorder: a.ink, tintSoft: a.neon + '33', b: a.b, c: a.c };
+        danger: '#B3261E', warn: '#8A5A00', line: a.ink + 'AA', glow: a.neon, tint: mix('#FFFFFF', a.neon, 0.28), tintBorder: a.ink, tintSoft: a.neon + '33', b: a.neon, c: a.neon };
 }
 function mix(x: string, y: string, k: number): string {
   const f = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);

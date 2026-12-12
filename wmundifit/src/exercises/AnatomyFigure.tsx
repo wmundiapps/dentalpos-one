@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../ui/theme';
 import { buildAnatomy, type APrim, type Level, type Sex, type View as BodyView } from './anatomy';
 import { describeMuscles, MuscleLegend } from './MuscleLegend';
@@ -48,19 +48,12 @@ export function AnatomyFigure({ exercise, sex, view, size = 300, paused = false,
     describeMuscles(exercise.muscles.primary, exercise.muscles.secondary);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignItems: 'center' }}>
-      <View style={{ width: size, height: h + 12, alignItems: 'center', justifyContent: 'center', borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: t.primary, backgroundColor: '#03121A' }}>
+      <View style={{ width: size, height: h + 12, alignItems: 'center', justifyContent: 'center', borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: t.primary, backgroundColor: '#04141C' }}>
         {/* segundo plano: placa com anel e brilho por trás do corpo */}
         <Svg width={size} height={h + 12} style={{ position: 'absolute', zIndex: 0 }} importantForAccessibility="no-hide-descendants">
-          <Defs>
-            <RadialGradient id="bgGlow" cx="50%" cy="48%" r="60%">
-              <Stop offset="0" stopColor={t.primary} stopOpacity={0.55} />
-              <Stop offset="0.6" stopColor={t.b} stopOpacity={0.22} />
-              <Stop offset="1" stopColor="#03121A" stopOpacity={1} />
-            </RadialGradient>
-          </Defs>
-          <Rect x={0} y={0} width={size} height={h + 12} fill="url(#bgGlow)" />
+          <Rect x={0} y={0} width={size} height={h + 12} fill="#04141C" />
           <Circle cx={size / 2} cy={(h + 12) / 2} r={size * 0.46} fill="none" stroke={t.primary} strokeWidth={2.5} opacity={0.95} />
-          <Circle cx={size / 2} cy={(h + 12) / 2} r={size * 0.34} fill="none" stroke={t.b} strokeWidth={2} opacity={0.8} />
+          <Circle cx={size / 2} cy={(h + 12) / 2} r={size * 0.34} fill={t.primary} opacity={0.16} />
           <Rect x={size * 0.22} y={h - 2} width={size * 0.56} height={5} rx={2.5} fill={t.primary} opacity={0.9} />
         </Svg>
         <Svg width={w} height={h} viewBox="0 0 100 210" style={{ position: 'relative', zIndex: 2 }} importantForAccessibility="no-hide-descendants">

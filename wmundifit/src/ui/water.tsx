@@ -28,9 +28,7 @@ export function Waves({ height = 46 }: { height?: number }) {
   };
   return (
     <View pointerEvents="none" onLayout={(e) => setW(Math.max(120, e.nativeEvent.layout.width))} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height, overflow: 'hidden' }}>
-      {layer(x3, t.c, 8, height * 0.45, 0.35, false)}
-      {layer(x1, t.b, 9, height * 0.55, 0.6, false)}
-      {layer(x2, t.primary, 8, height * 0.7, 0.9, true)}
+      {layer(x2, t.primary, 8, height * 0.62, 1, true)}
     </View>
   );
 }
