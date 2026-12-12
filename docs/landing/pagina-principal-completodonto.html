@@ -676,7 +676,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
         <span class="plano__selo">Só para estudantes</span>
         <h3>Acadêmicos de odontologia</h3>
         <p class="plano__preco">Gratuito <span>até a colação + 6 meses</span></p>
-        <p class="plano__cheio">Gratuito até a colação de grau + 6 meses grátis depois. Depois: mensalidade reduzida (50% de desconto) nos 12 meses seguintes</p>
+        <p class="plano__cheio">Gratuito até a colação de grau + 6 meses grátis depois. Depois: mensalidade reduzida (50% de desconto) nos 3 meses seguintes</p>
         <p class="plano__quem">Exclusivo para estudantes de odontologia. Outros períodos: My Students, R$ 23/mês.</p>
         <ul class="plano__itens">
           <li>Agendamento dos pacientes da clínica</li>
@@ -929,6 +929,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 <style>
 #pl-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;font-family:system-ui,Segoe UI,Arial,sans-serif}
 #pl-gate form{background:#fff;color:#1D1D1F;max-width:420px;width:100%;border-radius:16px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#pl-gate[hidden]{display:none!important}
 #pl-gate h2{margin:0 0 6px;font-size:21px}#pl-gate p{margin:0 0 16px;color:#6B6660;font-size:14.5px;line-height:1.5}
 #pl-gate label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
 #pl-gate input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfcac2;border-radius:10px;font-size:16px}
@@ -964,9 +965,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
     if(v("pl-hp")||Date.now()-t0<3000)return erro("Aguarde alguns segundos e tente de novo.");
     bt.disabled=true;bt.textContent="Abrindo...";
     function abre(){try{localStorage.setItem(K,"1")}catch(e){}g.hidden=true;document.documentElement.style.overflow=""}
-    fetch("/api/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname})})
-      .then(function(r){if(!r.ok)throw 0;abre()})
-      .catch(function(){bt.disabled=false;bt.textContent="Abrir a página";erro("Não foi possível enviar agora. Tente de novo.")});
+    var corpo=JSON.stringify({perfil:"Portão da landing",nome:v("pl-n"),email:v("pl-m"),zap:v("pl-w"),canal:"email",mensagem:"Abriu a landing "+location.pathname});
+    abre();
+    try{fetch("/api/contato",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:corpo}).catch(function(){})}catch(e){}
+  
   });
 })();
 </script>
