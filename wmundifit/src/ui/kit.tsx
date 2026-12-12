@@ -1,11 +1,11 @@
 import React, { ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Switch, StyleProp, ViewStyle, TextInputProps, StyleSheet, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter, useSegments, Link } from 'expo-router';
 import { useTheme } from './theme';
 import { LegalFooter } from './LegalFooter';
-import { Waves, Bubbles, Glow, Ripples, DropDot } from './water';
+import { Waves, Bubbles, Ripples, DropDot } from './water';
 
 export function BackBar({ onBack }: { onBack?: () => void }) {
   const t = useTheme();
@@ -23,10 +23,18 @@ export function GlassBackground() {
   const t = useTheme();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <LinearGradient colors={t.grad} style={StyleSheet.absoluteFill} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} />
-      <Glow color={t.primary} size={460} opacity={t.dark ? 0.55 : 0.4} style={{ top: -170, right: -170 }} />
-      <Glow color={t.b} size={420} opacity={t.dark ? 0.42 : 0.3} style={{ bottom: 40, left: -190 }} />
-      <Glow color={t.c} size={300} opacity={t.dark ? 0.34 : 0.22} style={{ top: 300, right: -130 }} />
+      <LinearGradient colors={t.grad} style={StyleSheet.absoluteFill} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} />
+      {/* segundo plano: formas nítidas, em camadas, por baixo dos cartões */}
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+        <Circle cx={380} cy={90} r={190} fill={t.primary} opacity={t.dark ? 0.32 : 0.3} />
+        <Circle cx={380} cy={90} r={190} fill="none" stroke={t.primary} strokeWidth={2.5} opacity={0.9} />
+        <Circle cx={380} cy={90} r={130} fill="none" stroke={t.b} strokeWidth={2} opacity={0.8} />
+        <Circle cx={20} cy={560} r={230} fill={t.b} opacity={t.dark ? 0.32 : 0.28} />
+        <Circle cx={20} cy={560} r={230} fill="none" stroke={t.b} strokeWidth={2.5} opacity={0.9} />
+        <Circle cx={20} cy={560} r={160} fill="none" stroke={t.primary} strokeWidth={2} opacity={0.7} />
+        <Path d="M-20 330 L420 150 L420 215 L-20 395 Z" fill={t.c} opacity={t.dark ? 0.32 : 0.22} />
+        <Path d="M-20 330 L420 150" stroke={t.c} strokeWidth={2.5} opacity={0.95} />
+      </Svg>
       <Bubbles />
     </View>
   );
@@ -39,7 +47,7 @@ export function FooterNav() {
   const item = { flex: 1, minHeight: 48, justifyContent: 'center' as const, alignItems: 'center' as const };
   const txt = { color: t.accentText, fontWeight: '800' as const, fontSize: 15, textAlign: 'center' as const };
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.dark ? t.bg : '#F1FBFB', flexDirection: 'row', paddingBottom: 6, paddingTop: 4 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 2, borderTopColor: t.primary, backgroundColor: t.dark ? t.card : '#FFFFFF', flexDirection: 'row', paddingBottom: 6, paddingTop: 4 }}>
       <Link href="/(tabs)/inicio" replace style={item as any}><Text style={txt}>Início</Text></Link>
       <Link href="/(tabs)/treinar" replace style={item as any}><Text style={txt}>Planejamento</Text></Link>
       <Link href="/(tabs)/medir" replace style={item as any}><Text style={txt}>Medir</Text></Link>
@@ -61,13 +69,19 @@ export function Screen({ children, footer = true, back = true, onBack }: { child
 }
 export function Glass({ children, style, radius = 24, tinted = false, waves = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tinted?: boolean; waves?: boolean }) {
   const t = useTheme();
-  const glow = Platform.OS === 'web' ? ({ boxShadow: `0 0 28px -6px ${t.primary}${tinted ? '' : '88'}, inset 0 1px 0 rgba(255,255,255,0.28)` } as any) : { shadowColor: t.primary, shadowOpacity: tinted ? 0.55 : 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } };
+  const shape = { borderTopLeftRadius: radius, borderTopRightRadius: radius * 1.35, borderBottomRightRadius: radius, borderBottomLeftRadius: radius * 1.4 };
+  const glow = Platform.OS === 'web' ? ({ boxShadow: `0 0 18px 1px ${t.primary}` } as any) : { shadowColor: t.primary, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } };
   return (
-    <View style={[{ borderTopLeftRadius: radius, borderTopRightRadius: radius * 1.35, borderBottomRightRadius: radius, borderBottomLeftRadius: radius * 1.4, overflow: 'hidden', borderWidth: 1, borderColor: tinted ? t.tintBorder : t.line, backgroundColor: t.card }, glow, style]}>
-      <LinearGradient colors={tinted ? [t.tint, t.b + '1F', 'rgba(0,0,0,0)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <View pointerEvents="none" style={{ position: 'absolute', left: -30, top: -50, width: 190, height: 110, borderRadius: 95, backgroundColor: '#FFFFFF', opacity: t.dark ? 0.09 : 0.35, transform: [{ rotate: '-14deg' }] }} />
-      {children}
-      {waves && <Waves />}
+    <View style={[{ paddingRight: 7, paddingBottom: 7 }, style]}>
+      {/* placa por baixo do cartão: o segundo plano */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: 7, top: 7 }, shape, { overflow: 'hidden' }]}>
+        <LinearGradient colors={[t.primary, t.b, t.c]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      </View>
+      <View style={[{ overflow: 'hidden', borderWidth: 2, borderColor: t.primary, backgroundColor: tinted ? t.tint : t.card }, shape, glow]}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 0, height: 2, backgroundColor: '#FFFFFF', opacity: t.dark ? 0.55 : 0.9 }} />
+        {children}
+        {waves && <Waves />}
+      </View>
     </View>
   );
 }
@@ -104,7 +118,7 @@ export function Btn({ title, onPress, kind = 'primary', disabled }: { title: str
   const glow = Platform.OS === 'web' ? ({ boxShadow: solid ? `0 0 26px ${kind === 'danger' ? t.danger : t.primary}, 0 0 8px ${t.b}` : `0 0 16px -4px ${t.primary}` } as any) : { shadowColor: kind === 'danger' ? t.danger : t.primary, shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } };
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }}
-      style={[{ minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 14, opacity: disabled ? 0.45 : 1 }, shape, glow, !solid && { borderWidth: 1, borderColor: t.tintBorder, backgroundColor: t.card }]}>
+      style={[{ minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 14, opacity: disabled ? 0.45 : 1 }, shape, glow, !solid && { borderWidth: 2, borderColor: t.primary, backgroundColor: t.card }]}>
       {solid && <LinearGradient colors={kind === 'danger' ? [t.danger, t.danger] : [t.primary, t.b]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, shape]} pointerEvents="none" />}
       {solid && <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: 3, height: '42%', borderRadius: 14, backgroundColor: '#FFFFFF', opacity: 0.32 }} />}
       {solid && !disabled && <Ripples radius={R} />}
@@ -116,9 +130,9 @@ export function Field({ label, ...p }: { label: string } & TextInputProps) {
   const t = useTheme();
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ color: t.sub, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: t.accentText, fontSize: 13, fontWeight: '700' }}>{label}</Text>
       <TextInput accessibilityLabel={label} placeholderTextColor={t.sub} {...p}
-        style={{ color: t.text, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 13, fontSize: 16, backgroundColor: t.dark ? 'rgba(255,255,255,0.04)' : '#FFFFFF', minHeight: 50 }} />
+        style={{ color: t.text, borderWidth: 2, borderColor: t.primary, borderRadius: 14, padding: 13, fontSize: 16, backgroundColor: t.card, minHeight: 50 }} />
     </View>
   );
 }
@@ -130,8 +144,8 @@ export function Chips<T extends string>({ options, value, onChange, multi }: { o
       {options.map((o) => (
         <Pressable key={o.id} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ selected: sel(o.id), checked: sel(o.id) }}
           onPress={() => onChange(multi ? (sel(o.id) ? (value as T[]).filter((x) => x !== o.id) : [...(value as T[]), o.id]) : o.id)}
-          style={{ paddingVertical: 10, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: sel(o.id) ? t.primary : t.line, backgroundColor: sel(o.id) ? t.tint : 'transparent', minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: sel(o.id) ? t.accentText : t.text, fontSize: 14, fontWeight: sel(o.id) ? '800' : '500' }}>{o.label}</Text>
+          style={{ paddingVertical: 10, paddingHorizontal: 15, borderRadius: 999, borderWidth: 2, borderColor: t.primary, backgroundColor: sel(o.id) ? t.primary : t.card, minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: sel(o.id) ? t.onPrimary : t.text, fontSize: 14, fontWeight: sel(o.id) ? '800' : '600' }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>

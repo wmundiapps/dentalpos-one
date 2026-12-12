@@ -23,12 +23,12 @@ export interface Theme {
 function build(dark: boolean, id: AccentId): Theme {
   const a = ACCENTS[id] ?? ACCENTS.verde;
   return dark
-    ? { dark, accentId: id, bg: a.bg, grad: [a.bg, mix(a.bg, a.c, 0.10), mix(a.bg, a.b, 0.14)], card: 'rgba(255,255,255,0.06)', blurTint: 'dark',
-        text: '#F2F8FF', sub: '#9FB0C8', primary: a.neon, primaryLight: a.light, accentText: a.neon, onPrimary: '#04101A',
-        danger: '#FF8FA3', warn: '#FFD27A', line: a.neon + '40', glow: a.neon, tint: a.neon + '2E', tintBorder: a.neon + '99', tintSoft: a.neon + '18', b: a.b, c: a.c }
-    : { dark, accentId: id, bg: '#F1FBFB', grad: ['#F1FBFB', mix('#F1FBFB', a.neon, 0.16), mix('#F1FBFB', a.b, 0.18)], card: 'rgba(255,255,255,0.78)', blurTint: 'light',
-        text: '#0A1A2A', sub: '#4E6277', primary: a.neon, primaryLight: a.light, accentText: a.ink, onPrimary: '#04101A',
-        danger: '#B3261E', warn: '#8A5A00', line: a.ink + '40', glow: a.neon, tint: a.neon + '40', tintBorder: a.ink + '77', tintSoft: a.neon + '26', b: a.b, c: a.c };
+    ? { dark, accentId: id, bg: a.bg, grad: [mix(a.bg, '#000000', 0.2), mix(a.bg, a.c, 0.34), mix(a.bg, a.b, 0.42)], card: mix(a.bg, a.b, 0.16), blurTint: 'dark',
+        text: '#FFFFFF', sub: '#D3E2F5', primary: a.neon, primaryLight: a.light, accentText: a.neon, onPrimary: '#021016',
+        danger: '#FF7F96', warn: '#FFD84D', line: a.neon + 'AA', glow: a.neon, tint: mix(a.bg, a.neon, 0.3), tintBorder: a.neon, tintSoft: a.neon + '30', b: a.b, c: a.c }
+    : { dark, accentId: id, bg: '#EEFFFB', grad: ['#FFFFFF', mix('#FFFFFF', a.neon, 0.3), mix('#FFFFFF', a.b, 0.34)], card: '#FFFFFF', blurTint: 'light',
+        text: '#04121F', sub: '#34495E', primary: a.neon, primaryLight: a.light, accentText: a.ink, onPrimary: '#021016',
+        danger: '#B3261E', warn: '#8A5A00', line: a.ink + 'AA', glow: a.neon, tint: mix('#FFFFFF', a.neon, 0.28), tintBorder: a.ink, tintSoft: a.neon + '33', b: a.b, c: a.c };
 }
 function mix(x: string, y: string, k: number): string {
   const f = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);

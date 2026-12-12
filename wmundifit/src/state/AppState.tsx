@@ -13,7 +13,7 @@ interface AppData {
 interface Ctx extends AppData {
   update: (patch: Partial<AppData>) => Promise<void>;
 }
-const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'escuro', accent: 'verde', figStyle: 'simples', figSex: 'auto' };
+const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'escuro', accent: 'verde', figStyle: 'realista', figSex: 'auto' };
 const C = createContext<Ctx>({ ...initial, update: async () => {} });
 export const useApp = () => useContext(C);
 
@@ -24,7 +24,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const [onboarded, name, form, reminders, calibration, theme, accent, figStyle, figSex] = await Promise.all([
         getKv('onboarded', false), getKv('name', ''), getKv('form', EMPTY_FORM), getKv('reminders', DEFAULT_REMINDERS),
         getKv('calibration', DEFAULT_CALIBRATION), getKv<ThemeMode>('theme', 'escuro'), getKv<AccentId>('accent', 'verde'),
-        getKv<AppData['figStyle']>('figStyle', 'simples'), getKv<AppData['figSex']>('figSex', 'auto'),
+        getKv<AppData['figStyle']>('figStyle', 'realista'), getKv<AppData['figSex']>('figSex', 'auto'),
       ]);
       setThemeMode(theme); setAccent(accent);
       setD({ ready: true, onboarded, name, form, age: ageFromBirth(form.birthDate) || 0, reminders, calibration, theme, accent, figStyle, figSex });

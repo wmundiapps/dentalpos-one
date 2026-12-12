@@ -10,6 +10,8 @@ interface Props {
   exercise: Exercise;
   size?: number;
   paused?: boolean;
+  /** Mostra a legenda dos músculos (padrão: sim). */
+  legend?: boolean;
 }
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -99,7 +101,7 @@ export function AccessoryShape({ acc, pose, line }: { acc?: Accessory; pose: Pos
 }
 
 /** Boneco de articulações que alterna entre a pose A e a pose B, destacando os músculos trabalhados. */
-export function ExerciseFigure({ exercise, size = 280, paused = false }: Props) {
+export function ExerciseFigure({ exercise, size = 280, paused = false, legend = true }: Props) {
   const t = useTheme();
   const isDark = t.dark;
   const neutral = isDark ? BODY_NEUTRAL.dark : BODY_NEUTRAL.light;
@@ -185,7 +187,7 @@ export function ExerciseFigure({ exercise, size = 280, paused = false }: Props) 
           <Circle key={i} cx={p[0]} cy={p[1]} r={1.5} fill={joint} />
         ))}
       </Svg>
-      <MuscleLegend primary={exercise.muscles.primary} secondary={exercise.muscles.secondary} />
+      {legend && <MuscleLegend primary={exercise.muscles.primary} secondary={exercise.muscles.secondary} />}
     </View>
   );
 }
