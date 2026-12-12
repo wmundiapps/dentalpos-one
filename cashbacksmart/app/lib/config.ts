@@ -27,6 +27,7 @@ export const config = {
   adsMinTopupCents: int('ADS_MIN_TOPUP_CENTS', 5000),
   redemptionCodeMinutes: int('REDEMPTION_CODE_MINUTES', 15),
   // Teto de cashback: nunca mais que 50% do valor da compra (5000 = 50%) e um limite absoluto por compra (centavos)
+  minCashbackBps: int('MIN_CASHBACK_BPS', 50),
   maxCashbackBps: int('MAX_CASHBACK_BPS', 5000),
   maxCashbackPerPurchaseCents: int('MAX_CASHBACK_PER_PURCHASE_CENTS', 100000),
   platformNoticeEmail: process.env.PLATFORM_NOTICE_EMAIL || '',

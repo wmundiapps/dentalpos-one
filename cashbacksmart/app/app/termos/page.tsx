@@ -36,6 +36,7 @@ export default function Termos() {
         poderá ser bloqueada. Se você desconfiar de fraude, fale com a plataforma pelo suporte e registre denúncia na <strong>delegacia de crimes cibernéticos</strong>.
       </p>
       <p>
+        O percentual de cada loja vai de 0,5% a 50% da compra. Em caso de erro ou de demanda judicial, a responsabilidade da loja fica limitada a esse percentual sobre a compra comprovada pela nota fiscal.
         A comprovação do cashback é feita com a <strong>apresentação da nota fiscal</strong> e o <strong>confronto dos dados de percentual</strong> informados pela loja e pelo cliente. O
         cliente reconhece que valores irreais, ou fruto de erro, fraude ou manipulação, não são devidos e não podem ser cobrados da plataforma nem da loja. A loja, o cliente e a
         plataforma recebem um e-mail a cada cashback gerado, com valor e percentual, para conferência.

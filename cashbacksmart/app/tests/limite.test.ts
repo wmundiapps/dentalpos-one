@@ -16,6 +16,8 @@ describe('trava de cashback', () => {
   it('bloqueia regra e cadastro acima de 50%; exige o aviso legal do cliente', async () => {
     const b = await registerBusiness({ name: 'Dono L', email: 'dono-limite@t.com', phone: '44988880000', password: 'Senha#2026ok', city: 'Maringá', state: 'PR', businessName: 'Loja L', cnpj: genCNPJ(321), category: 'Alimentação', cashbackKind: 'percent', cashbackValue: 500, acceptAds: true });
     await expect(saveRule(b.businessId, b.id, { title: 'Alta', kind: 'percent', value: 5100 })).rejects.toThrow('50%');
+    await expect(saveRule(b.businessId, b.id, { title: 'Baixa', kind: 'percent', value: 49 })).rejects.toThrow('0,5%');
+    await saveRule(b.businessId, b.id, { title: 'Mín', kind: 'percent', value: 50 });
     await saveRule(b.businessId, b.id, { title: 'Máx', kind: 'percent', value: 5000 });
     await expect(registerBusiness({ name: 'Dono M', email: 'dono-limite2@t.com', phone: '44988880000', password: 'Senha#2026ok', city: 'Maringá', state: 'PR', businessName: 'Loja M', cnpj: genCNPJ(322), category: 'Alimentação', cashbackKind: 'percent', cashbackValue: 6000, acceptAds: true })).rejects.toThrow('50%');
     await expect(registerConsumer({ name: 'Cli L', email: 'cli-limite@t.com', phone: '44991112222', password: 'Senha#2026ok', city: 'Maringá', state: 'PR', cpf: genCPF(654), acceptAds: true } as any)).rejects.toThrow('aviso legal');

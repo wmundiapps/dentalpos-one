@@ -152,6 +152,7 @@ export async function createBusinessFor(c: PoolClient, ownerId: string, d: { bus
   if (!d.cnpj || !isValidCNPJ(d.cnpj)) throw new UserError('Informe um CNPJ válido (usado para reconhecer as notas fiscais da loja)');
   const dup = await one('select 1 from businesses where cnpj = $1', [d.cnpj], c);
   if (dup) throw new UserError('Já existe uma empresa com este CNPJ');
+  if (d.cashbackKind === 'percent' && d.cashbackValue < config.minCashbackBps) throw new UserError('O cashback mínimo é de 0,5% da compra');
   if (d.cashbackKind === 'percent' && d.cashbackValue > config.maxCashbackBps) throw new UserError(`O cashback não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   if (d.welcome && d.welcome.kind === 'percent' && d.welcome.value > config.maxCashbackBps) throw new UserError(`A promoção não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   const b = await one<{ id: string }>(
