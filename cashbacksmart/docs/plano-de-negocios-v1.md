@@ -9,7 +9,7 @@ Oct 15, 2026 · @Robson Ravel De Oliveira
 Veredito: viável, com lucro operacional já no primeiro ano no cenário-base. O modelo atualizado é assinatura para os dois lados, zero funcionários (robôs fazem atendimento, cobrança, antifraude e monitoramento) e R$ 1 milhão por mês em anúncios no Meta e no TikTok.
 
 - **Pessoa física:** 30 dias grátis, depois R$ 4/mês, cobrados uma vez por ano (R$ 48).
-- **Loja:** 30 dias grátis, depois R$ 50/mês + 20% sobre o cashback concedido; e-mails locais inclusos e pacotes nacionais à parte.
+- **Loja:** 30 dias grátis, depois R$ 49,90/mês, sem taxa sobre o cashback (decisão de 12/12/2026); Cashbacksmart Ads pré-pago por mensagem a partir de 500 clientes na base; e-mails locais inclusos e pacotes nacionais à parte.
 - **Cashback:** crédito de desconto na própria loja, em valor fixo ou percentual. O dinheiro não passa pela conta da WMundi.
 - **Apple e Google:** cobrança feita fora da loja de apps (Pix/cartão via Asaas), como serviço usado no mundo físico (regra 3.1.3(e) da Apple). Comissão zero; se a Apple exigir, o pior caso é 15% via link externo no Brasil.
 
@@ -37,7 +37,8 @@ Duas pontas pagam assinatura, e a loja paga também pelo resultado. A loja defin
 | --- | --- | --- |
 | Assinatura pessoa física | Consumidor | R$ 4/mês, cobrado R$ 48 por ano, após 30 dias grátis |
 | Assinatura da loja | Empresa | R$ 50/mês (R$ 600/ano), após 30 dias grátis |
-| Taxa sobre o cashback | Empresa | 20% do cashback concedido, na fatura mensal |
+| Taxa sobre o cashback | Empresa | Removida em 12/12/2026 (R$ 0) |
+| Cashbacksmart Ads | Empresa | R$ 0,10 por mensagem enviada, pré-pago (a confirmar); 1ª campanha grátis |
 | Campanhas locais por e-mail | Empresa | 4 por mês inclusas, para clientes da mesma cidade |
 | Pacotes nacionais | Empresa | R$ 99 (10 mil e-mails) a R$ 4.900 (1 milhão) |
 

@@ -15,6 +15,7 @@ import { createLeadPage, createPlatformLeadPage, setLeadPageActive, setLeadStatu
 import { sha256 } from '@/lib/security';
 import { sendPhoneCode, verifyPhoneCode } from '@/lib/services/phone';
 import { createCampaign, processOutbox } from '@/lib/services/campaigns';
+import { approveAdsCampaign, buyAdsCredit, cancelAdsCampaign, createAdsCampaign } from '@/lib/services/ads';
 import { updateBusiness, setBusinessStatus } from '@/lib/services/catalog';
 import { parseBRL, brl, onlyDigits } from '@/lib/format';
 import { welcome } from '@/lib/services/notify';
@@ -327,6 +328,44 @@ export async function buyPackageAction(_: ActionState, f: FormData): Promise<Act
     await buyPackage(business.id, session.userId, s(f, 'packageId'));
     revalidatePath('/painel/faturas');
     return { ok: 'Pedido criado. Pague a fatura em Faturas para liberar os e-mails.' };
+  });
+}
+
+export async function adsTopupAction(_: ActionState, f: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { session, business } = await requireBusiness();
+    await buyAdsCredit(business.id, session.userId, parseBRL(s(f, 'amount')));
+    revalidatePath('/painel/ads');
+    revalidatePath('/painel/faturas');
+    return { ok: 'Recarga criada. Pague a fatura em Faturas para liberar o saldo.' };
+  });
+}
+
+export async function adsCreateAction(_: ActionState, f: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { session, business } = await requireBusiness();
+    const when = s(f, 'scheduledAt');
+    const r = await createAdsCampaign({ businessId: business.id, actorId: session.userId, subject: s(f, 'subject'), body: s(f, 'body'), scheduledAt: when ? new Date(when + ':00-03:00') : null });
+    revalidatePath('/painel/ads');
+    return { ok: `Campanha revisada para ${r.recipients.toLocaleString('pt-BR')} clientes. ${r.free ? 'Este primeiro envio é grátis.' : `Custo: ${brl(r.costCents)}.`} Confira abaixo e aprove o envio.` };
+  });
+}
+
+export async function adsApproveAction(_: ActionState, f: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { session, business } = await requireBusiness();
+    const r = await approveAdsCampaign(s(f, 'campaignId'), business.id, session.userId);
+    revalidatePath('/painel/ads');
+    return { ok: `Aprovada! ${r.recipients.toLocaleString('pt-BR')} mensagens na fila de envio.` };
+  });
+}
+
+export async function adsCancelAction(_: ActionState, f: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { session, business } = await requireBusiness();
+    const r = await cancelAdsCampaign(s(f, 'campaignId'), business.id, session.userId);
+    revalidatePath('/painel/ads');
+    return { ok: r.refundCents ? `Cancelada. ${brl(r.refundCents)} voltaram ao seu saldo.` : 'Campanha cancelada.' };
   });
 }
 

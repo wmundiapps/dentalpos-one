@@ -77,6 +77,7 @@ async function createInvoice(c: PoolClient, sub: Sub, periodEnd: Date, now: Date
   return inv!.id;
 }
 
+export const attachChargeFor = (id: string, p: PaymentProvider) => attachCharge(id, p);
 async function attachCharge(invoiceId: string, provider: PaymentProvider) {
   if (provider.name === 'manual') return;
   const inv = await one<any>(
@@ -182,9 +183,28 @@ export async function markInvoicePaid(invoiceId: string, now = new Date(), actor
       );
       await c.query('update package_orders set credited_at=$2 where id=$1', [o.id, now]);
     }
+    await creditAdsTopups(c, invoiceId, now);
     await c.query(`insert into audit_log (actor_id, action, data) values ($1,'invoice_paid',$2)`, [actorId, { invoiceId }]);
     return { already: false };
   });
+}
+
+/** Chamado dentro da transação que marca a fatura como paga */
+async function creditAdsTopups(c: PoolClient, invoiceId: string, now: Date) {
+  const rows = await q<{ id: string; business_id: string; amount_cents: string }>(
+    'select id, business_id, amount_cents from ads_topups where invoice_id=$1 and credited_at is null for update',
+    [invoiceId],
+    c,
+  );
+  for (const t of rows) {
+    await c.query(
+      `insert into ads_wallets (business_id, balance_cents) values ($1,$2)
+       on conflict (business_id) do update set balance_cents = ads_wallets.balance_cents + excluded.balance_cents`,
+      [t.business_id, t.amount_cents],
+    );
+    await c.query(`insert into ads_ledger (business_id, kind, amount_cents) values ($1,'topup',$2)`, [t.business_id, t.amount_cents]);
+    await c.query('update ads_topups set credited_at=$2 where id=$1', [t.id, now]);
+  }
 }
 
 export async function markPaidByProviderRef(provider: string, ref: string, externalRef?: string | null) {

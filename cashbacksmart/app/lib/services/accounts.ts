@@ -81,6 +81,10 @@ function addDays(d: Date, days: number) {
   return new Date(d.getTime() + days * 86400000);
 }
 
+/** Versão do texto de consentimento de promoções (muda quando o texto legal mudar) */
+export const PROMO_CONSENT_VERSION = 'v2-2026-12';
+export const PROMO_CHANNELS = ['app', 'email', 'sms', 'whatsapp', 'telegram'];
+
 async function insertUser(c: PoolClient, role: string, d: { name: string; email: string; phone: string; password: string; city: string; state: string; cpf?: string | null; referredBy?: string | null }) {
   const dup = await one('select 1 from users where lower(email) = lower($1)', [d.email], c);
   if (dup) throw new UserError('Já existe uma conta com este e-mail');
@@ -99,6 +103,9 @@ async function insertUser(c: PoolClient, role: string, d: { name: string; email:
     [role, d.name, d.email, d.phone, d.cpf || null, hash, d.city, d.state, member, referral, d.referredBy || null],
     c,
   );
+  if (role === 'consumer') {
+    await c.query(`update users set promo_consent_at=now(), promo_consent_version=$2, promo_channels=$3 where id=$1`, [u!.id, PROMO_CONSENT_VERSION, PROMO_CHANNELS]);
+  }
   return u!.id;
 }
 

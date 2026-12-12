@@ -42,10 +42,18 @@ export default function Termos() {
         autoriza expressamente que a loja da oferta (ou até 3 lojas da categoria e cidade, nas páginas do Cashbacksmart) receba nome, celular e e-mail para entrar em contato. Fotos
         de notas fiscais são vistas apenas pela loja da compra e por você. Para acessar, corrigir ou excluir seus dados, escreva para privacidade@cashbacksmart.com.br.
       </p>
+      <h3 id="promocoes">5.1 Promoções e autorização de contato</h3>
+      <p>
+        O Cashbacksmart e as empresas participantes podem oferecer promoções, cupons, campanhas e divulgações a todos os participantes e usuários, dentro do aplicativo. Ao criar a
+        conta e marcar a caixa de aceite, você autoriza expressamente receber promoções no aplicativo e também por e-mail, SMS, WhatsApp e Telegram, nos dados que você informou.
+        As empresas só falam com os clientes que já compraram nelas, pelo serviço Cashbacksmart Ads, e nunca recebem seu e-mail ou celular nessas campanhas: o envio é feito por nós.
+        Registramos a data e a versão do aceite. Você pode revogar essa autorização a qualquer momento (link de descadastro nos e-mails ou na sua
+        conta), sem perder o saldo e sem custo; avisos do seu cashback e de segurança continuam sendo enviados, porque fazem parte do serviço.
+      </p>
       <h2>6. Empresas</h2>
       <p>
         A empresa é responsável pelas ofertas que publica, pelo lançamento correto das compras e pelo desconto concedido no resgate. O conteúdo das campanhas deve ser verdadeiro e
-        respeitar o Código de Defesa do Consumidor. Empresas inadimplentes têm lançamentos e campanhas pausados até a regularização.
+        respeitar o Código de Defesa do Consumidor. Com 500 clientes na base, a empresa pode contratar o Cashbacksmart Ads: campanhas pré-pagas, cobradas por mensagem enviada, que passam por revisão e só saem depois da aprovação do dono. Empresas inadimplentes têm lançamentos e campanhas pausados até a regularização.
       </p>
     </main>
   );

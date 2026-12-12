@@ -113,9 +113,9 @@ export async function processOutbox(maxEmails = 1000, sender: MailSender = mailS
   while (sent + failed < maxEmails) {
     const batch = await tx(async (c) => {
       const rows = await q<{ id: string; to_email: string; user_id: string; subject: string; html: string; campaign_id: string }>(
-        `select id, to_email, user_id, subject, html, campaign_id from email_outbox where status='pending' and attempts < 3
+        `select id, to_email, user_id, subject, html, campaign_id from email_outbox where status='pending' and attempts < 3 and (send_after is null or send_after <= $1)
          order by id limit 100 for update skip locked`,
-        [],
+        [now],
         c,
       );
       if (!rows.length) return [];
@@ -146,7 +146,7 @@ export async function processOutbox(maxEmails = 1000, sender: MailSender = mailS
   }
   // Atualiza o status das campanhas
   await q(
-    `update campaigns c set sent_count = s.sent, status = case when s.pending = 0 then 'sent' else 'sending' end,
+    `update campaigns c set sent_count = s.sent, status = case when s.pending = 0 then 'sent' when s.sent > 0 then 'sending' else c.status end,
        sent_at = case when s.pending = 0 then coalesce(c.sent_at, $1) else c.sent_at end
      from (select campaign_id, count(*) filter (where status='sent') sent, count(*) filter (where status='pending') pending
            from email_outbox where campaign_id in (select id from campaigns where status in ('queued','sending')) group by campaign_id) s
@@ -177,14 +177,15 @@ export async function audienceSize(businessId: string) {
 }
 
 /** Ofertas no app: campanhas da cidade + nacionais recentes */
-export async function feedFor(state: string, city: string, limit = 20) {
+export async function feedFor(state: string, city: string, limit = 20, userId?: string) {
   return q<any>(
     `select c.id, c.subject, c.body, c.scope, c.created_at, b.id business_id, b.name business, b.category, b.neighborhood
      from campaigns c join businesses b on b.id=c.business_id
      where c.status in ('sending','sent') and b.status='active' and (
        (c.scope='local' and c.target_state=$1 and lower(c.target_city)=lower($2))
        or (c.scope='national' and (c.target_state is null or c.target_state=$1))
+       or (c.scope='ads' and $4::uuid is not null and exists (select 1 from purchases p where p.consumer_id=$4::uuid and p.business_id=c.business_id and p.status='confirmed'))
      ) order by c.created_at desc limit $3`,
-    [state, city, limit],
+    [state, city, limit, userId || null],
   );
 }

@@ -1,7 +1,7 @@
 # Cashbacksmart — textos de anúncios
 
 Público A = pessoa física (conta grátis; Premium opcional de R$ 4/mês para o saldo nunca vencer).
-Público B = lojas (promoção de inauguração: 6 meses de mensalidade grátis; depois R$ 49,90/mês + 20% do cashback usado; cancelamento sem multa).
+Público B = lojas (30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o cashback; cancelamento sem multa).
 Imagens prontas na pasta `out/`: `cupom-*` e `conta-*` para o público A, `loja-*` para o público B.
 Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/empresa (B). Para captar contatos de lojistas ou clientes por cidade, use as páginas de captação (/l/...).
 
@@ -15,10 +15,10 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 **Botão:** Instalar agora / Cadastre-se
 
 ### Público B
-**Texto principal 1:** APROVEITE: promoção de inauguração com 6 meses de mensalidade grátis. Dê cashback do seu jeito e faça o cliente voltar para usar na sua loja. Sem maquininha: o caixa lança pelo celular, ou o próprio cliente cadastra a nota no QR do balcão.
-**Texto principal 2:** Garantia: cancele quando quiser, sem multa e sem perguntas. Você paga só até o mês em uso. Depois dos 6 meses, R$ 49,90 por mês + 20% só do cashback que o cliente usar.
+**Texto principal 1:** APROVEITE: 30 dias de mensalidade grátis. Dê cashback do seu jeito e faça o cliente voltar para usar na sua loja. Sem maquininha: o caixa lança pelo celular, ou o próprio cliente cadastra a nota no QR do balcão.
+**Texto principal 2:** Garantia: cancele quando quiser, sem multa e sem perguntas. Você paga só até o mês em uso. Depois dos 30 dias, R$ 49,90 por mês e nada sobre o cashback.
 **Texto principal 3:** Receba contatos de clientes novos direto no seu WhatsApp com as páginas de captação do Cashbacksmart. Inclusas no plano.
-**Títulos:** 6 meses de mensalidade grátis · Seu cliente volta · Sem multa, sem fidelidade
+**Títulos:** 30 dias de mensalidade grátis · Seu cliente volta · Sem multa, sem fidelidade
 **Botão:** Cadastre-se
 
 ## TikTok e Reels (roteiros de 15 a 20 segundos, vertical)
@@ -37,7 +37,7 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 **Roteiro 3 — lojista**
 0–3 s: dono de loja atrás do balcão. Texto: "Meu cliente sumiu."
 3–10 s: cliente apontando o celular para o QR do balcão. Narração: "Agora eu dou cashback e ele volta pra usar aqui."
-10–15 s: "APROVEITE: 6 meses de mensalidade grátis. Cancele quando quiser." Logo.
+10–15 s: "APROVEITE: 30 dias de mensalidade grátis. Cancele quando quiser." Logo.
 
 ## Google Ads (pesquisa responsiva)
 
@@ -54,14 +54,14 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 - Conta grátis. Loja esqueceu de lançar? Cadastre a nota pelo QR ou por foto.
 
 ### Público B — títulos (até 30 caracteres)
-- 6 meses de mensalidade grátis
+- 30 dias de mensalidade grátis
 - Fidelidade para sua loja
 - Cashback para seus clientes
 - Cancele sem multa
 - QR no caixa, sem maquininha
 
 ### Público B — descrições (até 90 caracteres)
-- Promoção de inauguração: 6 meses grátis. Depois R$ 49,90/mês + 20% do cashback usado.
+- 30 dias grátis. Depois R$ 49,90/mês, sem taxa sobre o cashback.
 - Sem fidelidade: cancele quando quiser, sem multa. Pague só até o mês em uso.
 
 ## Palavras-chave sugeridas (Google)

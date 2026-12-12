@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const items: NavItem[] = [
   { href: '/app', label: 'Início', icon: <IconHome />, exact: true },
   { href: '/app/lojas', label: 'Lojas', icon: <IconStore /> },
+  { href: '/app/ofertas', label: 'Ofertas', icon: <IconStore /> },
   { href: '/app/codigo', label: 'Meu código', icon: <IconQr /> },
   { href: '/app/carteira', label: 'Carteira', icon: <IconWallet /> },
   { href: '/app/conta', label: 'Conta', icon: <IconUser /> },

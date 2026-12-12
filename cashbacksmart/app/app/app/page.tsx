@@ -14,7 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   const { userId } = await requireRole('consumer');
   const sp = await searchParams;
   const [user, wallet, sub] = await Promise.all([getUser(userId), walletSummary(userId), subscriptionOf({ userId })]);
-  const [stores, feed] = await Promise.all([businessesIn(user!.state, user!.city, { limit: 6 }), feedFor(user!.state, user!.city, 10)]);
+  const [stores, feed] = await Promise.all([businessesIn(user!.state, user!.city, { limit: 6 }), feedFor(user!.state, user!.city, 10, userId)]);
   const available = wallet.reduce((s, w) => s + Number(w.available), 0);
   const pending = wallet.reduce((s, w) => s + Number(w.pending), 0);
   const firstName = user!.name.split(' ')[0];

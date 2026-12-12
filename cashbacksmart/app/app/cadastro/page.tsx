@@ -38,7 +38,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
             <label className="check">
               <input type="checkbox" name="acceptAds" required />
               <span>
-                Aceito receber ofertas das empresas participantes e avisos do meu cashback no app, por e-mail e por WhatsApp ou SMS, e concordo com os <Link href="/termos">termos de uso e privacidade</Link>.
+                Aceito receber promoções do Cashbacksmart e das empresas participantes no app e também por e-mail, SMS, WhatsApp e Telegram, além de avisos do meu cashback, e concordo com os <Link href="/termos#privacidade">termos de uso e privacidade</Link>. Posso cancelar quando quiser.
               </span>
             </label>
           </div>

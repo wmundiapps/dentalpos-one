@@ -6,7 +6,7 @@ import { rateLimit } from '../security';
 /** Tudo o que o Cashbacksmart guarda sobre o cliente, em formato legível (LGPD art. 18) */
 export async function exportUserData(userId: string) {
   const user = await one<any>(
-    `select id, role, name, email, phone, cpf, city, state, member_code, referral_code, email_optin, notify_channel,
+    `select id, role, name, email, phone, cpf, city, state, member_code, referral_code, email_optin, notify_channel, promo_consent_at, promo_consent_version, promo_channels,
             phone_verified_at, premium_until, totp_enabled, created_at
      from users where id=$1`,
     [userId],

@@ -16,7 +16,7 @@ Você também recebe as ofertas das lojas da sua cidade e acompanha saldo, valid
 
 Grátis. Quer que o saldo nunca vença? Assine o Premium por R$ 4 por mês, cobrados uma vez por ano.
 
-Tem uma loja? Aproveite a promoção de inauguração: 6 meses de mensalidade grátis, sem multa para cancelar. Escolha o cashback em percentual ou valor fixo e lance as compras pelo celular.
+Tem uma loja? Aproveite: 30 dias de mensalidade grátis, depois R$ 49,90 por mês, sem taxa sobre o cashback e sem multa para cancelar. Escolha o cashback em percentual ou valor fixo e lance as compras pelo celular.
 
 **Categoria:** Compras (Apple) / Compras (Google)
 **Classificação:** Livre

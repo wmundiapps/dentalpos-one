@@ -13,6 +13,7 @@ const items: NavItem[] = [
   { href: '/painel/lancar', label: 'Lançar compra', icon: <IconPlus /> },
   { href: '/painel/regras', label: 'Cashback', icon: <IconRules /> },
   { href: '/painel/campanhas', label: 'Campanhas', icon: <IconMail /> },
+  { href: '/painel/ads', label: 'Ads', icon: <IconMail /> },
   { href: '/painel/empresa', label: 'Empresa', icon: <IconMore /> },
 ];
 

@@ -1,13 +1,34 @@
-# Cashbacksmart: suas tarefas para colocar no ar
+# Cashbacksmart: checklist mestre de lançamento (atualizado em 12/12/2026)
 
-Tudo o que dava para construir sozinho já está pronto e testado (67 testes de regras, 24 de ponta a ponta, build e tipos limpos).
-O que sobra abaixo só você pode fazer: contas, senhas, pagamentos e decisões. **Nunca cole senha, chave ou token no chat.** Digite direto na tela de destino.
+Regra: uma tarefa por vez. Nunca cole senha, chave ou token no chat; digite direto na tela de destino.
 
-Faça na ordem. Cada passo é curto. Marque aqui o que já fez.
+## Já feito
+- [x] Site no ar em https://cashbacksmart.com.br (Vercel) e banco Supabase "Cashbacksmart" conectado (`/api/health` ok).
+- [x] Modelo comercial: 30 dias grátis, depois R$ 49,90/mês, **sem taxa sobre o cashback** (12/12/2026).
+- [x] Cashbacksmart Ads (código pronto): libera com 500 clientes na base; pré-pago por mensagem; revisão automática; o dono aprova; agendamento; 1ª campanha grátis.
+- [x] Termos/privacidade com cláusula de promoções (app, e-mail, SMS, WhatsApp, Telegram) e aceite registrado com data e versão.
+- [x] Aba Ofertas no app do cliente; landing com 30 dias; contrato da loja em minuta.
+- [x] Conta Apple Developer e Google Play paga.
+
+## Falta (nesta ordem)
+1. [ ] **PR e banco**: abrir o PR; colar a migração 009 (`db/migrations/009_ads_consentimento.sql`) no SQL Editor do projeto **Cashbacksmart**; só então publicar.
+2. [ ] **E-mail**: registros DNS do Resend na Registro.br (SPF/DKIM) e confirmar o domínio no Resend.
+3. [ ] **Ligar os robôs**: variável `CASHBACKSMART_ATIVO=true` no GitHub.
+4. [ ] **Administrador**: criar o admin (`npm run seed`, num computador).
+5. [ ] **Cobrança**: conta Asaas, chave da API e webhook (necessário para mensalidade e recarga do Ads).
+6. [ ] **Captcha** (Turnstile) e **SMS/WhatsApp** (Twilio, Meta) para os avisos; Telegram fica para depois (hoje o aceite já cobre o canal).
+7. [ ] **Revisão jurídica** (Dra. Roberta): `/termos` (cláusula 5.1 e 6), contrato da loja (itens 3.1 a 3.5), política de privacidade.
+8. [ ] **Confirmar preços do Ads**: R$ 0,10 por mensagem e recarga mínima de R$ 50 (`ADS_PRICE_PER_MESSAGE_CENTS`, `ADS_MIN_TOPUP_CENTS`).
+9. [ ] **E-mails do domínio**: ofertas@, privacidade@, alertas@.
+10. [ ] **Apps Apple e Google**: Firebase; certificados e chaves de assinatura; workflows Android/iOS; fichas das lojas (`mobile/LOJAS.md`); envio para revisão.
+11. [ ] **Pixels** Meta e TikTok; anúncios (`ads/`).
+12. [ ] **Piloto em Maringá** (20 a 30 lojas) antes de abrir verba cheia; INPI da marca.
+
+Os detalhes de cada item estão nas fases abaixo (textos antigos de 23/10/2026; onde falam de 6 meses ou taxa de 20%, vale o modelo novo acima).
 
 ## Fase 1: decisões (hoje, 10 minutos)
 
-- [ ] **1. Taxa de 20%.** Com 20% de taxa, uma loja que dá 20% de cashback paga 4% da venda (não 8%). O de 30% na primeira compra fica em 6%. Se quiser outro percentual, é só trocar `CASHBACK_FEE_BPS` (2000 = 20%). Responda: mantém 20%?
+- [x] ~~**1. Taxa de 20%.**~~ Removida em 12/12/2026. Com 20% de taxa, uma loja que dá 20% de cashback paga 4% da venda (não 8%). O de 30% na primeira compra fica em 6%. Se quiser outro percentual, é só trocar `CASHBACK_FEE_BPS` (2000 = 20%). Responda: mantém 20%?
 - [ ] **2. Abrir o PR.** Peça "abre o PR do Cashbacksmart" e revise. Ele mexe em banco (migração 008) e cobrança, então fica com você decidir.
 - [ ] **3. Dra. Roberta.** Mandar `docs/legal/CONTRATO-LOJA-CASHBACKSMART.md` (os 7 pontos no fim do arquivo) e o texto da página `/termos`.
 
