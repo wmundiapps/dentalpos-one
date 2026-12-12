@@ -21,11 +21,13 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 ## 3. Preços
 
-3.1. Promoção de inauguração: **6 meses sem mensalidade**, contados da data do cadastro. [CONFIRMAR: aplicável a quem cadastrar até DD/MM/AAAA]
+3.1. Período de teste: **30 dias sem mensalidade**, contados da data do cadastro.
 
 3.2. Depois do período gratuito: mensalidade de **R$ 49,90**.
 
-3.3. **Taxa de 20% sobre o cashback utilizado (resgatado) pelos clientes na Loja**, cobrada desde o primeiro dia, inclusive nos 6 meses sem mensalidade. [CONFIRMAR: percentual; ver pergunta em aberto no HANDOFF, seção 4]
+3.3. **Não há taxa sobre o cashback** concedido ou utilizado. A única cobrança fixa é a mensalidade (decisão de 12/12/2026).
+
+3.5. **Cashbacksmart Ads (opcional, a partir de 500 clientes na base da Loja).** A Loja contrata campanhas de divulgação aos clientes que já compraram nela, pagando **por mensagem enviada**, com saldo **pré-pago**. A Loja programa a campanha, ela passa por revisão (automática) e só é enviada depois da aprovação final do dono. A Loja é responsável pelo conteúdo, que deve respeitar o Código de Defesa do Consumidor e a LGPD; o Cashbacksmart faz o envio e a Loja não recebe e-mail nem telefone dos clientes. Preço por mensagem: [CONFIRMAR: R$ 0,10]. A primeira campanha de cada Loja é gratuita. Saldo não utilizado: [CONFIRMAR com a Dra. Roberta: reembolso ou validade].
 
 3.4. Campanhas locais por e-mail (clientes da mesma cidade): 4 por mês incluídas. Pacotes nacionais são vendidos à parte, pelos preços vigentes no painel.
 
@@ -104,7 +106,7 @@ O Cashbacksmart não responde por lucros cessantes nem por danos indiretos. Em q
 ## Pontos para a Dra. Roberta decidir
 
 1. **Natureza do saldo**: confirmar que o modelo (crédito de desconto concedido pela loja, sem saque, sem custódia pela WMundi) não configura arranjo de pagamento nem moeda eletrônica regulada pelo Banco Central.
-2. **Taxa de 20%** sobre o cashback usado: enquadramento (remuneração do serviço) e emissão de nota fiscal de serviço.
+2. ~~Taxa de 20%~~ removida em 12/12/2026. Resta: emissão de nota fiscal de serviço da mensalidade e dos créditos do Ads.
 3. **LGPD**: papéis (controlador, operador, controladoria conjunta) e base legal da captação de leads com repasse a até 3 lojas.
 4. **Premium do cliente** (R$ 48/ano, arrependimento em 7 dias): texto de consumo e política de reembolso.
 5. **Apple e Google**: o Premium é um recurso digital. Na versão iPhone, a oferta fica escondida dentro do app (o código já faz isso). Confirmar a estratégia de cobrança para Android e iPhone.
