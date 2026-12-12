@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ActionForm, Submit } from '@/components/ui';
 import { saveRuleAction } from '@/app/actions';
+import { PercentSelect } from '@/components/PercentSelect';
 
 const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -10,7 +11,8 @@ export function RuleForm({ feePct = 20 }: { feePct?: number }) {
   const [kind, setKind] = useState<'percent' | 'fixed'>('percent');
   const [audience, setAudience] = useState<'all' | 'first' | 'window'>('all');
   const [val, setVal] = useState('');
-  const n = Number(val.replace(',', '.')) || 0;
+  const [pct, setPct] = useState('5');
+  const n = kind === 'percent' ? Number(pct) : Number(val.replace(',', '.')) || 0;
   return (
     <ActionForm action={saveRuleAction} resetOnOk>
       <div className="field">
@@ -47,7 +49,11 @@ export function RuleForm({ feePct = 20 }: { feePct?: number }) {
       <div className="grid-2">
         <div className="field">
           <label htmlFor="r-value">{kind === 'percent' ? 'Percentual (%)' : 'Valor por compra (R$)'}</label>
-          <input id="r-value" name="value" inputMode="decimal" placeholder={kind === 'percent' ? '5' : '3,00'} required value={val} onChange={(e) => setVal(e.target.value)} />
+          {kind === 'percent' ? (
+            <PercentSelect id="r-value" name="value" value={pct} onChange={setPct} />
+          ) : (
+            <input id="r-value" name="value" inputMode="decimal" placeholder="3,00" required value={val} onChange={(e) => setVal(e.target.value)} />
+          )}
           <small className="muted">
             {kind === 'percent'
               ? `Nossa taxa: ${(n * feePct / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% da venda, cobrada só quando o cliente usar o saldo.`

@@ -26,7 +26,7 @@ const outboxOf = async (campaignId: string, status: string) =>
 async function lojaComClientes(tag: string, n: number) {
   const biz = await registerBusiness({ name: 'Dono ' + tag, email: `dono-${tag}@t.com`, phone: '44988880000', password: PW, city: 'Maringá', state: 'PR', businessName: 'Loja ' + tag, cnpj: genCNPJ(700 + tag.length * 31 + n), category: 'Alimentação', cashbackKind: 'percent', cashbackValue: 1000, welcome: null, acceptAds: true }, T0);
   for (let i = 0; i < n; i++) {
-    const c = await registerConsumer({ name: 'C' + i, email: `c${i}-${tag}@t.com`, phone: '449911' + String(10000 + i + tag.length * 100), password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(5000 + i * 7 + tag.length * 1000), acceptAds: true }, T0);
+    const c = await registerConsumer({ name: 'C' + i, email: `c${i}-${tag}@t.com`, phone: '449911' + String(10000 + i + tag.length * 100), password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(5000 + i * 7 + tag.length * 1000), acceptAds: true, acceptCashbackTerms: true }, T0);
     const code = (await one<{ member_code: string }>('select member_code from users where id=$1', [c.id]))!.member_code;
     await registerPurchase({ businessId: biz.businessId, actorId: biz.id, customer: code, amountCents: 5000 }, T0);
   }
@@ -35,7 +35,7 @@ async function lojaComClientes(tag: string, n: number) {
 
 describe('Cashbacksmart Ads', () => {
   it('consentimento de promoções fica registrado no cadastro', async () => {
-    const c = await registerConsumer({ name: 'Consent', email: 'consent@t.com', phone: '44991119999', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(4321), acceptAds: true }, T0);
+    const c = await registerConsumer({ name: 'Consent', email: 'consent@t.com', phone: '44991119999', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(4321), acceptAds: true, acceptCashbackTerms: true }, T0);
     const u = await one<any>('select promo_consent_at, promo_consent_version, promo_channels from users where id=$1', [c.id]);
     expect(u.promo_consent_at).not.toBeNull();
     expect(u.promo_channels).toEqual(expect.arrayContaining(['app', 'email', 'sms', 'whatsapp', 'telegram']));
@@ -127,7 +127,7 @@ describe('Avisos, saldo por loja e descadastro', () => {
   it('página de descadastro mostra o apelo e só descadastra na confirmação', async () => {
     const { GET, POST } = await import('../app/api/descadastrar/route');
     const { unsubscribeToken } = await import('../lib/services/campaigns');
-    const c = await registerConsumer({ name: 'Maria Souza', email: 'maria-unsub@t.com', phone: '44991117777', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(7777), acceptAds: true }, T0);
+    const c = await registerConsumer({ name: 'Maria Souza', email: 'maria-unsub@t.com', phone: '44991117777', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(7777), acceptAds: true, acceptCashbackTerms: true }, T0);
     const url = `http://x/api/descadastrar?t=${unsubscribeToken(c.id)}`;
     const { NextRequest } = await import('next/server');
     const html = await (await GET(new NextRequest(url))).text();

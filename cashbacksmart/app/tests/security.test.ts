@@ -14,7 +14,7 @@ function cpf(seed: number) {
   d.push(dv(d)); d.push(dv(d));
   return d.join('');
 }
-const user = (email: string) => registerConsumer({ name: 'Seg ' + email, email, phone: '4391' + String(1000000 + seq).slice(-7), password: PW, city: 'Londrina', state: 'PR', cpf: cpf(seq++), acceptAds: true });
+const user = (email: string) => registerConsumer({ name: 'Seg ' + email, email, phone: '4391' + String(1000000 + seq).slice(-7), password: PW, city: 'Londrina', state: 'PR', cpf: cpf(seq++), acceptAds: true, acceptCashbackTerms: true });
 
 afterAll(async () => {
   await pool().end();

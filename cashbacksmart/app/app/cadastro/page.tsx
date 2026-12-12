@@ -43,6 +43,14 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
               </span>
             </label>
           </div>
+          <div className="field">
+            <label className="check">
+              <input type="checkbox" name="acceptCashbackTerms" required />
+              <span>
+                Li e aceito o <Link href="/termos#cashback">aviso legal do cashback</Link>: o cashback é um percentual pequeno sobre compras feitas em cada estabelecimento; valores fruto de erro, fraude ou manipulação são excluídos automaticamente; e a comprovação exige a nota fiscal.
+              </span>
+            </label>
+          </div>
           <Captcha />
           <Submit className="btn block">Criar conta grátis</Submit>
         </ActionForm>

@@ -43,6 +43,7 @@ export const consumerSchema = z.object({
   cpf: z.string().transform(onlyDigits).refine(isValidCPF, 'CPF inválido'),
   referral: z.string().trim().toUpperCase().optional().or(z.literal('')),
   acceptAds: z.literal(true, { message: 'Para participar, é preciso aceitar receber ofertas das empresas participantes' }),
+  acceptCashbackTerms: z.literal(true, { message: 'Para participar, é preciso aceitar o aviso legal sobre o cashback' }),
 });
 
 export const businessSchema = z.object({
@@ -82,7 +83,7 @@ function addDays(d: Date, days: number) {
 }
 
 /** Versão do texto de consentimento de promoções (muda quando o texto legal mudar) */
-export const PROMO_CONSENT_VERSION = 'v2-2026-12';
+export const PROMO_CONSENT_VERSION = 'v3-2026-12';
 export const PROMO_CHANNELS = ['app', 'email', 'sms', 'whatsapp', 'telegram'];
 
 async function insertUser(c: PoolClient, role: string, d: { name: string; email: string; phone: string; password: string; city: string; state: string; cpf?: string | null; referredBy?: string | null }) {
@@ -151,8 +152,8 @@ export async function createBusinessFor(c: PoolClient, ownerId: string, d: { bus
   if (!d.cnpj || !isValidCNPJ(d.cnpj)) throw new UserError('Informe um CNPJ válido (usado para reconhecer as notas fiscais da loja)');
   const dup = await one('select 1 from businesses where cnpj = $1', [d.cnpj], c);
   if (dup) throw new UserError('Já existe uma empresa com este CNPJ');
-  if (d.cashbackKind === 'percent' && d.cashbackValue > 10000) throw new UserError('O percentual não pode passar de 100%');
-  if (d.welcome && d.welcome.kind === 'percent' && d.welcome.value > 10000) throw new UserError('A promoção não pode passar de 100%');
+  if (d.cashbackKind === 'percent' && d.cashbackValue > config.maxCashbackBps) throw new UserError(`O cashback não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
+  if (d.welcome && d.welcome.kind === 'percent' && d.welcome.value > config.maxCashbackBps) throw new UserError(`A promoção não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   const b = await one<{ id: string }>(
     `insert into businesses (owner_id, name, cnpj, category, address, neighborhood, city, state, phone)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,

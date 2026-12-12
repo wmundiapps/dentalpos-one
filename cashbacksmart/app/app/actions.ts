@@ -198,6 +198,7 @@ export async function signupConsumerAction(_: ActionState, f: FormData): Promise
     const u = await registerConsumer({
       name: s(f, 'name'), email: s(f, 'email'), phone: s(f, 'phone'), cpf: s(f, 'cpf'), password: String(f.get('password') || ''),
       city: s(f, 'city'), state: s(f, 'state'), referral: s(f, 'referral'), acceptAds: f.get('acceptAds') === 'on' ? true : (false as any),
+      acceptCashbackTerms: f.get('acceptCashbackTerms') === 'on' ? true : (false as any),
     });
     await createSession(u.id, 'consumer', (await sessionVersionOf(u.id)) || 1);
     await welcome(u.id, 'consumer').catch(() => null);

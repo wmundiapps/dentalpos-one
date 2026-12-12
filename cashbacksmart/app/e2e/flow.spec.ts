@@ -51,12 +51,12 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await bizPage.getByLabel('CNPJ', { exact: true }).fill('19.131.243/0001-97');
     await bizPage.getByLabel('Bairro', { exact: true }).fill('Zona 7');
     await bizPage.getByLabel('Cidade', { exact: true }).fill('Maringá');
-    await bizPage.getByLabel('Valor do cashback', { exact: true }).fill('10');
+    await bizPage.getByLabel('Percentual do cashback', { exact: true }).selectOption('10');
     await bizPage.getByLabel('Seu nome', { exact: true }).fill('Dona Teste');
     await bizPage.getByLabel('E-mail', { exact: true }).fill(bizEmail);
     await bizPage.getByLabel('Celular com DDD', { exact: true }).fill('44999998888');
     await bizPage.getByLabel('Senha', { exact: true }).fill('senha12345');
-    await bizPage.getByRole('checkbox').check();
+    for (const cb of await bizPage.getByRole('checkbox').all()) await cb.check();
     await bizPage.getByRole('button', { name: 'Cadastrar minha loja' }).click();
     await expect(bizPage).toHaveURL(/\/painel/);
     await expect(bizPage.getByText('Empresa cadastrada!')).toBeVisible();
@@ -82,7 +82,7 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await cliPage.getByLabel('CPF', { exact: true }).fill('123.456.789-00');
     await cliPage.getByLabel('Cidade', { exact: true }).fill('Maringá');
     await cliPage.getByLabel('Senha', { exact: true }).fill('senha12345');
-    await cliPage.getByRole('checkbox').check();
+    for (const cb of await cliPage.getByRole('checkbox').all()) await cb.check();
     await cliPage.getByRole('button', { name: 'Criar conta grátis' }).click();
     await expect(cliPage.locator('p.alert.error')).toHaveText('CPF inválido');
   });
@@ -95,7 +95,7 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await cliPage.getByLabel('CPF', { exact: true }).fill('111.444.777-35');
     await cliPage.getByLabel('Cidade', { exact: true }).fill('maringá');
     await cliPage.getByLabel('Senha', { exact: true }).fill('senha12345');
-    await cliPage.getByRole('checkbox').check();
+    for (const cb of await cliPage.getByRole('checkbox').all()) await cb.check();
     await cliPage.getByRole('button', { name: 'Criar conta grátis' }).click();
     await expect(cliPage).toHaveURL(/\/app/);
     await expect(cliPage.getByText(/Sua conta é grátis/)).toBeVisible();
@@ -317,7 +317,7 @@ test('LGPD: cliente baixa os dados e exclui a conta', async ({ browser }) => {
   await page.getByLabel('CPF', { exact: true }).fill('168.995.350-09');
   await page.getByLabel('Cidade', { exact: true }).fill('Maringá');
   await page.getByLabel('Senha', { exact: true }).fill('senha12345');
-  await page.getByRole('checkbox').check();
+  for (const cb of await page.getByRole('checkbox').all()) await cb.check();
   await page.getByRole('button', { name: 'Criar conta grátis' }).click();
   await expect(page).toHaveURL(/\/app/);
   await page.goto('/app/conta');
@@ -395,7 +395,7 @@ test('QR do caixa sem login leva ao cadastro e volta para a loja', async ({ page
   await page.getByLabel('CPF', { exact: true }).fill('390.533.447-05');
   await page.getByLabel('Cidade', { exact: true }).fill('Maringá');
   await page.getByLabel('Senha', { exact: true }).fill('Cliente#2026');
-  await page.getByRole('checkbox').check();
+  for (const cb of await page.getByRole('checkbox').all()) await cb.check();
   await page.getByRole('button', { name: 'Criar conta grátis' }).click();
   await expect(page).toHaveURL(/\/n\/PADARIA1/);
   await expect(page.getByRole('tab', { name: 'Foto da nota' })).toBeVisible();
@@ -409,7 +409,7 @@ test('captação de leads: contato chega no painel da loja', async ({ page, brow
   await page.getByLabel('WhatsApp com DDD', { exact: true }).fill('(44) 98888-1234');
   await page.getByRole('button', { name: 'Quero a oferta' }).click();
   await expect(page.locator('p.alert.error')).toContainText('autorização');
-  await page.getByRole('checkbox').check();
+  for (const cb of await page.getByRole('checkbox').all()) await cb.check();
   await page.getByRole('button', { name: 'Quero a oferta' }).click();
   await expect(page.getByText(/A loja vai falar com você/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/lead-pagina.png`, fullPage: true });

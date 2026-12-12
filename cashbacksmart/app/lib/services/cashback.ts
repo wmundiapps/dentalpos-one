@@ -59,7 +59,9 @@ export function cashbackFor(rule: Rule, paidCents: number, when: Date): number {
   if (e && date > e) return 0;
   let cb = rule.kind === 'fixed' ? rule.value : Math.floor((paidCents * rule.value) / 10000);
   if (rule.max_cashback_cents != null) cb = Math.min(cb, Number(rule.max_cashback_cents));
-  return Math.max(0, Math.min(cb, paidCents));
+  // Trava de segurança: nunca mais que 50% da compra nem o limite absoluto por compra
+  const ceiling = Math.min(Math.floor((paidCents * config.maxCashbackBps) / 10000), config.maxCashbackPerPurchaseCents);
+  return Math.max(0, Math.min(cb, paidCents, ceiling));
 }
 
 /** Escolhe a regra que dá mais cashback ao cliente */
@@ -442,7 +444,7 @@ function validateRule(r: RuleInput) {
   if (!r.title || r.title.trim().length < 2) throw new UserError('Dê um nome para a regra');
   if (!['fixed', 'percent'].includes(r.kind)) throw new UserError('Tipo de cashback inválido');
   if (!Number.isInteger(r.value) || r.value <= 0) throw new UserError('Informe o valor do cashback');
-  if (r.kind === 'percent' && r.value > 10000) throw new UserError('O percentual não pode passar de 100%');
+  if (r.kind === 'percent' && r.value > config.maxCashbackBps) throw new UserError(`O cashback não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   if ((r.releaseDays ?? 0) < 0 || (r.releaseDays ?? 0) > 60) throw new UserError('Carência deve ser de 0 a 60 dias');
   if ((r.expiresDays ?? config.defaultExpiresDays) < config.minExpiresDays || (r.expiresDays ?? config.defaultExpiresDays) > 730) throw new UserError(`A validade do saldo deve ser de ${config.minExpiresDays} a 730 dias`);
   if (r.audience && !['all', 'new_customer'].includes(r.audience)) throw new UserError('Público inválido');

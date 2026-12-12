@@ -26,7 +26,7 @@ const DAY = 86400000;
 const T0 = new Date(Date.now() - DAY);
 let n = 100;
 const consumer = (email: string, extra: Partial<Parameters<typeof registerConsumer>[0]> = {}) =>
-  registerConsumer({ name: 'Rob ' + email, email, phone: '4498' + String(1000000 + n).slice(-7), password: 'Cliente#2026', city: 'Curitiba', state: 'PR', cpf: cpf(n++), acceptAds: true, ...extra }, T0);
+  registerConsumer({ name: 'Rob ' + email, email, phone: '4498' + String(1000000 + n).slice(-7), password: 'Cliente#2026', city: 'Curitiba', state: 'PR', cpf: cpf(n++), acceptAds: true, acceptCashbackTerms: true, ...extra }, T0);
 const shop = (email: string) =>
   registerBusiness({ name: 'Dono ' + email, email, phone: '4197' + String(1000000 + n++).slice(-7), password: 'Cliente#2026', city: 'Curitiba', state: 'PR', businessName: 'Loja ' + email, cnpj: genCNPJ(n + 500), category: 'Mercado', cashbackKind: 'percent', cashbackValue: 500, acceptAds: true }, T0);
 
@@ -157,7 +157,9 @@ describe('robô antifraude', () => {
 
   it('sinaliza regra com percentual acima de 50%', async () => {
     const s = await shop('alta@r.com');
-    await saveRule(s.businessId, s.id, { title: 'Exagero', kind: 'percent', value: 8000 });
+    // regra antiga (criada antes da trava de 50%): o sistema não aceita mais salvar, mas o robô ainda sinaliza
+    await q(`insert into cashback_rules (business_id, title, kind, value) values ($1,'Exagero','percent',8000)`, [s.businessId]);
+    await expect(saveRule(s.businessId, s.id, { title: 'Exagero 2', kind: 'percent', value: 8000 })).rejects.toThrow('50%');
     await runFraudScan(T0);
     expect((await openFlags()).some((f: any) => f.business_id === s.businessId && f.kind === 'high_rule')).toBe(true);
   });

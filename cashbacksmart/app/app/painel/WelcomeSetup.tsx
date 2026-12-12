@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { saveRuleAction } from '@/app/actions';
+import { PercentSelect } from '@/components/PercentSelect';
 import { ActionForm, Submit } from '@/components/ui';
 
 /** Convida a loja a criar uma promoção maior para clientes novos */
@@ -32,18 +33,22 @@ export function WelcomeSetup({ feePct }: { feePct: number }) {
           </div>
           <div className="seg" role="radiogroup" aria-label="Tipo">
             <label>
-              <input type="radio" name="kind" value="percent" checked={kind === 'percent'} onChange={() => setKind('percent')} />
+              <input type="radio" name="kind" value="percent" checked={kind === 'percent'} onChange={() => { setKind('percent'); setValue('30'); }} />
               <span>%</span>
             </label>
             <label>
-              <input type="radio" name="kind" value="fixed" checked={kind === 'fixed'} onChange={() => setKind('fixed')} />
+              <input type="radio" name="kind" value="fixed" checked={kind === 'fixed'} onChange={() => { setKind('fixed'); setValue('5,00'); }} />
               <span>R$</span>
             </label>
           </div>
         </div>
         <div className="field">
           <label htmlFor="w-value">{kind === 'percent' ? 'Cashback (%)' : 'Cashback por compra (R$)'}</label>
-          <input id="w-value" name="value" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+          {kind === 'percent' ? (
+            <PercentSelect id="w-value" name="value" value={value} onChange={setValue} />
+          ) : (
+            <input id="w-value" name="value" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+          )}
           <small className="muted">
             {kind === 'percent'
               ? `Cliente novo ganha ${n}% ${mode === 'first' ? 'na primeira compra' : 'nas compras dos primeiros 30 dias'}. Nossa taxa: ${(n * feePct / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% da venda, cobrada só quando ele usar o saldo.`

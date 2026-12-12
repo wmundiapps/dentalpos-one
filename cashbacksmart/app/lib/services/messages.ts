@@ -106,13 +106,14 @@ export async function notifyCustomer(userId: string, subject: string, text: stri
 /** Avisos de cashback creditado (chamado depois de cada compra confirmada): cliente e loja */
 export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> = pool()) {
   const p = (await db.query(
-    `select p.consumer_id, p.business_id, p.amount_cents, p.cashback_cents, b.name bname, u.name, u.premium_until,
+    `select p.consumer_id, p.business_id, p.amount_cents, p.cashback_cents, p.id pid, p.created_at, b.name bname, u.name, u.email cemail, u.premium_until,
             (select max(w.expires_at) from wallet_entries w where w.purchase_id=p.id and w.kind='credit') expires_at
        from purchases p join businesses b on b.id=p.business_id join users u on u.id=p.consumer_id where p.id=$1`,
     [purchaseId],
   )).rows[0] as any;
   if (!p || Number(p.cashback_cents) <= 0) return;
   const first = String(p.name).split(' ')[0];
+  const pct = (Math.round((Number(p.cashback_cents) / Number(p.amount_cents)) * 1000) / 10).toLocaleString('pt-BR');
   const premium = p.premium_until && new Date(p.premium_until) > new Date();
   const validade = premium
     ? 'Você é Premium: este saldo nunca vence.'
@@ -122,7 +123,7 @@ export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> =
   await notifyCustomer(
     p.consumer_id,
     `Você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}`,
-    `Oi, ${first}!\n\nCaiu ${brl(p.cashback_cents)} de cashback na sua carteira pela compra na ${p.bname}. Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.\n\n${validade}`.trim(),
+    `Oi, ${first}!\n\nCaiu ${brl(p.cashback_cents)} de cashback na sua carteira pela compra de ${brl(p.amount_cents)} na ${p.bname} (${pct}% da compra). Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.\n\n${validade}\n\nGuarde a nota fiscal: ela comprova a compra e o cashback. Confira se o valor e o percentual estão corretos; se algo estiver errado, fale com a gente.`.trim(),
     `você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}.${!premium && p.expires_at ? ` Use até ${dateBR(p.expires_at)}.` : ''} Veja seu saldo: ${config.appUrl}/app`,
     'cashback',
     { label: 'Ver minha carteira', url: `${config.appUrl}/app/carteira` },
@@ -136,9 +137,24 @@ export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> =
       o.id,
       o.email,
       `Compra lançada: ${first} ganhou ${brl(p.cashback_cents)} de cashback`,
-      `${p.name} comprou ${brl(p.amount_cents)} na ${p.bname} e ganhou ${brl(p.cashback_cents)} de cashback.\n\nSaldo de cashback desse cliente na sua loja: ${brl(saldo)}. O cliente foi avisado agora e volta para usar.`,
+      `${p.name} comprou ${brl(p.amount_cents)} na ${p.bname} e ganhou ${brl(p.cashback_cents)} de cashback (${pct}% da compra).\n\nConfira o percentual e o valor com a nota fiscal. Saldo de cashback desse cliente na sua loja: ${brl(saldo)}. O cliente foi avisado agora e volta para usar.`,
       'store_purchase',
       { label: 'Abrir meu painel', url: `${config.appUrl}/painel` },
+      db,
+    );
+  }
+  // Aviso para a plataforma (e-mail da operação ou administradores): trilha para confronto de valores
+  const admins = (await db.query(`select id, email from users where role='admin'`)).rows as { id: string; email: string }[];
+  const to = config.platformNoticeEmail ? [{ id: admins[0]?.id ?? null, email: config.platformNoticeEmail }] : admins;
+  for (const a of to) {
+    if (!a.id) continue;
+    await queueEmail(
+      a.id,
+      a.email,
+      `Cashback gerado: ${brl(p.cashback_cents)} (${p.bname})`,
+      `Compra ${p.pid}\nLoja: ${p.bname}\nCliente: ${p.name} <${p.cemail}>\nValor da compra: ${brl(p.amount_cents)}\nCashback gerado: ${brl(p.cashback_cents)} (${pct}%)\nData: ${new Date(p.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`,
+      'platform_purchase',
+      { label: 'Abrir o painel', url: `${config.appUrl}/admin` },
       db,
     );
   }

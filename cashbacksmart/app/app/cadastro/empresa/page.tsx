@@ -2,7 +2,7 @@ import { LaunchPromo } from '@/components/LaunchPromo';
 import Link from 'next/link';
 import { ActionForm, Submit } from '@/components/ui';
 import { Captcha } from '@/components/Captcha';
-import { CashbackFields, CategorySelect, Field, StateSelect } from '@/components/fields';
+import { CashbackFields, CategorySelect, Field, StateSelect, WelcomeValueFields } from '@/components/fields';
 import { signupBusinessAction } from '../../actions';
 
 export const metadata = { title: 'Cadastrar empresa' };
@@ -51,20 +51,7 @@ export default function CadastroEmpresa() {
                 <option value="none">Não quero promoção agora</option>
               </select>
             </div>
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor="f-wkind">Tipo</label>
-                <select id="f-wkind" name="welcomeKind" defaultValue="percent">
-                  <option value="percent">% da compra</option>
-                  <option value="fixed">Valor fixo (R$)</option>
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="f-wvalue">Valor</label>
-                <input id="f-wvalue" name="welcomeValue" inputMode="decimal" defaultValue="30" />
-                <small className="muted">ex.: 30% na primeira compra. Nossa taxa seria 6% da venda, só quando o cliente usar.</small>
-              </div>
-            </div>
+            <WelcomeValueFields />
             <div className="field">
               <label htmlFor="f-wdays">Dias (se escolher "primeiros dias")</label>
               <input id="f-wdays" name="welcomeDays" type="number" min={1} max={365} defaultValue={30} />

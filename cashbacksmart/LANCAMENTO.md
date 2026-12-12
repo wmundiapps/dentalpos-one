@@ -140,3 +140,9 @@ Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que lig
 - **Apple e o Premium.** O texto de `mobile/LOJAS.md` e o plano v1 dizem que o app se encaixa na regra 3.1.3(e). O Premium (saldo que nunca vence) é um recurso digital, então a Apple pode exigir o pagamento deles (15% a 30%). O código já esconde a oferta no iPhone; vale decidir com a Dra. Roberta antes de enviar o app.
 - **Saldo de cashback.** Validar com advogado que não vira conta de pagamento regulada pelo Banco Central.
 - **Nada disso foi publicado.** Nenhum recurso pago foi criado e nenhuma chave foi usada.
+
+
+## Trava de cashback e aviso legal (12/12/2026)
+- Cashback nunca passa de 50% da compra (`MAX_CASHBACK_BPS`=5000) nem de R$ 1.000 por compra (`MAX_CASHBACK_PER_PURCHASE_CENTS`, a confirmar). Loja escolhe o percentual em seletor.
+- E-mail a cada cashback: cliente, loja e plataforma (`PLATFORM_NOTICE_EMAIL`, senão os administradores).
+- Aviso legal no cadastro do cliente (termos 3.1, versão v3-2026-12). **[Dra. Roberta]** revisar a renúncia a ações judiciais: não afasta direitos do consumidor (CDC art. 51).

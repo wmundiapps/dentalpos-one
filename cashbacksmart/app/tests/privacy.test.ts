@@ -14,7 +14,7 @@ afterAll(async () => {
 
 async function setup(tag: string) {
   const biz = await registerBusiness({ name: 'Dono ' + tag, email: `dono-${tag}@t.com`, phone: '44988880000', password: PW, city: 'Maringá', state: 'PR', businessName: 'Loja ' + tag, cnpj: genCNPJ(900 + ++n * 13), category: 'Alimentação', cashbackKind: 'percent', cashbackValue: 1000, welcome: null, acceptAds: true }, T0);
-  const cons = await registerConsumer({ name: 'Cliente ' + tag, email: `cli-${tag}@t.com`, phone: '4499111000' + n, password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(800 + n * 11), acceptAds: true }, T0);
+  const cons = await registerConsumer({ name: 'Cliente ' + tag, email: `cli-${tag}@t.com`, phone: '4499111000' + n, password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(800 + n * 11), acceptAds: true, acceptCashbackTerms: true }, T0);
   const code = (await one<{ member_code: string }>('select member_code from users where id=$1', [cons.id]))!.member_code;
   await registerPurchase({ businessId: biz.businessId, actorId: biz.id, customer: code, amountCents: 5000 }, T0);
   return { biz, cons };
@@ -47,7 +47,7 @@ describe('LGPD: exportar e excluir a própria conta', () => {
     expect(await q('select 1 from audit_log where actor_id=$1 and action=\'account_deleted\'', [cons.id])).toHaveLength(1);
     await expect(authenticate('cli-del@t.com', PW)).rejects.toThrow();
     // o CPF e o e-mail ficam livres para um novo cadastro
-    await registerConsumer({ name: 'Volta', email: 'cli-del@t.com', phone: '44991110002', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(800 + 2 * 11), acceptAds: true }, T0);
+    await registerConsumer({ name: 'Volta', email: 'cli-del@t.com', phone: '44991110002', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(800 + 2 * 11), acceptAds: true, acceptCashbackTerms: true }, T0);
   });
 });
 

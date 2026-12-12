@@ -24,7 +24,7 @@ let phoneSeq = 1000;
 const PW = 'Cliente#2026';
 
 function consumer(email: string, city = 'Maringá') {
-  return registerConsumer({ name: 'Cliente ' + email, email, phone: '4499' + String(1000000 + phoneSeq++).slice(-7), password: PW, city, state: 'PR', cpf: genCPF(seq++), acceptAds: true }, T0);
+  return registerConsumer({ name: 'Cliente ' + email, email, phone: '4499' + String(1000000 + phoneSeq++).slice(-7), password: PW, city, state: 'PR', cpf: genCPF(seq++), acceptAds: true, acceptCashbackTerms: true }, T0);
 }
 function business(email: string, kind: 'fixed' | 'percent' = 'percent', value = 1000, welcome: any = null) {
   return registerBusiness({ name: 'Dono ' + email, email, phone: '44988880000', password: PW, city: 'Maringá', state: 'PR', businessName: 'Loja ' + email, cnpj: genCNPJ(seq++), category: 'Alimentação', cashbackKind: kind, cashbackValue: value, welcome, acceptAds: true }, T0);
@@ -65,7 +65,7 @@ describe('cálculo de cashback e taxa', () => {
     expect(cashbackFor(base, 10000, T0)).toBe(500);
     expect(cashbackFor(base, 999, T0)).toBe(49);
     expect(cashbackFor({ ...base, kind: 'fixed', value: 1000, min_purchase_cents: 5000 }, 4999, T0)).toBe(0);
-    expect(cashbackFor({ ...base, kind: 'fixed', value: 1000 }, 300, T0)).toBe(300);
+    expect(cashbackFor({ ...base, kind: 'fixed', value: 1000 }, 300, T0)).toBe(150);
     expect(cashbackFor({ ...base, max_cashback_cents: 200 }, 10000, T0)).toBe(200);
     expect(cashbackFor({ ...base, weekdays: [2, 3] }, 10000, T0)).toBe(0);
     expect(cashbackFor({ ...base, ends_at: '2026-11-01' }, 10000, T0)).toBe(0);

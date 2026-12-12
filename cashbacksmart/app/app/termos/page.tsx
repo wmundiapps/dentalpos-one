@@ -29,6 +29,18 @@ export default function Termos() {
         tempo o saldo é liberado e por quanto tempo vale (mínimo de 30 dias; sem vencimento para clientes Premium). Compras canceladas estornam o cashback correspondente.
         Notas fiscais enviadas pelo cliente valem uma única vez e dependem da confirmação da loja; envio de notas de terceiros ou falsas leva ao bloqueio da conta.
       </p>
+      <h2 id="cashback">3.1. Aviso legal sobre o cashback</h2>
+      <p>
+        O cashback é sempre um <strong>percentual pequeno sobre as compras feitas naquele estabelecimento</strong> e nunca passa de 50% do valor da compra. O percentual é definido
+        por cada loja. Qualquer indício de <strong>fraude, erro, ataque de hackers ou valores exorbitantes</strong> será tratado automaticamente: os créditos serão excluídos e a conta
+        poderá ser bloqueada. Se você desconfiar de fraude, fale com a plataforma pelo suporte e registre denúncia na <strong>delegacia de crimes cibernéticos</strong>.
+      </p>
+      <p>
+        A comprovação do cashback é feita com a <strong>apresentação da nota fiscal</strong> e o <strong>confronto dos dados de percentual</strong> informados pela loja e pelo cliente. O
+        cliente reconhece que valores irreais, ou fruto de erro, fraude ou manipulação, não são devidos e não podem ser cobrados da plataforma nem da loja. A loja, o cliente e a
+        plataforma recebem um e-mail a cada cashback gerado, com valor e percentual, para conferência.
+      </p>
+      <p className="muted">[CONFIRMAR com a Dra. Roberta: redação final e alcance da renúncia a ações judiciais, que não pode afastar direitos garantidos por lei ao consumidor.]</p>
       <h2>4. Ofertas e comunicações</h2>
       <p>
         Participar do Cashbacksmart inclui receber, no app, ofertas das empresas participantes. Também enviamos ofertas por e-mail; você pode parar de receber e-mails a qualquer

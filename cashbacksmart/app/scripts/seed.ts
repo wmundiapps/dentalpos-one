@@ -32,7 +32,7 @@ async function main() {
           );
         }
       }
-      await registerConsumer({ name: 'Cliente Demonstração', email: 'cliente@demo.cashbacksmart.com.br', phone: '44988887777', cpf: '52998224725', password: 'Demo#2026', city: 'Maringá', state: 'PR', acceptAds: true });
+      await registerConsumer({ name: 'Cliente Demonstração', email: 'cliente@demo.cashbacksmart.com.br', phone: '44988887777', cpf: '52998224725', password: 'Demo#2026', city: 'Maringá', state: 'PR', acceptAds: true, acceptCashbackTerms: true });
       console.log('Dados de demonstração criados (senha Demo#2026)');
     }
   }
