@@ -89,6 +89,7 @@ export default async function Conta() {
       <section className="card">
         <h2>Ofertas por e-mail</h2>
         <p className="muted">As ofertas das lojas sempre aparecem no app. Por e-mail é opcional.</p>
+        {u!.email_optin && <p className="muted"><strong>Pense bem:</strong> são as ofertas por e-mail que avisam o dia do cashback em dobro e o saldo que está vencendo. Quem sai costuma perder dinheiro sem perceber.</p>}
         <form action={emailOptinAction}>
           {u!.email_optin ? (
             <button className="btn ghost sm" name="optin" value="0">

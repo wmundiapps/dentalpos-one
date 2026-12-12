@@ -294,7 +294,7 @@ export async function saveRuleAction(_: ActionState, f: FormData): Promise<Actio
       minPurchaseCents: s(f, 'minPurchase') ? parseBRL(s(f, 'minPurchase')) : 0,
       maxCashbackCents: maxRaw ? parseBRL(maxRaw) : null,
       weekdays: weekdays.length === 7 ? null : weekdays,
-      releaseDays: Number(s(f, 'releaseDays') || 0), expiresDays: Number(s(f, 'expiresDays') || 180),
+      releaseDays: Number(s(f, 'releaseDays') || 0), expiresDays: Number(s(f, 'expiresDays') || 30),
       startsAt: s(f, 'startsAt') || null, endsAt: s(f, 'endsAt') || null,
       audience: s(f, 'audience') === 'first' || s(f, 'audience') === 'window' ? 'new_customer' : 'all',
       newWindowDays: s(f, 'audience') === 'window' ? Number(s(f, 'windowDays') || 30) : null,

@@ -444,7 +444,7 @@ function validateRule(r: RuleInput) {
   if (!Number.isInteger(r.value) || r.value <= 0) throw new UserError('Informe o valor do cashback');
   if (r.kind === 'percent' && r.value > 10000) throw new UserError('O percentual não pode passar de 100%');
   if ((r.releaseDays ?? 0) < 0 || (r.releaseDays ?? 0) > 60) throw new UserError('Carência deve ser de 0 a 60 dias');
-  if ((r.expiresDays ?? 180) < config.minExpiresDays || (r.expiresDays ?? 180) > 730) throw new UserError(`A validade do saldo deve ser de ${config.minExpiresDays} a 730 dias`);
+  if ((r.expiresDays ?? config.defaultExpiresDays) < config.minExpiresDays || (r.expiresDays ?? config.defaultExpiresDays) > 730) throw new UserError(`A validade do saldo deve ser de ${config.minExpiresDays} a 730 dias`);
   if (r.audience && !['all', 'new_customer'].includes(r.audience)) throw new UserError('Público inválido');
   if (r.newWindowDays != null && (!Number.isInteger(r.newWindowDays) || r.newWindowDays < 1 || r.newWindowDays > 365)) throw new UserError('O período da promoção deve ser de 1 a 365 dias');
   if (r.startsAt && r.endsAt && r.endsAt < r.startsAt) throw new UserError('A data final é anterior à inicial');
@@ -460,7 +460,7 @@ export async function saveRule(businessId: string, actorId: string, r: RuleInput
   return tx(async (c) => {
     await assertMember(c, businessId, actorId, true);
     const audience = r.audience || 'all';
-    const vals = [r.title.trim(), r.kind, r.value, r.minPurchaseCents || 0, r.maxCashbackCents ?? null, r.weekdays && r.weekdays.length ? r.weekdays : null, r.releaseDays ?? 0, r.expiresDays ?? 180, r.startsAt || null, r.endsAt || null, audience, audience === 'new_customer' ? r.newWindowDays ?? null : null];
+    const vals = [r.title.trim(), r.kind, r.value, r.minPurchaseCents || 0, r.maxCashbackCents ?? null, r.weekdays && r.weekdays.length ? r.weekdays : null, r.releaseDays ?? 0, r.expiresDays ?? config.defaultExpiresDays, r.startsAt || null, r.endsAt || null, audience, audience === 'new_customer' ? r.newWindowDays ?? null : null];
     if (ruleId) {
       const row = await one<{ id: string }>(
         `update cashback_rules set title=$1, kind=$2, value=$3, min_purchase_cents=$4, max_cashback_cents=$5, weekdays=$6, release_days=$7, expires_days=$8, starts_at=$9, ends_at=$10, audience=$11, new_window_days=$12

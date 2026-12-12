@@ -6,6 +6,7 @@ import { businessesIn } from '@/lib/services/catalog';
 import { feedFor } from '@/lib/services/campaigns';
 import { subscriptionOf, describeSubscription } from '@/lib/services/billing';
 import { brl, dateBR } from '@/lib/format';
+import { AddToHome } from '@/components/AddToHome';
 import { StoreRow } from '@/components/StoreRow';
 
 export const metadata = { title: 'Início' };
@@ -21,6 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
   return (
     <div className="stack">
+      <AddToHome />
       {sp.bemvindo && (
         <p className="alert ok">
           Pronto, {firstName}! Sua conta é grátis. No caixa, mostre <Link href="/app/codigo">seu código</Link> ou informe seu CPF. Confirme seu celular em <Link href="/app/conta">Conta</Link> para ganhar as promoções de boas-vindas.

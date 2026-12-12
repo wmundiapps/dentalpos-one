@@ -103,23 +103,45 @@ export async function notifyCustomer(userId: string, subject: string, text: stri
   await queueMessage(userId, short, kind, db);
 }
 
-/** Avisos de cashback creditado (chamado depois de cada compra confirmada) */
+/** Avisos de cashback creditado (chamado depois de cada compra confirmada): cliente e loja */
 export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> = pool()) {
   const p = (await db.query(
-    `select p.consumer_id, p.cashback_cents, b.name bname, u.name from purchases p join businesses b on b.id=p.business_id join users u on u.id=p.consumer_id where p.id=$1`,
+    `select p.consumer_id, p.business_id, p.amount_cents, p.cashback_cents, b.name bname, u.name, u.premium_until,
+            (select max(w.expires_at) from wallet_entries w where w.purchase_id=p.id and w.kind='credit') expires_at
+       from purchases p join businesses b on b.id=p.business_id join users u on u.id=p.consumer_id where p.id=$1`,
     [purchaseId],
   )).rows[0] as any;
   if (!p || Number(p.cashback_cents) <= 0) return;
   const first = String(p.name).split(' ')[0];
+  const premium = p.premium_until && new Date(p.premium_until) > new Date();
+  const validade = premium
+    ? 'Você é Premium: este saldo nunca vence.'
+    : p.expires_at
+      ? `Você tem até ${dateBR(p.expires_at)} para usar este cashback. Depois dessa data ele vence. Assinando o Premium (${brl(config.premiumMonthlyCents)}/mês) o seu saldo nunca expira.`
+      : '';
   await notifyCustomer(
     p.consumer_id,
     `Você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}`,
-    `Oi, ${first}!\n\nCaiu ${brl(p.cashback_cents)} de cashback na sua carteira pela compra na ${p.bname}. Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.`,
-    `você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}. Veja seu saldo: ${config.appUrl}/app`,
+    `Oi, ${first}!\n\nCaiu ${brl(p.cashback_cents)} de cashback na sua carteira pela compra na ${p.bname}. Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.\n\n${validade}`.trim(),
+    `você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}.${!premium && p.expires_at ? ` Use até ${dateBR(p.expires_at)}.` : ''} Veja seu saldo: ${config.appUrl}/app`,
     'cashback',
     { label: 'Ver minha carteira', url: `${config.appUrl}/app/carteira` },
     db,
   );
+  // Aviso para a loja (dono): quem comprou, quanto de cashback foi dado e o saldo total dela com esse cliente
+  const owners = (await db.query(`select u.id, u.email from business_members m join users u on u.id=m.user_id where m.business_id=$1 and m.role='owner'`, [p.business_id])).rows as { id: string; email: string }[];
+  const saldo = (await db.query(`select coalesce(sum(remaining_cents),0) s from wallet_entries where consumer_id=$1 and business_id=$2 and kind='credit' and remaining_cents>0`, [p.consumer_id, p.business_id])).rows[0]?.s || 0;
+  for (const o of owners) {
+    await queueEmail(
+      o.id,
+      o.email,
+      `Compra lançada: ${first} ganhou ${brl(p.cashback_cents)} de cashback`,
+      `${p.name} comprou ${brl(p.amount_cents)} na ${p.bname} e ganhou ${brl(p.cashback_cents)} de cashback.\n\nSaldo de cashback desse cliente na sua loja: ${brl(saldo)}. O cliente foi avisado agora e volta para usar.`,
+      'store_purchase',
+      { label: 'Abrir meu painel', url: `${config.appUrl}/painel` },
+      db,
+    );
+  }
 }
 
 /** Saldo vencendo em 7 dias: um aviso por crédito */

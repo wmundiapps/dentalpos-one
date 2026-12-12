@@ -56,7 +56,22 @@ export async function businessDashboard(businessId: string, now = new Date()) {
     [businessId],
   );
   const leads = await one<{ n: string }>(`select count(*) n from lead_deliveries where business_id=$1 and status='new'`, [businessId]);
-  return { ...s, returning_customers: Number(returning!.n), leads_new: Number(leads!.n) };
+  const open = await one<{ total: string; clientes: string }>(
+    `select coalesce(sum(remaining_cents),0) total, count(distinct consumer_id) clientes from wallet_entries where business_id=$1 and kind='credit' and remaining_cents>0`,
+    [businessId],
+  );
+  return { ...s, returning_customers: Number(returning!.n), leads_new: Number(leads!.n), balance_open: Number(open!.total), balance_customers: Number(open!.clientes) };
+}
+
+/** Saldo de cashback em aberto por cliente, só desta loja (nunca mistura com outras lojas) */
+export async function balancesByCustomer(businessId: string, limit = 15) {
+  return q<{ name: string; member_code: string; balance: string; next_expiry: Date | null }>(
+    `select u.name, u.member_code, sum(w.remaining_cents) balance, min(w.expires_at) filter (where w.expires_at > now()) next_expiry
+       from wallet_entries w join users u on u.id=w.consumer_id
+      where w.business_id=$1 and w.kind='credit' and w.remaining_cents>0 and (w.expires_at is null or w.expires_at > now())
+      group by u.id order by sum(w.remaining_cents) desc limit $2`,
+    [businessId, limit],
+  );
 }
 
 export async function recentPurchases(businessId: string, limit = 30) {

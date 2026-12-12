@@ -107,3 +107,33 @@ describe('Proteção contra varredura de clientes', () => {
     expect(travou).toBe(true);
   });
 });
+
+describe('Avisos, saldo por loja e descadastro', () => {
+  it('compra avisa o cliente (com prazo de 30 dias) e a loja; saldo é só da loja', async () => {
+    const biz = await lojaComClientes('avisos', 1);
+    const cli = await one<any>(`select id, email from users where email like 'c0-avisos%'`);
+    const msg = await one<any>(`select html from email_outbox where to_email=$1 and kind='cashback' order by id desc limit 1`, [cli.email]);
+    expect(msg.html).toMatch(/Você tem até \d{2}\/\d{2}\/\d{4}/);
+    expect(msg.html).toMatch(/Premium/);
+    const dono = await one<any>(`select email from users where id=$1`, [biz.id]);
+    const aviso = await one<any>(`select html from email_outbox where to_email=$1 and kind='store_purchase' order by id desc limit 1`, [dono.email]);
+    expect(aviso.html).toMatch(/Saldo de cashback desse cliente na sua loja/);
+    const { balancesByCustomer } = await import('../lib/services/catalog');
+    const b = await balancesByCustomer(biz.businessId);
+    expect(b).toHaveLength(1);
+    expect(Number(b[0].balance)).toBe(500);
+  });
+
+  it('página de descadastro mostra o apelo e só descadastra na confirmação', async () => {
+    const { GET, POST } = await import('../app/api/descadastrar/route');
+    const { unsubscribeToken } = await import('../lib/services/campaigns');
+    const c = await registerConsumer({ name: 'Maria Souza', email: 'maria-unsub@t.com', phone: '44991117777', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(7777), acceptAds: true }, T0);
+    const url = `http://x/api/descadastrar?t=${unsubscribeToken(c.id)}`;
+    const { NextRequest } = await import('next/server');
+    const html = await (await GET(new NextRequest(url))).text();
+    expect(html).toMatch(/Maria, antes de ir embora/);
+    expect((await one<any>('select email_optin from users where id=$1', [c.id]))!.email_optin).toBe(true);
+    await POST(new NextRequest(url, { method: 'POST' }));
+    expect((await one<any>('select email_optin from users where id=$1', [c.id]))!.email_optin).toBe(false);
+  });
+});

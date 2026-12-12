@@ -27,6 +27,8 @@ export const config = {
   adsMinTopupCents: int('ADS_MIN_TOPUP_CENTS', 5000),
   redemptionCodeMinutes: int('REDEMPTION_CODE_MINUTES', 15),
   minExpiresDays: int('MIN_EXPIRES_DAYS', 30),
+  // Validade padrão do cashback de quem não assina o Premium (quem assina nunca perde o saldo)
+  defaultExpiresDays: int('DEFAULT_EXPIRES_DAYS', 30),
 
   // Indicação: o indicado ganha 30 dias de Premium e quem indicou ganha +30 dias (até 12 por ano)
   referralBonusDays: int('REFERRAL_BONUS_DAYS', 30),

@@ -71,7 +71,7 @@ export function RuleForm({ feePct = 20 }: { feePct?: number }) {
         </div>
         <div className="field">
           <label htmlFor="r-exp">Validade do saldo (dias)</label>
-          <input id="r-exp" name="expiresDays" type="number" min={30} max={730} defaultValue={180} />
+          <input id="r-exp" name="expiresDays" type="number" min={30} max={730} defaultValue={30} />
           <small className="muted">Mínimo de 30 dias. Para clientes Premium, o saldo nunca vence.</small>
         </div>
         <div className="field">

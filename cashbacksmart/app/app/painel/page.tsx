@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { requireBusiness } from '@/lib/auth';
-import { businessDashboard, recentPurchases } from '@/lib/services/catalog';
+import { businessDashboard, recentPurchases, balancesByCustomer } from '@/lib/services/catalog';
 import { describeSubscription, subscriptionOf } from '@/lib/services/billing';
 import { brl, dateTimeBR } from '@/lib/format';
 import { config } from '@/lib/config';
+import { AddToHome } from '@/components/AddToHome';
 import { CancelButton } from './CancelButton';
 import { ClaimRow } from './Claims';
 import { WelcomeSetup } from './WelcomeSetup';
@@ -15,7 +16,7 @@ export const metadata = { title: 'Painel' };
 export default async function Painel({ searchParams }: { searchParams: Promise<{ bemvindo?: string; nova?: string }> }) {
   const { business, isOwner } = await requireBusiness();
   const sp = await searchParams;
-  const [d, recent, sub, claims, rules] = await Promise.all([businessDashboard(business.id), recentPurchases(business.id, 25), subscriptionOf({ businessId: business.id }), pendingClaims(business.id), rulesFor(business.id)]);
+  const [d, recent, sub, claims, rules, balances] = await Promise.all([businessDashboard(business.id), recentPurchases(business.id, 25), subscriptionOf({ businessId: business.id }), pendingClaims(business.id), rulesFor(business.id), balancesByCustomer(business.id)]);
   const hasWelcome = rules.some((r) => r.audience === 'new_customer' && r.active);
   const now = Date.now();
   const stats = [
@@ -23,11 +24,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     { l: 'Compras no mês', v: Number(d.purchases_month).toLocaleString('pt-BR') },
     { l: 'Cashback dado no mês', v: brl(d.cashback_month) },
     { l: 'Saldo resgatado no mês', v: brl(d.redeemed_month) },
+    { l: 'Cashback em aberto dos clientes (só desta loja)', v: brl(d.balance_open) },
     { l: 'Clientes', v: Number(d.customers).toLocaleString('pt-BR') },
     { l: 'Clientes que voltaram', v: Number(d.returning_customers).toLocaleString('pt-BR') },
   ];
   return (
     <div className="stack">
+      <AddToHome />
       {(sp.bemvindo || sp.nova) && (
         <p className="alert ok">
           Empresa cadastrada! Seus 30 dias sem mensalidade começaram. Lance a primeira compra em <Link href="/painel/lancar">Lançar compra</Link>.
@@ -86,6 +89,35 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               Taxa de {config.cashbackFeeBps / 100}% sobre o cashback usado, a faturar · <Link href="/painel/faturas">faturas</Link>
             </div>
           </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Saldo de cashback por cliente</h2>
+        <p className="muted">Só o cashback dado pela sua loja. Cada loja tem o seu próprio saldo; nada se mistura.</p>
+        {balances.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th className="num">Saldo</th>
+                  <th>Vence a partir de</th>
+                </tr>
+              </thead>
+              <tbody>
+                {balances.map((b) => (
+                  <tr key={b.member_code}>
+                    <td>{b.name}</td>
+                    <td className="num">{brl(b.balance)}</td>
+                    <td>{b.next_expiry ? dateTimeBR(b.next_expiry) : 'Sem vencimento'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">Nenhum saldo em aberto ainda.</p>
         )}
       </section>
 
