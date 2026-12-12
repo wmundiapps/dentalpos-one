@@ -19,7 +19,7 @@ export default function Termos() {
       <h2>2. Assinatura</h2>
       <p>
         Pessoa física: conta grátis. Premium opcional (o saldo não vence): R$ 4 por mês, cobrados uma vez por ano (R$ 48), com arrependimento em até 7 dias e reembolso integral.
-        Empresa: promoção de inauguração com 6 meses sem mensalidade e depois R$ 49,90 por mês, mais taxa de 20% sobre o cashback usado pelos clientes na loja. A fatura é
+        Empresa: 30 dias sem mensalidade e depois R$ 49,90 por mês, sem taxa sobre o cashback usado pelos clientes na loja. A fatura é
         emitida automaticamente no dia 1º de cada mês, com o que foi usado no mês anterior (Pix, boleto ou cartão). Sem fidelidade: a empresa pode cancelar a qualquer momento
         pelo painel, sem multa e sem precisar explicar o motivo; a loja continua funcionando até o fim do mês e paga apenas até o mês em uso.
       </p>

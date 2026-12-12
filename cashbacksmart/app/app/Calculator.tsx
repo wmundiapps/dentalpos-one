@@ -9,8 +9,6 @@ export function Calculator() {
   const [rate, setRate] = useState(5);
   const cashback = (sales * rate) / 100;
   const used = cashback * 0.7;
-  const fee = used * 0.2;
-  const total = 49.9 + fee;
   return (
     <div className="lp-calc">
       <h3>Quanto custa para a sua loja</h3>
@@ -32,19 +30,15 @@ export function Calculator() {
           <dd>{brl(used)}</dd>
         </div>
         <div>
-          <dt>Taxa de 20% sobre o usado</dt>
-          <dd>{brl(fee)}</dd>
-        </div>
-        <div>
-          <dt>Mensalidade (a partir do 7º mês)</dt>
-          <dd>{brl(49.9)}</dd>
+          <dt>Taxa sobre o cashback usado</dt>
+          <dd>{brl(0)}</dd>
         </div>
         <div className="lp-calc-total">
-          <dt>Fatura mensal a partir do 7º mês</dt>
-          <dd>{brl(total)}</dd>
+          <dt>Fatura mensal a partir do 31º dia</dt>
+          <dd>{brl(49.9)}</dd>
         </div>
       </dl>
-      <small>Nos 6 primeiros meses você paga só a taxa: {brl(fee)}. O cashback não sai do seu caixa na hora: vira desconto quando o cliente volta.</small>
+      <small>Nos 30 primeiros dias você não paga nada. O cashback não sai do seu caixa na hora: vira desconto quando o cliente volta.</small>
     </div>
   );
 }

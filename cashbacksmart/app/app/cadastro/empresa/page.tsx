@@ -17,7 +17,7 @@ export default function CadastroEmpresa() {
         <h1>Cadastre sua empresa</h1>
         <LaunchPromo cta={false} />
         <p className="muted">
-          Depois dos 6 meses, R$ 49,90 por mês. A taxa é de 20% só sobre o cashback que o cliente usar na sua loja, numa fatura só, no dia 1º do mês seguinte. E-mails para os clientes da sua cidade, kit do caixa com QR e captação de clientes inclusos.
+          Depois dos 30 dias, R$ 49,90 por mês, numa fatura só, no dia 1º do mês seguinte. Sem taxa sobre o cashback. E-mails para os clientes da sua cidade, kit do caixa com QR e captação de clientes inclusos.
         </p>
         <ActionForm action={signupBusinessAction}>
           <h2 style={{ marginTop: 8 }}>Empresa</h2>
@@ -80,7 +80,7 @@ export default function CadastroEmpresa() {
             <label className="check">
               <input type="checkbox" name="acceptAds" required />
               <span>
-                Concordo com os <Link href="/termos">termos de uso</Link>, com a taxa sobre o cashback usado, com a mensalidade após 6 meses (cancelamento sem multa a qualquer momento) e com o recebimento de comunicações das empresas parceiras.
+                Concordo com os <Link href="/termos">termos de uso</Link>, com a mensalidade de R$ 49,90 após 30 dias (cancelamento sem multa a qualquer momento) e com o recebimento de comunicações das empresas parceiras.
               </span>
             </label>
           </div>

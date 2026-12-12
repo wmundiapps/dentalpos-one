@@ -86,7 +86,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
 // ---------- Base de conhecimento (usada pela IA e pelo modo sem IA) ----------
 export function knowledge() {
   return `${config.appName}: rede de cashback do comércio local. Cliente: conta grátis. Premium opcional: ${brl(config.premiumMonthlyCents)}/mês cobrado uma vez por ano (${brl(premiumPriceCents())}), e o saldo nunca vence.
-Empresa: ${Math.round(config.businessTrialDays / 30)} meses sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês; taxa de ${config.cashbackFeeBps / 100}% só sobre o cashback que o cliente usar, em fatura mensal; ${config.localCampaignsPerMonth} campanhas de e-mail por mês para clientes da própria cidade inclusas; pacotes nacionais pagos à parte.
+Empresa: ${config.businessTrialDays} dias sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês, sem taxa sobre o cashback, em fatura mensal; ${config.localCampaignsPerMonth} campanhas de e-mail por mês para clientes da própria cidade inclusas; pacotes nacionais pagos à parte.
 Como ganhar: no caixa, o cliente mostra o código de membro (aba Meu código) ou informa CPF/celular; a loja lança o valor e o cashback cai na carteira.
 Como usar o saldo: na página da loja no app, tocar "Usar meu saldo nesta loja", gerar o código de 6 números (vale ${config.redemptionCodeMinutes} minutos) e informar no caixa. O saldo de cada loja só vale nela. Não pode ser sacado.
 Cashback pode ser valor fixo ou percentual; lojas podem dar promoção maior para clientes novos (primeira compra ou primeiros dias); o saldo vale no mínimo ${config.minExpiresDays} dias.

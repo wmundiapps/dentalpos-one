@@ -85,7 +85,7 @@ export default async function Empresa() {
       {isOwner && (
         <section className="card">
           <h2>Cadastrar outra loja</h2>
-          <p className="muted">Cada loja tem seus próprios 6 meses sem mensalidade, assinatura e regras.</p>
+          <p className="muted">Cada loja tem seus próprios 30 dias sem mensalidade, assinatura e regras.</p>
           <ActionForm action={addBusinessAction}>
             <Field prefix="nb" label="Nome da loja" name="businessName" required />
             <div className="grid-2">

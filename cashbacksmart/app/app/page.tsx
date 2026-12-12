@@ -117,11 +117,11 @@ export default function Landing() {
         <div className="wrap lp-split">
           <div>
             <LaunchPromo />
-            <h2 className="lp-h2" style={{ marginTop: 18 }}>Para empresas: 6 meses sem mensalidade, e você só paga quando o cliente volta.</h2>
+            <h2 className="lp-h2" style={{ marginTop: 18 }}>Para empresas: 30 dias sem mensalidade, depois R$ 49,90 por mês e nenhuma taxa sobre o cashback.</h2>
             <p>Sem maquininha nova e sem integração. O caixa lê o QR do cliente pelo celular. Você decide o cashback: valor fixo ou percentual, promoção para clientes novos, por dia da semana, com teto e validade.</p>
             <ul className="lp-checks light">
-              <li>6 meses sem mensalidade, depois R$ 49,90 por mês</li>
-              <li>Taxa de 20% só sobre o cashback que o cliente usar na sua loja</li>
+              <li>30 dias sem mensalidade, depois R$ 49,90 por mês</li>
+              <li>Sem taxa sobre o cashback que o cliente usar na sua loja</li>
               <li>Promoção de boas-vindas para atrair clientes novos</li>
               <li>Kit do caixa com QR: o cliente cadastra a nota sozinho, pelo QR do cupom ou por foto</li>
               <li>Captação de clientes: páginas de oferta que mandam contatos para o seu WhatsApp</li>
@@ -159,7 +159,7 @@ export default function Landing() {
           </details>
           <details>
             <summary>Quanto a empresa paga, de verdade?</summary>
-            <p>Nos 6 primeiros meses, só 20% do cashback que o cliente usar. Depois, R$ 49,90 por mês mais essa taxa. Se seus clientes usaram R$ 500 de cashback no mês, a taxa é R$ 100.</p>
+            <p>Nos 30 primeiros dias, nada. Depois, R$ 49,90 por mês, e só. Não cobramos taxa sobre o cashback que seus clientes usarem.</p>
           </details>
         </div>
       </section>

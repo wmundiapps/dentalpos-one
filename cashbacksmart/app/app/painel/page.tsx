@@ -30,7 +30,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     <div className="stack">
       {(sp.bemvindo || sp.nova) && (
         <p className="alert ok">
-          Empresa cadastrada! Seus 6 meses sem mensalidade começaram. Lance a primeira compra em <Link href="/painel/lancar">Lançar compra</Link>.
+          Empresa cadastrada! Seus 30 dias sem mensalidade começaram. Lance a primeira compra em <Link href="/painel/lancar">Lançar compra</Link>.
         </p>
       )}
       {sub?.status === 'past_due' && (

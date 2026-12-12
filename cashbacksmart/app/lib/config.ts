@@ -10,10 +10,10 @@ export const config = {
 
   // Cliente: grátis. Premium opcional (saldo nunca expira): R$ 4/mês, cobrado uma vez por ano
   premiumMonthlyCents: int('PREMIUM_MONTHLY_CENTS', 400),
-  // Loja: 6 meses grátis, depois R$ 49,90/mês + 20% sobre o cashback que o cliente usar (resgatado)
-  businessTrialDays: int('BUSINESS_TRIAL_DAYS', 180),
+  // Loja: 30 dias grátis, depois R$ 49,90/mês. Sem taxa sobre o cashback (a taxa fica desligada: CASHBACK_FEE_BPS=0)
+  businessTrialDays: int('BUSINESS_TRIAL_DAYS', 30),
   businessMonthlyCents: int('BUSINESS_MONTHLY_CENTS', 4990),
-  cashbackFeeBps: int('CASHBACK_FEE_BPS', 2000),
+  cashbackFeeBps: int('CASHBACK_FEE_BPS', 0),
   feeBase: (process.env.FEE_BASE === 'granted' ? 'granted' : 'redeemed') as 'granted' | 'redeemed',
   feeDuringTrial: process.env.FEE_DURING_TRIAL !== '0',
 

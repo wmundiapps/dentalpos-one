@@ -72,7 +72,7 @@ export function bestRule(rules: Rule[], paidCents: number, when: Date, st: Custo
   return best;
 }
 
-/** Taxa da plataforma: 20% do cashback usado pelo cliente (ou do concedido, se configurado) */
+/** Taxa da plataforma sobre o cashback: desligada (0%). Mantida só como chave de configuração (CASHBACK_FEE_BPS) */
 export function feeFor(cashbackCents: number, redeemedCents: number, inTrial: boolean) {
   if (inTrial && !config.feeDuringTrial) return 0;
   const base = config.feeBase === 'redeemed' ? redeemedCents : cashbackCents;

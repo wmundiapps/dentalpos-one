@@ -79,10 +79,10 @@ describe('cálculo de cashback e taxa', () => {
     expect(bestRule(rules, 10000, T0, { firstPurchaseAt: new Date(T0.getTime() - 40 * DAY), welcomeAllowed: true })!.cents).toBe(500); // dia 40: regra normal
     expect(bestRule(rules, 10000, T0, { firstPurchaseAt: null, welcomeAllowed: false })!.cents).toBe(500); // celular não confirmado
   });
-  it('taxa de 20% sobre o cashback usado (resgatado)', () => {
+  it('sem taxa sobre o cashback usado (taxa desligada por padrão)', () => {
     expect(feeFor(1000, 0, false)).toBe(0);
-    expect(feeFor(1000, 600, false)).toBe(120);
-    expect(feeFor(1000, 600, true)).toBe(120); // também nos 6 meses sem mensalidade
+    expect(feeFor(1000, 600, false)).toBe(0);
+    expect(feeFor(1000, 600, true)).toBe(0);
   });
 });
 
@@ -99,13 +99,13 @@ describe('fluxo completo', () => {
     anaCode = await codeOf(ana.id);
   });
 
-  it('cliente grátis; loja com 6 meses sem mensalidade e R$ 49,90 depois', async () => {
+  it('cliente grátis; loja com 30 dias sem mensalidade e R$ 49,90 depois', async () => {
     const s = await one<any>('select * from subscriptions where user_id=$1', [ana.id]);
     expect(Number(s.price_cents)).toBe(0);
     expect(new Date(s.current_period_end).getUTCFullYear()).toBe(2999);
     const bs = await one<any>('select * from subscriptions where business_id=$1', [padaria.businessId]);
     expect(Number(bs.price_cents)).toBe(4990);
-    expect(Math.round((new Date(bs.trial_ends_at).getTime() - T0.getTime()) / DAY)).toBe(180);
+    expect(Math.round((new Date(bs.trial_ends_at).getTime() - T0.getTime()) / DAY)).toBe(30);
     await expect(consumer('ana@teste.com')).rejects.toThrow('e-mail');
     await expect(registerBusiness({ name: 'Dono X', email: 'semcnpj@t.com', phone: '44988880000', password: PW, city: 'Maringá', state: 'PR', businessName: 'Sem CNPJ', category: 'Alimentação', cashbackKind: 'percent', cashbackValue: 500, acceptAds: true })).rejects.toThrow('CNPJ');
   });
@@ -147,13 +147,13 @@ describe('fluxo completo', () => {
     await expect(addStaff(staffId, padaria.businessId, { name: 'Outro', email: 'x2@padaria.com', password: PW })).rejects.toThrow('dono');
   });
 
-  it('resgate cobra 20% do valor usado e cashback só sobre o valor pago', async () => {
+  it('resgate não cobra taxa e o cashback é só sobre o valor pago', async () => {
     const code = await generateRedemptionCode(ana.id, padaria.businessId, T0);
     expect(code.maxCents).toBe(1700);
     const r = await registerPurchase({ businessId: padaria.businessId, actorId: padaria.id, customer: anaCode, amountCents: 3000, redemptionCode: code.code }, T0);
     expect(r.redeemedCents).toBe(1700);
     expect(r.cashbackCents).toBe(130);
-    expect(r.feeCents).toBe(340);
+    expect(r.feeCents).toBe(0);
     await expect(registerPurchase({ businessId: padaria.businessId, actorId: padaria.id, customer: anaCode, amountCents: 3000, redemptionCode: code.code }, T0)).rejects.toThrow('inválido');
   });
 
@@ -275,24 +275,22 @@ describe('fluxo completo', () => {
   });
 
   describe('cobrança', () => {
-    it('fatura mensal só da taxa nos 6 primeiros meses; cliente nunca recebe fatura', async () => {
+    it('30 dias sem mensalidade e sem taxa sobre o cashback; cliente nunca recebe fatura', async () => {
       await runBilling(new Date(T0.getTime() + 32 * DAY));
       expect((await invoicesOf({ userId: ana.id })).length).toBe(0);
-      const inv = (await invoicesOf({ businessId: padaria.businessId }))[0];
-      expect(inv.items.map((i: any) => i.kind)).toEqual(['cashback_fee']);
-      expect(Number(inv.amount_cents)).toBe(340);
-      expect((await runBilling(new Date(T0.getTime() + 32 * DAY))).invoicesCreated).toBe(0);
+      for (const inv of await invoicesOf({ businessId: padaria.businessId })) expect(inv.items.some((i: any) => i.kind === 'cashback_fee')).toBe(false);
     });
 
     it('inadimplência pausa os lançamentos; pagamento libera', async () => {
-      const late = new Date(T0.getTime() + 45 * DAY);
+      await runBilling(new Date(T0.getTime() + 75 * DAY));
+      const late = new Date(T0.getTime() + 90 * DAY);
       expect((await runBilling(late)).markedPastDue).toBeGreaterThanOrEqual(1);
       await expect(registerPurchase({ businessId: padaria.businessId, actorId: padaria.id, customer: anaCode, amountCents: 1000 }, late)).rejects.toThrow('vencida');
       for (const inv of await invoicesOf({ businessId: padaria.businessId })) if (inv.status === 'pending') await markInvoicePaid(inv.id, late);
       expect((await registerPurchase({ businessId: padaria.businessId, actorId: padaria.id, customer: anaCode, amountCents: 1000 }, late)).cashbackCents).toBe(100);
     });
 
-    it('a partir do 7º mês entra a mensalidade de R$ 49,90, cobrada no dia 1º', async () => {
+    it('depois dos 30 dias entra a mensalidade de R$ 49,90, cobrada no dia 1º', async () => {
       const m8 = new Date(T0.getTime() + 245 * DAY);
       await runBilling(m8);
       const invs = await invoicesOf({ businessId: padaria.businessId });
@@ -358,7 +356,7 @@ describe('fluxo completo', () => {
     });
   });
 
-  it('painel mostra a taxa a faturar', async () => {
+  it('painel mostra os clientes da loja', async () => {
     const d = await businessDashboard(padaria.businessId, T0);
     expect(Number(d.customers)).toBeGreaterThanOrEqual(2);
   });

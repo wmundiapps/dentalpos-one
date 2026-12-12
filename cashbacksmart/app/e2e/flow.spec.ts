@@ -38,9 +38,9 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dinheiro de volta');
     await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
-    await expect(page.getByText('APROVEITE: 6 meses de mensalidade grátis. Cadastre sua loja!')).toBeVisible();
+    await expect(page.getByText('APROVEITE: 30 dias de mensalidade grátis. Cadastre sua loja!')).toBeVisible();
     await expect(page.getByText(/cancele quando quiser, sem multa e sem perguntas/).first()).toBeVisible();
-    await expect(page.locator('.lp-calc-total dd')).toHaveText(/R\$\s?189,90/); // 49,90 + 20% de (70% de 20.000 × 5%)
+    await expect(page.locator('.lp-calc-total dd')).toHaveText(/R\$\s?49,90/); // só a mensalidade, sem taxa sobre o cashback
     await page.screenshot({ path: `${SHOTS}/landing-desktop.png`, fullPage: true });
   });
 
