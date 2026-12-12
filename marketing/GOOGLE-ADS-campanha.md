@@ -43,7 +43,7 @@ Títulos (até 30 caracteres, todos conferidos):
 2. Software para dentista
 3. 30 dias grátis, sem fidelidade
 4. Agenda e prontuário online
-5. 50% off por 12 meses
+5. Código NATAL: 50% por 3 meses
 6. Controle financeiro da clínica
 7. Retorno automático de paciente
 8. Prontuário odontológico
