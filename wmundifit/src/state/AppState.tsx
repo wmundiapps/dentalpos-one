@@ -9,11 +9,12 @@ interface AppData {
   ready: boolean; onboarded: boolean; name: string; form: HealthForm; age: number;
   reminders: ReminderSettings; calibration: Spo2Calibration; theme: ThemeMode; accent: AccentId;
   figStyle: 'simples' | 'realista'; figSex: 'auto' | 'masculino' | 'feminino';
+  workMode: 'repeticao' | 'tempo'; restPref: number; alternate: boolean; cycleStart: number; variant: number;
 }
 interface Ctx extends AppData {
   update: (patch: Partial<AppData>) => Promise<void>;
 }
-const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'escuro', accent: 'verde', figStyle: 'realista', figSex: 'auto' };
+const initial: AppData = { ready: false, onboarded: false, name: '', form: EMPTY_FORM, age: 0, reminders: DEFAULT_REMINDERS, calibration: DEFAULT_CALIBRATION, theme: 'escuro', accent: 'verde', figStyle: 'realista', figSex: 'auto', workMode: 'repeticao', restPref: 0, alternate: false, cycleStart: 0, variant: 0 };
 const C = createContext<Ctx>({ ...initial, update: async () => {} });
 export const useApp = () => useContext(C);
 
@@ -21,13 +22,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<AppData>(initial);
   useEffect(() => {
     (async () => {
-      const [onboarded, name, form, reminders, calibration, theme, accent, figStyle, figSex] = await Promise.all([
+      const [onboarded, name, form, reminders, calibration, theme, accent, figStyle, figSex, workMode, restPref, alternate, cycleStart, variant] = await Promise.all([
         getKv('onboarded', false), getKv('name', ''), getKv('form', EMPTY_FORM), getKv('reminders', DEFAULT_REMINDERS),
         getKv('calibration', DEFAULT_CALIBRATION), getKv<ThemeMode>('theme', 'escuro'), getKv<AccentId>('accent', 'verde'),
         getKv<AppData['figStyle']>('figStyle', 'realista'), getKv<AppData['figSex']>('figSex', 'auto'),
+        getKv<AppData['workMode']>('workMode', 'repeticao'), getKv('restPref', 0), getKv('alternate', false), getKv('cycleStart', 0), getKv('variant', 0),
       ]);
       setThemeMode(theme); setAccent(accent);
-      setD({ ready: true, onboarded, name, form, age: ageFromBirth(form.birthDate) || 0, reminders, calibration, theme, accent, figStyle, figSex });
+      setD({ ready: true, onboarded, name, form, age: ageFromBirth(form.birthDate) || 0, reminders, calibration, theme, accent, figStyle, figSex, workMode, restPref, alternate, cycleStart, variant });
       rescheduleReminders(reminders).catch(() => {});
     })();
   }, []);

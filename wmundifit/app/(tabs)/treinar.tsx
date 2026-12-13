@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips, AlertBox } from '../../src/ui/kit';
+import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips, AlertBox, Row } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
 import { useTheme } from '../../src/ui/theme';
 import { recommend, buildWorkout, ageBandOf } from '../../src/exercises/recommend';
@@ -16,7 +16,7 @@ import { useFocusEffect } from 'expo-router';
 export default function Treinar() {
   const t = useTheme();
   const r = useRouter();
-  const { form, age } = useApp();
+  const { form, age, workMode, restPref, alternate, cycleStart, variant, update } = useApp();
   const [goal, setGoal] = useState<Goal>(form.goal as Goal);
   const [level, setLevel] = useState<Level>(form.level as Level);
   const valid = age >= 10 && age <= 80;
@@ -26,7 +26,7 @@ export default function Treinar() {
   useFocusEffect(useCallback(() => { loadExams().then((l) => { setFlags(activeFlags(l)); setReasons([...new Set(activeReasons(l).map((x) => x.text))]); }); }, []));
   const suspended = flags.includes('suspender-ate-liberacao');
   const base = useMemo(() => (valid ? recommend({ age, goal, level }) : []), [valid, age, goal, level]);
-  const rawPlan = useMemo(() => (valid ? buildWorkout({ age, goal, level, minutes }) : []), [valid, age, goal, level, minutes]);
+  const rawPlan = useMemo(() => (valid ? buildWorkout({ age, goal, level, minutes, variant }) : []), [valid, age, goal, level, minutes, variant]);
   const { kept: list, removed } = useMemo(() => applyFlags(base, flags), [base, flags]);
   const plan = useMemo(() => applyFlags(rawPlan, flags).kept, [rawPlan, flags]);
   const clearance = form.birthDate ? screen(form, age).needsMedicalClearance : false;
@@ -53,8 +53,21 @@ export default function Treinar() {
       <Eyebrow>Nível</Eyebrow>
       <Chips value={level} onChange={setLevel} options={LEVELS.map((l) => ({ id: l, label: LEVEL_LABEL[l] }))} />
       <Card>
+        <H2>Como treinar</H2>
+        <Chips value={workMode} onChange={(v) => update({ workMode: v })} options={[{ id: 'repeticao', label: 'Por repetição' }, { id: 'tempo', label: 'Por tempo' }]} />
+        <P sub>{workMode === 'repeticao' ? 'Você faz as repetições e toca "Série feita". Só o descanso é cronometrado. Exercícios de segurar (prancha) seguem por tempo.' : 'Cada série é cronometrada pelo aplicativo.'}</P>
+        <P sub>Tempo de descanso</P>
+        <Chips value={String(restPref)} onChange={(v) => update({ restPref: Number(v) })} options={[{ id: '0', label: 'Padrão' }, { id: '30', label: '30 s' }, { id: '45', label: '45 s' }, { id: '60', label: '60 s' }, { id: '90', label: '90 s' }]} />
+        <Row label="Alternar exercícios (um, outro, um, outro)" value={alternate} onChange={(v) => update({ alternate: v })} />
+      </Card>
+      <Card>
+        <H2>Ciclo de treino</H2>
+        <P sub>{cycleStart ? `Semana ${Math.min(8, Math.floor((Date.now() - cycleStart) / (7 * 864e5)) + 1)} de 8${Date.now() - cycleStart >= 56 * 864e5 ? ' — já é hora de trocar o treino.' : '.'}` : 'Ciclos de 8 semanas (2 meses). Depois, troque o treino para variar os exercícios.'}</P>
+        <Btn title={cycleStart ? 'Trocar de treino agora' : 'Começar ciclo de 8 semanas'} kind="ghost" onPress={() => update(cycleStart ? { variant: variant + 1, cycleStart: Date.now() } : { cycleStart: Date.now() })} />
+      </Card>
+      <Card>
         <H2>Treino de hoje ({minutes} min)</H2>
-        {plan.map((p, i) => <P key={i}>{i + 1}. {p.exercise.name} · {p.sets} série(s)</P>)}
+        {plan.map((p, i) => <P key={i}>{i + 1}. {p.exercise.name} · {p.sets} série(s){p.reps && !p.holdSec ? ` × ${p.reps}` : ''}</P>)}
         <Btn title="Iniciar treino" disabled={suspended || plan.length === 0} onPress={() => r.push({ pathname: '/treino', params: { goal, level } })} />
       </Card>
       <H2>Biblioteca ({suspended ? 0 : list.length})</H2>

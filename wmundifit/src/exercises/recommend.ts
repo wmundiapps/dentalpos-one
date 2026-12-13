@@ -163,7 +163,7 @@ function fillPhase(cands: Exercise[], budget: number): WorkoutItem[] {
  * Monta um treino com aquecimento, parte principal e volta à calma.
  * O total (incluindo descansos e trocas) nunca passa de `minutes`.
  */
-export function buildWorkout({ age, goal, level, minutes }: RecommendInput & { minutes: number }): WorkoutItem[] {
+export function buildWorkout({ age, goal, level, minutes, variant = 0 }: RecommendInput & { minutes: number; variant?: number }): WorkoutItem[] {
   const band = ageBandOf(age);
   if (!Number.isFinite(minutes) || minutes < MIN_WORKOUT_MINUTES || minutes > MAX_WORKOUT_MINUTES) {
     throw new RangeError(`Duração deve ficar entre ${MIN_WORKOUT_MINUTES} e ${MAX_WORKOUT_MINUTES} minutos.`);
@@ -177,7 +177,10 @@ export function buildWorkout({ age, goal, level, minutes }: RecommendInput & { m
   const cool = fillPhase(phaseExercises(age, 'volta-calma'), coolBudget);
   let mainBudget = total - workoutSeconds(warm) - workoutSeconds(cool);
 
-  const ordered = diversify(recommend({ age, goal, level: lvl }));
+  const base = diversify(recommend({ age, goal, level: lvl }));
+  // variant > 0: gira a lista para trocar o treino (ciclos de semanas), sem sair do que é indicado
+  const rot = base.length ? variant % base.length : 0;
+  const ordered = rot ? [...base.slice(rot), ...base.slice(0, rot)] : base;
   const main: WorkoutItem[] = [];
   // Primeira passada: dose completa. Depois, tenta encaixar o que sobrou com menos séries.
   // Se sobrar tempo (treinos longos), repete a rodada com no máximo 2 séries, até 3 rodadas no total.
