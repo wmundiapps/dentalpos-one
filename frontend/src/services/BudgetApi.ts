@@ -4,7 +4,7 @@ async function req<T>(p:string,i?:RequestInit):Promise<T>{const r=await fetch(`$
 export type BudgetRow={id:string;patientId:string;description:string;totalAmount:number;installments:number;installmentValue:number;status:string;discountPercent:number;entryAmount:number;monthlyRatePercent:number;paymentMethod:string;paymentProvider:string;validUntil:string;patient?:{fullName:string}};
 export const listBudgets=()=>req<BudgetRow[]>('/budgets');
 export const createBudget=(data:any)=>req<BudgetRow>('/budgets',{method:'POST',body:JSON.stringify(data)});
-export const approveBudget=(id:string,dues?:{firstDueDate?:string;entryDueDate?:string})=>req<BudgetRow>(`/budget/${id}/approve`,{method:'POST',body:JSON.stringify(dues||{})});
+export const approveBudget=(id:string,dues?:{firstDueDate?:string;entryDueDate?:string;issuerEntity?:string})=>req<BudgetRow>(`/budget/${id}/approve`,{method:'POST',body:JSON.stringify(dues||{})});
 export const sendBudgetEmail=(id:string,body:{pdfBase64:string;fileName:string;to?:string})=>req<{ok:boolean;to:string}>(`/budget/${id}/send-email`,{method:'POST',body:JSON.stringify(body)});
 export const cancelBudget=(id:string)=>req<BudgetRow>(`/budget/${id}`,{method:'DELETE'});
 

@@ -1,3 +1,4 @@
+import { validEntity } from '../services/entityService'
 import { Response } from 'express'
 import { prisma } from '../lib/prisma'
 import { AuthRequest } from '../middleware/auth'
@@ -146,6 +147,7 @@ export async function approve(req: AuthRequest, res: Response) {
     const parseDay = (v: unknown) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0)) : null }
     const firstDue = parseDay(req.body?.firstDueDate)
     const entryDue = parseDay(req.body?.entryDueDate) || now
+    const issuerEntity = validEntity(u.clinicId, req.body?.issuerEntity)
     const acceptedByName = req.body?.acceptedByName ? String(req.body.acceptedByName) : existing.patient.fullName
     const acceptedByDocument = req.body?.acceptedByDocument ? String(req.body.acceptedByDocument) : null
     const acceptanceEvidence = req.body?.acceptanceEvidence || { source: 'authenticated-clinic-session', acceptedAt: now.toISOString() }
@@ -158,7 +160,7 @@ export async function approve(req: AuthRequest, res: Response) {
       })
       if (existing.entryAmount > 0) {
         await tx.payment.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, budgetId: id, amount: existing.entryAmount, grossAmount: existing.entryAmount, netAmount: existing.entryAmount, method, provider, installment: 0, dueDate: entryDue, status: 'PENDING' } })
-        await tx.financialEntry.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, patientId: existing.patientId, type: 'INCOME', description: `${existing.description} • Entrada`, category: 'TRATAMENTO', personName: existing.patient.fullName, amount: existing.entryAmount, dueDate: entryDue, status: 'PENDING', paymentMethod: method, provider, origin: 'BUDGET', originId: id, installment: 0, installments: count, issuerEntity: 'INSTITUTO_RAVEL' } })
+        await tx.financialEntry.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, patientId: existing.patientId, type: 'INCOME', description: `${existing.description} • Entrada`, category: 'TRATAMENTO', personName: existing.patient.fullName, amount: existing.entryAmount, dueDate: entryDue, status: 'PENDING', paymentMethod: method, provider, origin: 'BUDGET', originId: id, installment: 0, installments: count, issuerEntity } })
       }
       for (let i = 1; i <= count && financed > 0; i++) {
         const due = new Date(firstDue || now)
@@ -171,7 +173,7 @@ export async function approve(req: AuthRequest, res: Response) {
           due.setUTCDate(Math.min(day, last))
         } else due.setMonth(due.getMonth() + i - (existing.entryAmount > 0 ? 0 : 1))
         await tx.payment.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, budgetId: id, amount: installmentValue, grossAmount: installmentValue, netAmount: installmentValue, method, provider, installment: i, dueDate: due, status: 'PENDING' } })
-        await tx.financialEntry.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, patientId: existing.patientId, type: 'INCOME', description: `${existing.description} • Parcela ${i}/${count}`, category: 'TRATAMENTO', personName: existing.patient.fullName, amount: installmentValue, dueDate: due, status: 'PENDING', paymentMethod: method, provider, origin: 'BUDGET', originId: id, installment: i, installments: count, issuerEntity: 'INSTITUTO_RAVEL' } })
+        await tx.financialEntry.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, patientId: existing.patientId, type: 'INCOME', description: `${existing.description} • Parcela ${i}/${count}`, category: 'TRATAMENTO', personName: existing.patient.fullName, amount: installmentValue, dueDate: due, status: 'PENDING', paymentMethod: method, provider, origin: 'BUDGET', originId: id, installment: i, installments: count, issuerEntity } })
       }
     })
     await confirmTreatment({ clinicId: u.clinicId, tenantId: u.tenantId, actorId: u.id }, existing.patientId, 'orçamento aprovado')

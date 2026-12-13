@@ -44,6 +44,7 @@ export type FollowUpSettings = {
   lastFinance?: string | null
   lastPayables?: string | null
   lastLab?: string | null
+  lastFiscal?: string | null
   financeEvery3Days?: boolean
 }
 
@@ -63,6 +64,7 @@ export async function loadSettings(clinicId: string): Promise<FollowUpSettings> 
     lastFinance: m.lastFinance || null,
     lastPayables: m.lastPayables || null,
     lastLab: m.lastLab || null,
+    lastFiscal: m.lastFiscal || null,
     financeEvery3Days: m.financeEvery3Days !== false,
   }
 }
@@ -202,7 +204,7 @@ export type RecentPayment = { name: string; phone: string; description: string; 
 // Quem pagou nos últimos dias (recebimentos quitados).
 export async function recentPayers(clinicId: string, tenantId: string, now = new Date(), days = 3): Promise<RecentPayment[]> {
   const rows = await prisma.financialEntry.findMany({
-    where: { clinicId, tenantId, type: 'INCOME', status: 'PAID', paidAt: { gte: new Date(now.getTime() - days * DAY) } },
+    where: { clinicId, tenantId, type: 'INCOME', status: 'PAID', origin: { not: 'REPASSE_INTERNO' }, paidAt: { gte: new Date(now.getTime() - days * DAY) } },
     select: { description: true, amount: true, paidAt: true, paymentMethod: true, patient: { select: { fullName: true, phone: true } } },
     orderBy: { paidAt: 'desc' }, take: 500,
   })
@@ -396,6 +398,60 @@ export async function sendDailyLab(c: Clinic, opts: { force?: boolean; now?: Dat
   return { skipped: false, sent, inLab, done }
 }
 
+// Notas fiscais e recibos que faltam, separados por empresa: NFS-e não emitidas, recibos (Receita Saúde) não lançados e
+// recebimentos pagos que ainda não geraram documento fiscal. Todo dia a partir das 8h de Brasília (decisão do Robson, 13/12/2026).
+export async function sendFiscalPending(c: Clinic, opts: { force?: boolean; now?: Date } = {}) {
+  const now = opts.now || new Date()
+  const s = await loadSettings(c.id)
+  if (!opts.force && (brtHour(now) < 8 || s.lastFiscal === brtDay(now))) return { skipped: true }
+  const { entityLabel } = await import('./entityService')
+  const docs = await prisma.fiscalDocument.findMany({
+    where: { clinicId: c.id, tenantId: c.tenantId, status: { in: ['AGUARDANDO_EMISSAO', 'PROGRAMADO', 'AGUARDANDO_RECEITA_SAUDE', 'FALHA'] } },
+    select: { financialEntryId: true, kind: true, status: true, payerName: true, amount: true, paymentDate: true, description: true },
+    orderBy: { paymentDate: 'asc' }, take: 2000,
+  })
+  const since = new Date(now.getTime() - 180 * DAY)
+  const paid = await prisma.financialEntry.findMany({
+    where: { clinicId: c.id, tenantId: c.tenantId, type: 'INCOME', status: 'PAID', origin: { not: 'REPASSE_INTERNO' }, paidAt: { gte: since } },
+    select: { id: true, issuerEntity: true, personName: true, amount: true, paidAt: true, description: true }, take: 3000,
+  })
+  const withDoc = new Set((await prisma.fiscalDocument.findMany({ where: { clinicId: c.id, financialEntryId: { in: paid.map((p) => p.id) } }, select: { financialEntryId: true } })).map((d) => d.financialEntryId))
+  const noDoc = paid.filter((p) => !withDoc.has(p.id))
+  const ids = docs.map((d) => d.financialEntryId).filter(Boolean) as string[]
+  const entOf = new Map((await prisma.financialEntry.findMany({ where: { id: { in: ids } }, select: { id: true, issuerEntity: true } })).map((e) => [e.id, e.issuerEntity]))
+  const day = (d: Date | null) => (d ? dmy(d.toISOString().slice(0, 10)) : 'sem data')
+  const nfse = docs.filter((d) => d.kind === 'NFSE')
+  const recibos = docs.filter((d) => d.kind !== 'NFSE')
+  const group = <T,>(list: T[], ent: (x: T) => string) => { const m = new Map<string, T[]>(); for (const x of list) m.set(ent(x), [...(m.get(ent(x)) || []), x]); return m }
+  const lines = [`Pendências fiscais — ${c.name} — ${dmy(brtDay(now))}`, '']
+  const section = (title: string, list: typeof docs) => {
+    lines.push(`${title}: ${list.length} documento(s), ${brl(list.reduce((a, d) => a + Number(d.amount), 0))}`)
+    for (const [code, items] of group(list, (d) => (d.financialEntryId && entOf.get(d.financialEntryId)) || 'INSTITUTO_RAVEL')) {
+      lines.push(`  ${entityLabel(code)} — ${items.length} (${brl(items.reduce((a, d) => a + Number(d.amount), 0))})`)
+      for (const d of items.slice(0, 25)) lines.push(`   • ${d.payerName} — ${brl(Number(d.amount))} — pago em ${day(d.paymentDate)}${d.status === 'FALHA' ? ' — FALHOU' : ''}`)
+      if (items.length > 25) lines.push(`   … e mais ${items.length - 25}.`)
+    }
+    lines.push('')
+  }
+  section('NOTAS FISCAIS (NFS-e) NÃO EMITIDAS', nfse)
+  section('RECIBOS / RECEITA SAÚDE NÃO LANÇADOS', recibos)
+  lines.push(`RECEBIMENTOS PAGOS SEM NOTA NEM RECIBO GERADO (últimos 180 dias): ${noDoc.length}, ${brl(noDoc.reduce((a, p) => a + Number(p.amount), 0))}`)
+  for (const [code, items] of group(noDoc, (p) => p.issuerEntity || 'INSTITUTO_RAVEL')) {
+    lines.push(`  ${entityLabel(code)} — ${items.length} (${brl(items.reduce((a, p) => a + Number(p.amount), 0))})`)
+    for (const p of items.slice(0, 25)) lines.push(`   • ${p.personName} — ${brl(Number(p.amount))} — pago em ${day(p.paidAt)} — ${p.description}`)
+    if (items.length > 25) lines.push(`   … e mais ${items.length - 25}.`)
+  }
+  lines.push('', 'Resolva em: https://app.dentalpos.com.br/comprovantes-fiscais')
+  const rule = await prisma.fiscalRule.findUnique({ where: { clinicId: c.id }, select: { noticeEmails: true, adminEmail: true, accountantEmail: true } }).catch(() => null)
+  const extra = [...String(rule?.noticeEmails || '').split(','), rule?.adminEmail || '', rule?.accountantEmail || ''].map((e) => e.trim().toLowerCase())
+  const to = [...new Set([...(await ownerEmails(c.id, c.tenantId, s)), ...extra].filter((e) => EMAIL_RE.test(e)))].slice(0, 12)
+  let sent = 0
+  const total = nfse.length + recibos.length + noDoc.length
+  for (const address of to) if (await sendMail(address, `Pendências fiscais: ${nfse.length} nota(s), ${recibos.length} recibo(s), ${noDoc.length} sem documento`, lines.join('\n'))) sent += 1
+  if (!opts.force && (sent || !to.length)) await saveSettings(c.id, c.tenantId, { ...(await loadSettings(c.id)), lastFiscal: brtDay(now) })
+  return { skipped: false, sent, total }
+}
+
 // Chamado de hora em hora pela rotina agendada (cada tarefa só roda uma vez por dia/semana).
 export async function processFollowUps(now = new Date()) {
   if (running) return
@@ -406,6 +462,7 @@ export async function processFollowUps(now = new Date()) {
       await sendDailyDebtors(c, { now }).catch((e) => console.error('Resumo de devedores:', e))
       await sendFinanceEvery3Days(c, { now }).catch((e) => console.error('Inadimplentes e pagadores:', e))
       await sendDailyPayables(c, { now }).catch((e) => console.error('Contas a pagar:', e))
+      await sendFiscalPending(c, { now }).catch((e) => console.error('Pendências fiscais:', e))
       await sendDailyLab(c, { now }).catch((e) => console.error('Laboratório:', e))
       await sendDailyJourney(c, { now }).catch((e) => console.error('Jornada dos pacientes:', e))
       await sendDebtorNotices(c, { now }).catch((e) => console.error('Aviso a devedores:', e))
