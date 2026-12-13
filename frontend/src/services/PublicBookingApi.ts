@@ -11,7 +11,7 @@ export interface PublicBookingDoctor {
 }
 
 export interface PublicBookingConfig {
-  clinic: { id: string; name: string };
+  clinic: { id: string; name: string; whatsapp?: string };
   doctors: PublicBookingDoctor[];
 }
 

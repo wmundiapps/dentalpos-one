@@ -95,6 +95,12 @@ export async function ownerEmails(clinicId: string, tenantId: string, s: FollowU
   return [...new Set(admins.map((a) => a.email.toLowerCase()).filter((e) => EMAIL_RE.test(e)))]
 }
 
+// Todos os usuários ativos da clínica (decisão do Robson em 13/12/2026: a lista semanal de pacientes sem agendar vai para todos), mais os e-mails extras.
+export async function allUserEmails(clinicId: string, tenantId: string, s: FollowUpSettings): Promise<string[]> {
+  const users = await prisma.user.findMany({ where: { clinicId, tenantId, isActive: true }, select: { email: true }, take: 60 })
+  return [...new Set([...s.emails, ...users.map((u) => String(u.email || '').trim().toLowerCase())].filter((e) => EMAIL_RE.test(e) && !e.endsWith('.invalid')))].slice(0, 60)
+}
+
 // ---------------- pacientes sem agendar ----------------
 export type UnscheduledKind = 'FALTOU' | 'CANCELOU' | 'SEM_RETORNO'
 export type UnscheduledPatient = { id: string; name: string; phone: string; email: string | null; kind: UnscheduledKind; lastVisit: string; daysAway: number }
@@ -204,7 +210,7 @@ export async function sendWeeklyList(c: Clinic, opts: { force?: boolean; now?: D
   const now = opts.now || new Date()
   const s = await loadSettings(c.id)
   if (!opts.force && (!s.weeklyList || brtWeekday(now) !== 1 || brtHour(now) < WEEKLY_HOUR_BRT || s.lastWeekly === brtDay(now))) return { skipped: true }
-  const to = await ownerEmails(c.id, c.tenantId, s)
+  const to = await allUserEmails(c.id, c.tenantId, s)
   if (!to.length) return { skipped: true, reason: 'sem e-mail de destino' }
   const list = await unscheduledPatients(c.id, c.tenantId, { now })
   const body = weeklyBody(c.name, list)
