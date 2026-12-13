@@ -95,7 +95,7 @@ function dentalposFacts() {
   const plans = offer.plans.map(p => `  - ${p.name}: ${brl(p.price)} por mês${offer.promoActive ? ` (com o desconto: ${brl(p.promoPrice)} por mês nos primeiros ${offer.promoCycles} meses)` : ''}`).join('\n')
   return `FATOS DO DENTALPOS (sistema de gestão para clínicas odontológicas, laboratórios e acadêmicos; só estes podem ser afirmados):
 - Teste grátis de 30 dias SEM cartão: o cadastro pede só dados pessoais (CRO, CPF, endereço, nascimento). O cartão é cadastrado depois, dentro do sistema, com avisos durante o teste; sem cartão ao fim dos 30 dias a conta fica somente para leitura (dados guardados). Com o cartão, a primeira cobrança é no 31º dia.
-- ${offer.promoActive ? `Promoção Black Friday: 50% de desconto nos 12 meses seguintes ao teste, para cadastros até ${brDate(new Date(offer.promoUntil))}; depois do 12º mês, valor cheio.` : 'No momento não há desconto promocional; o valor é o cheio.'}
+- ${offer.promoActive ? `Promoção Black Friday: 50% de desconto nos 12 meses seguintes ao teste, para cadastros até ${brDate(new Date(offer.promoUntil))}; depois do 12º mês, valor cheio.` : 'Código NATAL: quem digitar o código NATAL no cadastro tem 30 dias grátis e 50% de desconto na mensalidade nos 3 primeiros meses (depois, valor cheio). Sem o código, o valor é o cheio depois dos 30 dias grátis.'}
 - Planos:
 ${plans}
 - Sem fidelidade e sem multa: cancela a qualquer momento no próprio sistema (Configurações > Minha assinatura). Cancelando antes do fim do teste, não paga nada.

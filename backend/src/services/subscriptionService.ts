@@ -15,10 +15,11 @@ import { decryptSecret, encryptSecret } from './secretVault'
 export const TRIAL_DAYS = 30
 export const PROMO_CYCLES = 12
 // Códigos promocionais do cadastro: quem digita o código ganha mais dias de teste grátis (depois segue o plano normal).
-// BLACK: 90 dias grátis (Black Friday 2026). Validade opcional pela variável TRIAL_CODE_BLACK_UNTIL (ex.: 2026-12-31T23:59:59-03:00).
+// NATAL (decisão de 12/12/2026): 30 dias grátis + 3 meses com 50% de desconto na mensalidade. Substitui o BLACK, que não aceita mais novos cadastros.
+// Validade opcional pela variável TRIAL_CODE_NATAL_UNTIL (ex.: 2026-12-31T23:59:59-03:00). Quem já assinou com BLACK mantém o que contratou.
 // Cada código pode também dar desconto: promoCycles meses com promoPercent% de redução na mensalidade (depois, valor cheio).
 export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string; promoCycles?: number; promoPercent?: number }> = {
-  BLACK: { trialDays: 90, untilEnv: 'TRIAL_CODE_BLACK_UNTIL', promoCycles: 3, promoPercent: 50 },
+  NATAL: { trialDays: 30, untilEnv: 'TRIAL_CODE_NATAL_UNTIL', promoCycles: 3, promoPercent: 50 },
 }
 export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number } | null {
   const code = String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -217,7 +218,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const now = new Date()
   const promo = promoOpenForSignup(now)
   const trialCode = resolveTrialCode(input.promoCode, now)
-  // O código pode trazer o próprio desconto (ex.: BLACK = 90 dias grátis + 3 meses com 50%); vale o maior benefício.
+  // O código pode trazer o próprio desconto (ex.: NATAL = 30 dias grátis + 3 meses com 50%); vale o maior benefício.
   const codePromo = trialCode && trialCode.promoCycles > 0 ? trialCode : null
   const promoPercent = codePromo ? codePromo.promoPercent : PROMO_PERCENT
   const promoCycles = codePromo ? codePromo.promoCycles : promo ? PROMO_CYCLES : 0

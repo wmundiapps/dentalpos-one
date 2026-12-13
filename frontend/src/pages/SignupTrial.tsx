@@ -33,7 +33,7 @@ export default function SignupTrial() {
     try {
       const q = new URLSearchParams(window.location.search);
       const p = q.get("plano"); if (p) setPlan(p.toUpperCase());
-      // Link com o código já preenchido: /cadastro?codigo=BLACK
+      // Link com o código já preenchido: /cadastro?codigo=NATAL
       const c = q.get("codigo") || q.get("code"); if (c) { setCode(c.toUpperCase()); void verifyCode(c); }
     } catch { /* sem parâmetro */ }
   }, []);
@@ -143,7 +143,7 @@ export default function SignupTrial() {
           <TextField label="Estado (UF)" value={form.state} onChange={set("state")} slotProps={{ htmlInput: { maxLength: 2 } }} />
           <TextField label="Código promocional (se tiver)" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setCodeInfo(null); }} onBlur={() => void verifyCode(code)}
             error={codeInfo?.ok === false} color={codeInfo?.ok ? "success" : undefined} focused={codeInfo?.ok ? true : undefined}
-            helperText={codeInfo?.text || "Tem um código, como o da Black Friday? Digite aqui para ganhar mais dias grátis."} sx={{ gridColumn: { md: "1 / -1" } }}
+            helperText={codeInfo?.text || "Tem um código promocional (como o NATAL)? Digite aqui: 30 dias grátis e 50% de desconto nos 3 primeiros meses."} sx={{ gridColumn: { md: "1 / -1" } }}
             slotProps={{ htmlInput: { autoCapitalize: "characters", maxLength: 20 } }} />
         </Box>
         <FormControlLabel sx={{ mt: 2, alignItems: "flex-start" }} control={<Checkbox checked={form.acceptTerms} onChange={(e) => setForm((f) => ({ ...f, acceptTerms: e.target.checked }))} />} label={<Typography variant="body2">{terms}</Typography>} />
