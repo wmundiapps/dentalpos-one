@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Screen, Card, H, H2, P, Btn } from '../src/ui/kit';
 import { useApp } from '../src/state/AppState';
 import { buildWorkout } from '../src/exercises/recommend';
 import { Goal, Level } from '../src/exercises/types';
+import { ExerciseFigure } from '../src/exercises/ExerciseFigure';
 import { ExerciseView } from '../src/exercises/ExerciseView';
 import { addWorkout } from '../src/db';
 import { loadExams } from '../src/exams/store';
@@ -119,6 +120,7 @@ export default function Treino() {
       {(!work || !s.byReps) && <Btn title={paused ? 'Continuar' : 'Pausar'} onPress={() => setPaused(!paused)} />}
       {!work && <Btn title="Pular descanso" kind="ghost" onPress={() => setI(i + 1)} />}
       {work && !s.byReps && <Btn title="Pular série" kind="ghost" onPress={() => setI(i + 1)} />}
+      {work && <View style={{ alignItems: 'center' }}><ExerciseFigure exercise={p.exercise} size={Math.min(width - 32, 280)} paused={paused} /></View>}
       {work && <Card><H2>Como fazer</H2>{p.exercise.steps.map((t, k) => <P key={k}>{k + 1}. {t}</P>)}</Card>}
       <Btn title="Finalizar treino (conta como feito)" kind="ghost" onPress={() => setI(steps.length)} />
       <Btn title="Sair sem registrar" kind="danger" onPress={() => r.replace('/(tabs)/treinar')} />

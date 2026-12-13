@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Screen, Card, H, H2, P, Btn, Chips } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
 import { CATALOG } from '../../src/exercises/catalog';
+import { ExerciseFigure } from '../../src/exercises/ExerciseFigure';
 import { ExerciseView } from '../../src/exercises/ExerciseView';
 import { BodyMap } from '../../src/exercises/BodyMap';
 import { MUSCLE_LABEL } from '../../src/exercises/muscles';
@@ -31,6 +32,7 @@ export default function Detalhe() {
         <P style={{ fontSize: 34, fontWeight: '800' }}>{left === null ? '--' : left === 0 ? 'Feito!' : `${left} s`}</P>
         <Btn title={left === null || left === 0 ? 'Iniciar cronômetro' : 'Reiniciar'} onPress={start} />
       </Card>
+      <Card><H2>Veja o movimento</H2><View style={{ alignItems: 'center' }}><ExerciseFigure exercise={e} size={Math.min(width - 60, 300)} /></View></Card>
       <Card><H2>Como fazer</H2><P>{e.description}</P>{e.steps.map((s, i) => <P key={i}>{i + 1}. {s}</P>)}</Card>
       <Card><H2>Segurança</H2>{e.safety.map((s, i) => <P key={i}>• {s}</P>)}<P sub>Pare se sentir dor, tontura ou falta de ar fora do normal.</P></Card>
       <Card><H2>Guia muscular</H2>
