@@ -42,6 +42,8 @@ export type FollowUpSettings = {
   lastDaily: string | null
   lastJourney: string | null
   lastFinance?: string | null
+  lastPayables?: string | null
+  lastLab?: string | null
   financeEvery3Days?: boolean
 }
 
@@ -59,6 +61,8 @@ export async function loadSettings(clinicId: string): Promise<FollowUpSettings> 
     lastDaily: m.lastDaily || null,
     lastJourney: m.lastJourney || null,
     lastFinance: m.lastFinance || null,
+    lastPayables: m.lastPayables || null,
+    lastLab: m.lastLab || null,
     financeEvery3Days: m.financeEvery3Days !== false,
   }
 }
@@ -318,6 +322,80 @@ export async function sendDebtorNotices(c: Clinic, opts: { now?: Date } = {}) {
   return { skipped: false, sent }
 }
 
+// Contas a pagar: vencimentos de hoje + projeção dos próximos 5 dias (e o que já está vencido). Todo dia a partir das 8h de Brasília.
+export async function sendDailyPayables(c: Clinic, opts: { force?: boolean; now?: Date } = {}) {
+  const now = opts.now || new Date()
+  const s = await loadSettings(c.id)
+  if (!opts.force && (brtHour(now) < 8 || s.lastPayables === brtDay(now))) return { skipped: true }
+  const today = brtDay(now)
+  const addDay = (iso: string, n: number) => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * DAY).toISOString().slice(0, 10)
+  const last = addDay(today, 5)
+  const rows = await prisma.financialEntry.findMany({
+    where: { clinicId: c.id, tenantId: c.tenantId, type: 'EXPENSE', status: { notIn: ['PAID', 'CANCELLED'] }, dueDate: { lte: new Date(`${last}T23:59:59Z`) } },
+    select: { description: true, amount: true, dueDate: true, personName: true },
+    orderBy: { dueDate: 'asc' }, take: 400,
+  })
+  const items = rows.map((r) => ({ iso: (r.dueDate as Date).toISOString().slice(0, 10), text: `${r.description}${r.personName ? ` (${r.personName})` : ''}`, amount: Number(r.amount) }))
+  const sum = (l: typeof items) => l.reduce((a, i) => a + i.amount, 0)
+  const overdue = items.filter((i) => i.iso < today)
+  const todays = items.filter((i) => i.iso === today)
+  const lines = [`Contas a pagar — ${c.name} — ${dmy(today)}`, '']
+  lines.push(`VENCEM HOJE: ${todays.length} conta(s), ${brl(sum(todays))}`)
+  for (const i of todays) lines.push(`• ${i.text} — ${brl(i.amount)}`)
+  lines.push('', 'PRÓXIMOS 5 DIAS:')
+  let ahead = 0
+  for (let n = 1; n <= 5; n++) {
+    const day = addDay(today, n)
+    const list = items.filter((i) => i.iso === day)
+    ahead += sum(list)
+    lines.push(`${dmy(day)} — ${list.length ? `${list.length} conta(s), ${brl(sum(list))}` : 'nada a vencer'}`)
+    for (const i of list) lines.push(`   • ${i.text} — ${brl(i.amount)}`)
+  }
+  lines.push('', `TOTAL previsto (hoje + 5 dias): ${brl(sum(todays) + ahead)}`)
+  if (overdue.length) {
+    lines.push('', `JÁ VENCIDAS E NÃO PAGAS: ${overdue.length} conta(s), ${brl(sum(overdue))}`)
+    for (const i of overdue.slice(0, 40)) lines.push(`• ${dmy(i.iso)} — ${i.text} — ${brl(i.amount)}`)
+  }
+  lines.push('', 'Veja e dê baixa em: https://app.dentalpos.com.br/financeiro?tipo=Despesa')
+  const to = await ownerEmails(c.id, c.tenantId, s)
+  let sent = 0
+  const subject = `Contas a pagar: ${todays.length} hoje (${brl(sum(todays))}) e ${brl(ahead)} nos próximos 5 dias`
+  for (const address of to) if (await sendMail(address, subject, lines.join('\n'))) sent += 1
+  if (!opts.force && (sent || !to.length)) await saveSettings(c.id, c.tenantId, { ...(await loadSettings(c.id)), lastPayables: today })
+  return { skipped: false, sent }
+}
+
+// Laboratório: o que está lá agora e o que foi entregue nas últimas 24h. Todo dia a partir das 8h de Brasília.
+export async function sendDailyLab(c: Clinic, opts: { force?: boolean; now?: Date } = {}) {
+  const now = opts.now || new Date()
+  const s = await loadSettings(c.id)
+  if (!opts.force && (brtHour(now) < 8 || s.lastLab === brtDay(now))) return { skipped: true }
+  const today = brtDay(now)
+  const since = new Date(now.getTime() - DAY)
+  const [pending, deliveredNow, oldPending, oldDelivered] = await Promise.all([
+    prisma.labServiceOrder.findMany({ where: { clinicId: c.id, tenantId: c.tenantId, status: { in: ['SENT', 'RECEIVED'] } }, select: { protocol: true, patientName: true, laboratoryName: true, service: true, dentistName: true, status: true, stage: true, dueAt: true }, orderBy: { dueAt: 'asc' }, take: 200 }),
+    prisma.labServiceOrder.findMany({ where: { clinicId: c.id, tenantId: c.tenantId, status: 'DELIVERED', deliveredAt: { gte: since } }, select: { protocol: true, patientName: true, laboratoryName: true, service: true, deliveredAt: true }, orderBy: { deliveredAt: 'desc' }, take: 100 }),
+    prisma.labOrder.findMany({ where: { clinicId: c.id, tenantId: c.tenantId, deletedAt: null, NOT: { status: 'Entregue' } }, select: { trackingCode: true, patientName: true, workType: true, status: true, dueDate: true }, orderBy: { dueDate: 'asc' }, take: 200 }),
+    prisma.labOrder.findMany({ where: { clinicId: c.id, tenantId: c.tenantId, deletedAt: null, status: 'Entregue', deliveredAt: { gte: since } }, select: { trackingCode: true, patientName: true, workType: true, deliveredAt: true }, orderBy: { deliveredAt: 'desc' }, take: 100 }),
+  ])
+  const day = (d: Date | null) => (d ? dmy(d.toISOString().slice(0, 10)) : 'sem data')
+  const late = (d: Date | null) => (d && d.toISOString().slice(0, 10) < today ? ' — ATRASADO' : '')
+  const inLab = pending.length + oldPending.length
+  const done = deliveredNow.length + oldDelivered.length
+  const lines = [`Laboratório — ${c.name} — ${dmy(today)}`, '', `NO LABORATÓRIO AGORA: ${inLab} serviço(s)`]
+  for (const o of pending) lines.push(`• ${o.patientName} — ${o.service} (${o.laboratoryName}) — ${o.status === 'SENT' ? 'enviado, aguardando recebimento' : o.stage === 'FINISHED' ? 'pronto' : 'em produção'} — prazo ${day(o.dueAt)}${late(o.dueAt)}`)
+  for (const o of oldPending) lines.push(`• ${o.patientName} — ${o.workType} (${o.status}) — prazo ${day(o.dueDate)}${late(o.dueDate)}`)
+  lines.push('', `ENTREGUES nas últimas 24h: ${done} serviço(s)`)
+  for (const o of deliveredNow) lines.push(`• ${o.patientName} — ${o.service} (${o.laboratoryName}) — entregue em ${day(o.deliveredAt)}`)
+  for (const o of oldDelivered) lines.push(`• ${o.patientName} — ${o.workType} — entregue em ${day(o.deliveredAt)}`)
+  lines.push('', 'Veja todos em: https://app.dentalpos.com.br/laboratorio')
+  const to = await managerEmails(c.id, c.tenantId, s)
+  let sent = 0
+  for (const address of to) if (await sendMail(address, `Laboratório: ${inLab} em andamento, ${done} entregue(s) nas últimas 24h`, lines.join('\n'))) sent += 1
+  if (!opts.force && (sent || !to.length)) await saveSettings(c.id, c.tenantId, { ...(await loadSettings(c.id)), lastLab: today })
+  return { skipped: false, sent, inLab, done }
+}
+
 // Chamado de hora em hora pela rotina agendada (cada tarefa só roda uma vez por dia/semana).
 export async function processFollowUps(now = new Date()) {
   if (running) return
@@ -327,6 +405,8 @@ export async function processFollowUps(now = new Date()) {
       await sendWeeklyList(c, { now }).catch((e) => console.error('Lista semanal:', e))
       await sendDailyDebtors(c, { now }).catch((e) => console.error('Resumo de devedores:', e))
       await sendFinanceEvery3Days(c, { now }).catch((e) => console.error('Inadimplentes e pagadores:', e))
+      await sendDailyPayables(c, { now }).catch((e) => console.error('Contas a pagar:', e))
+      await sendDailyLab(c, { now }).catch((e) => console.error('Laboratório:', e))
       await sendDailyJourney(c, { now }).catch((e) => console.error('Jornada dos pacientes:', e))
       await sendDebtorNotices(c, { now }).catch((e) => console.error('Aviso a devedores:', e))
       await sendManagerDigest(c.id, c.tenantId, now).catch((e) => console.error('Resumo de pendências ao gestor:', e))
