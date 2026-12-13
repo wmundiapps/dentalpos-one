@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
   Chip,
   Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField,
-  LinearProgress,
   Paper,
   Typography,
 } from "@mui/material";
@@ -16,51 +16,17 @@ import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 
-const rotinas = [
-  {
-    titulo: "Abertura da clínica",
-    descricao: "Recepção, consultórios, equipamentos e áreas comuns.",
-    progresso: 75,
-  },
-  {
-    titulo: "Limpeza e organização",
-    descricao: "Banheiros, copa, recepção, escritórios e consultórios.",
-    progresso: 50,
-  },
-  {
-    titulo: "Biossegurança",
-    descricao: "Autoclave, resíduos, EPIs e controle de esterilização.",
-    progresso: 80,
-  },
-  {
-    titulo: "Fechamento da clínica",
-    descricao: "Equipamentos, resíduos, alarmes e conferência final.",
-    progresso: 20,
-  },
-];
-
-const alertas = [
-  {
-    texto: "Realizar teste da autoclave",
-    prioridade: "Alta",
-    cor: "error" as const,
-  },
-  {
-    texto: "Conferir temperatura da geladeira de toxina botulínica",
-    prioridade: "Alta",
-    cor: "error" as const,
-  },
-  {
-    texto: "Medicamento de primeiros socorros próximo do vencimento",
-    prioridade: "Média",
-    cor: "warning" as const,
-  },
-  {
-    texto: "Solicitar café, açúcar e papel-toalha",
-    prioridade: "Baixa",
-    cor: "info" as const,
-  },
-];
+interface OpRow { title: string; detail: string; path?: string; daysLeft?: number }
+interface OpData { hoje: OpRow[]; manutencoes: OpRow[]; compras: OpRow[]; validade: OpRow[]; proximos: OpRow[] }
+const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+async function loadOperations(): Promise<OpData> {
+  const token = localStorage.getItem("dentalpos.token") || "";
+  const clinicId = localStorage.getItem("dentalpos.clinicId") || "";
+  const r = await fetch(`${API}/operations/summary`, { headers: { Authorization: `Bearer ${token}`, ...(clinicId ? { "X-Clinic-ID": clinicId } : {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d?.error || `Erro ${r.status}`);
+  return d as OpData;
+}
 
 const documentos = [
   {
@@ -87,7 +53,12 @@ const documentos = [
 
 export default function Operations() {
   const [docOpen,setDocOpen]=useState(false);
-  const [lista,setLista]=useState<{titulo:string;itens:string[]}|null>(null);
+  const navigate = useNavigate();
+  const [lista,setLista]=useState<{titulo:string;itens:OpRow[]}|null>(null);
+  const [op,setOp]=useState<OpData>({hoje:[],manutencoes:[],compras:[],validade:[],proximos:[]});
+  const [erro,setErro]=useState("");
+  useEffect(()=>{loadOperations().then(setOp).catch(e=>setErro(e instanceof Error?e.message:"Erro ao carregar."))},[]);
+  const abrir=(titulo:string,itens:OpRow[])=>setLista({titulo,itens});
   const [docs,setDocs]=useState(documentos);
   const [doc,setDoc]=useState({tipo:"POP",codigo:"",titulo:"",categoria:"",responsavel:"",versao:"1.0",revisao:"",conteudo:""});
   const saveDoc=()=>{if(!doc.codigo.trim()||!doc.titulo.trim())return;setDocs([{codigo:doc.codigo.trim(),titulo:doc.titulo.trim(),categoria:doc.categoria.trim()||"Geral"},...docs]);setDocOpen(false)};
@@ -112,33 +83,10 @@ export default function Operations() {
           gap: 3,
         }}
       >
-        <PainelResumo
-          onClick={() => setLista({ titulo: "Rotinas de hoje", itens: rotinas.map((r) => `${r.titulo} — ${r.progresso}% — ${r.descricao}`) })}
-          titulo="Rotinas de hoje"
-          valor="12"
-          icone={<AssignmentTurnedInIcon />}
-        />
-
-        <PainelResumo
-          onClick={() => setLista({ titulo: "Limpezas pendentes", itens: rotinas.filter((r) => /limpeza/i.test(r.titulo)).map((r) => `${r.titulo} — ${r.progresso}% concluído — ${r.descricao}`) })}
-          titulo="Limpezas pendentes"
-          valor="4"
-          icone={<CleaningServicesIcon />}
-        />
-
-        <PainelResumo
-          onClick={() => setLista({ titulo: "Manutenções", itens: alertas.filter((a) => /autoclave|geladeira|temperatura/i.test(a.texto)).map((a) => `${a.texto} — prioridade ${a.prioridade}`) })}
-          titulo="Manutenções"
-          valor="3"
-          icone={<EngineeringIcon />}
-        />
-
-        <PainelResumo
-          onClick={() => setLista({ titulo: "Itens para compra", itens: alertas.filter((a) => /solicitar|vencimento/i.test(a.texto)).map((a) => `${a.texto} — prioridade ${a.prioridade}`) })}
-          titulo="Itens para compra"
-          valor="8"
-          icone={<InventoryIcon />}
-        />
+        <PainelResumo onClick={() => abrir("Rotinas de hoje e atrasadas", op.hoje)} titulo="Rotinas de hoje e atrasadas" valor={String(op.hoje.length)} icone={<AssignmentTurnedInIcon />} />
+        <PainelResumo onClick={() => abrir("Autoclave e manutenções", op.manutencoes)} titulo="Autoclave e manutenções" valor={String(op.manutencoes.length)} icone={<EngineeringIcon />} />
+        <PainelResumo onClick={() => abrir("Itens para compra (estoque no mínimo)", op.compras)} titulo="Itens para compra" valor={String(op.compras.length)} icone={<InventoryIcon />} />
+        <PainelResumo onClick={() => abrir("Produtos vencendo em 30 dias", op.validade)} titulo="Produtos vencendo (30 dias)" valor={String(op.validade.length)} icone={<CleaningServicesIcon />} />
       </Box>
 
       <Box
@@ -161,43 +109,13 @@ export default function Operations() {
             borderColor: "divider",
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-            Checklists operacionais
-          </Typography>
-
-          {rotinas.map((rotina) => (
-            <Box key={rotina.titulo} sx={{ mb: 3 }}>
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 2,
-                  mb: 1,
-                }}
-              >
-                <Box>
-                  <Typography sx={{ fontWeight: 700 }}>
-                    {rotina.titulo}
-                  </Typography>
-
-                  <Typography variant="body2" color="text.secondary">
-                    {rotina.descricao}
-                  </Typography>
-                </Box>
-
-                <Typography sx={{ fontWeight: 700 }}>
-                  {rotina.progresso}%
-                </Typography>
-              </Box>
-
-              <LinearProgress
-                variant="determinate"
-                value={rotina.progresso}
-                sx={{
-                  height: 9,
-                  borderRadius: 10,
-                }}
-              />
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Próximos vencimentos (10 dias)</Typography>
+          {erro && <Typography color="error">{erro}</Typography>}
+          {!erro && op.proximos.length === 0 && <Typography color="text.secondary">Nada vencendo nos próximos 10 dias. Cadastre alvará, teste da autoclave e outros em Configurações &gt; Lembretes de vencimento.</Typography>}
+          {op.proximos.map((r, i) => (
+            <Box key={i} onClick={() => r.path && navigate(r.path)} sx={{ py: 1.2, borderBottom: "1px solid", borderColor: "divider", cursor: r.path ? "pointer" : "default" }}>
+              <Typography sx={{ fontWeight: 600 }}>{r.title}</Typography>
+              <Typography variant="body2" color="text.secondary">{r.detail}</Typography>
             </Box>
           ))}
         </Paper>
@@ -211,37 +129,19 @@ export default function Operations() {
             borderColor: "divider",
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
-            Alertas operacionais
-          </Typography>
-
-          {alertas.map((alerta) => (
-            <Box
-              key={alerta.texto}
-              sx={{
-                p: 2,
-                mb: 2,
-                borderRadius: 2,
-                bgcolor: "#F8FAFC",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Typography sx={{ fontWeight: 600, mb: 1 }}>
-                {alerta.texto}
-              </Typography>
-
-              <Chip
-                size="small"
-                label={`Prioridade ${alerta.prioridade}`}
-                color={alerta.cor}
-              />
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Alertas operacionais</Typography>
+          {[...op.hoje.map(r => ({ ...r, cor: "error" as const, tag: "Atrasado / hoje" })), ...op.validade.map(r => ({ ...r, cor: "warning" as const, tag: "Validade" })), ...op.compras.map(r => ({ ...r, cor: "info" as const, tag: "Comprar" }))].slice(0, 30).map((a, i) => (
+            <Box key={i} onClick={() => a.path && navigate(a.path)} sx={{ p: 2, mb: 1.5, borderRadius: 2, bgcolor: "#F8FAFC", border: "1px solid", borderColor: "divider", cursor: a.path ? "pointer" : "default" }}>
+              <Typography sx={{ fontWeight: 600, mb: 0.5 }}>{a.title}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{a.detail}</Typography>
+              <Chip size="small" label={a.tag} color={a.cor} />
             </Box>
           ))}
+          {!erro && op.hoje.length + op.validade.length + op.compras.length === 0 && <Typography color="text.secondary">Nenhum alerta no momento.</Typography>}
         </Paper>
       </Box>
 
-      <Dialog open={Boolean(lista)} onClose={()=>setLista(null)} fullWidth maxWidth="sm"><DialogTitle>{lista?.titulo}</DialogTitle><DialogContent>{lista && lista.itens.length===0 && <Typography color="text.secondary">Nada nesta lista.</Typography>}{lista?.itens.map((t,i)=><Typography key={i} sx={{py:1,borderBottom:"1px solid",borderColor:"divider"}}>{t}</Typography>)}</DialogContent><DialogActions><Button onClick={()=>setLista(null)}>Fechar</Button></DialogActions></Dialog>
+      <Dialog open={Boolean(lista)} onClose={()=>setLista(null)} fullWidth maxWidth="sm"><DialogTitle>{lista?.titulo}</DialogTitle><DialogContent>{lista && lista.itens.length===0 && <Typography color="text.secondary">Nada nesta lista.</Typography>}{lista?.itens.map((t,i)=><Box key={i} onClick={()=>{if(t.path){setLista(null);navigate(t.path)}}} sx={{py:1,borderBottom:"1px solid",borderColor:"divider",cursor:t.path?"pointer":"default"}}><Typography sx={{fontWeight:600}}>{t.title}</Typography><Typography variant="body2" color="text.secondary">{t.detail}</Typography></Box>)}</DialogContent><DialogActions><Button onClick={()=>setLista(null)}>Fechar</Button></DialogActions></Dialog>
       <Dialog open={docOpen} onClose={()=>setDocOpen(false)} fullWidth maxWidth="md"><DialogTitle>Novo POP / IT</DialogTitle><DialogContent sx={{display:"grid",gridTemplateColumns:{xs:"1fr",md:"1fr 1fr"},gap:2,pt:"12px!important"}}><TextField select label="Tipo" value={doc.tipo} onChange={e=>setDoc({...doc,tipo:e.target.value})}>{["POP","IT"].map(v=><MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField><TextField required label="Código" placeholder="POP-005" value={doc.codigo} onChange={e=>setDoc({...doc,codigo:e.target.value})}/><TextField required label="Título" value={doc.titulo} onChange={e=>setDoc({...doc,titulo:e.target.value})}/><TextField label="Categoria / setor" value={doc.categoria} onChange={e=>setDoc({...doc,categoria:e.target.value})}/><TextField label="Responsável" value={doc.responsavel} onChange={e=>setDoc({...doc,responsavel:e.target.value})}/><TextField label="Versão" value={doc.versao} onChange={e=>setDoc({...doc,versao:e.target.value})}/><TextField type="date" label="Revisão" value={doc.revisao} onChange={e=>setDoc({...doc,revisao:e.target.value})} slotProps={{inputLabel:{shrink:true}}}/><TextField multiline rows={5} label="Conteúdo / instruções" value={doc.conteudo} onChange={e=>setDoc({...doc,conteudo:e.target.value})} sx={{gridColumn:{md:"1/-1"}}}/></DialogContent><DialogActions><Button onClick={()=>setDocOpen(false)}>Cancelar</Button><Button variant="contained" onClick={saveDoc}>Salvar documento</Button></DialogActions></Dialog>
 
       <Paper
