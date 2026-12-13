@@ -30,6 +30,11 @@ function Gate() {
       <Stack.Screen name="pressao" options={{ title: 'Pressão arterial' }} />
       <Stack.Screen name="equipe" options={{ title: 'Sua equipe' }} />
       <Stack.Screen name="profissional" options={{ title: 'Sou profissional' }} />
+      <Stack.Screen name="rede/index" options={{ title: 'Profissionais' }} />
+      <Stack.Screen name="rede/[id]" options={{ title: 'Profissional' }} />
+      <Stack.Screen name="rede/chat" options={{ title: 'Chat' }} />
+      <Stack.Screen name="rede/video" options={{ title: 'Videochamada' }} />
+      <Stack.Screen name="painel" options={{ title: 'Painel do profissional' }} />
       <Stack.Screen name="config" options={{ title: 'Configurações' }} />
       <Stack.Screen name="alertas" options={{ title: 'Quando procurar ajuda' }} />
       <Stack.Screen name="documento" options={{ title: 'Documento' }} />

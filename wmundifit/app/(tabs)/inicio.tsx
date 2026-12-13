@@ -49,7 +49,8 @@ export default function Inicio() {
       <NavCard eyebrow="Disponível agora" title="Treinar hoje" desc="Treino do dia, por faixa etária e objetivo, com a figura dos músculos." onPress={() => r.push('/(tabs)/treinar')} tinted />
       <NavCard eyebrow="Acompanhe" title="Pressão arterial" desc="Lance manualmente, receba do aparelho de braço ou importe da Saúde." onPress={() => r.push('/pressao')} />
       <NavCard eyebrow="Seus exames" title="Exames e restrições" desc="Envie ou preencha seus exames e veja o que ajustar nos treinos." onPress={() => r.push('/exames')} />
-      <NavCard eyebrow="Equipe" title="Profissionais" desc="Professor, médico, nutricionista e fisioterapeuta para a primeira avaliação." onPress={() => r.push('/equipe')} />
+      <NavCard eyebrow="Chat e vídeo" title="Profissionais e chats" desc="Personal, médico, fisioterapeuta, nutricionista e psicólogo: converse, receba instruções e faça consultas por vídeo." onPress={() => r.push('/rede')} tinted />
+      <NavCard eyebrow="Equipe" title="Primeira avaliação" desc="Peça a primeira avaliação com um profissional da rede." onPress={() => r.push('/equipe')} />
       <NavCard eyebrow="Segurança" title="Quando procurar ajuda" desc="Sinais de alerta e telefones de emergência." onPress={() => r.push('/alertas')} />
       <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center', paddingHorizontal: 12 }}>{LEGAL_FOOTER}</Text>
     </Screen>

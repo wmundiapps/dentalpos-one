@@ -30,6 +30,8 @@ export default function Perfil() {
       {sc && <Card><H2>Equipe recomendada</H2>{sc.team.map((k) => <P key={k}>• {PROFESSIONAL_LABEL[k]}</P>)}</Card>}
       <Btn title="Editar formulário de saúde" onPress={() => r.push('/saude')} />
       <Btn title="Meus exames" onPress={() => r.push('/exames')} />
+      <Btn title="Profissionais e chats" onPress={() => r.push('/rede')} />
+      <Btn title="Painel do profissional" kind="ghost" onPress={() => r.push('/painel')} />
       <Btn title="Minha equipe" kind="ghost" onPress={() => r.push('/equipe')} />
       <Btn title="Configurações" kind="ghost" onPress={() => r.push('/config')} />
     </Screen>
