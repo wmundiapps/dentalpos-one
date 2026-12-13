@@ -4,11 +4,14 @@ import { useRouter } from 'expo-router';
 import { Screen, Card, Eyebrow, H, H2, P, Btn, Chips, Field, Check } from '../src/ui/kit';
 import { Avatar } from '../src/ui/Avatar';
 import { pickPhoto } from '../src/team/photo';
+import { SecureImage, useSecureScreen } from '../src/ui/SecureImage';
+import { Platform } from 'react-native';
 import { useTeam, brl, labelOf, uid, KINDS, KIND_LABEL, roomFor, type Kind, type Pro } from '../src/team/store';
 
 const blank = { id: '', title: '', price: '', recurring: false, video: false, instructions: '' };
 
 export default function Painel() {
+  useSecureScreen(true);
   const r = useRouter();
   const { data, save } = useTeam();
   const [f, setF] = useState(blank);
@@ -36,6 +39,9 @@ export default function Painel() {
     await save((d) => ({ ...d, me: id, pros: [...d.pros, { id, kind: np.kind, kindLabel: np.kind === 'outro' ? np.kindLabel.trim() || undefined : undefined, name: np.name.trim(), council: np.council.trim() || undefined, bio: '', students: [], services: [] }] }));
     setNp({ kind: 'medico', name: '', council: '', kindLabel: '' });
   };
+  const studentName = (id: string) => (id === 'eu' ? 'Você (aluno de teste)' : me.students.find((x) => x.id === id)?.name ?? 'Aluno');
+  const priv = data.photos.filter((p) => p.proId === me.id && p.repo === 'privado').sort((a, b) => b.at - a.at);
+  const pub = data.photos.filter((p) => p.proId === me.id && p.repo === 'divulgacao').sort((a, b) => b.at - a.at);
   const threads = [...me.students.map((s) => ({ id: s.id, name: s.name })), { id: 'eu', name: 'Você (aluno de teste)' }]
     .filter((t) => (data.chats[`${me.id}:${t.id}`] ?? []).length > 0);
 
@@ -78,6 +84,27 @@ export default function Painel() {
         {me.students.length === 0 && <P sub>Ainda ninguém contratou seus serviços.</P>}
         {me.students.map((s) => <P key={s.id}>• {s.name} <P sub>desde {new Date(s.since).toLocaleDateString('pt-BR')}</P></P>)}
       </Card>
+
+      <H2>Fotos dos alunos (só eu vejo)</H2>
+      {priv.length === 0 && <Card><P sub>Nenhuma foto privada enviada para você.</P></Card>}
+      {priv.map((p) => (
+        <Card key={p.id}>
+          <P style={{ fontWeight: '800' }}>{studentName(p.studentId)} · {p.kind} · {new Date(p.at).toLocaleDateString('pt-BR')}</P>
+          <SecureImage uri={p.data} mark={`${me.name} · confidencial`} height={240} />
+          {!!p.note && <P sub>{p.note}</P>}
+        </Card>
+      ))}
+      <H2>Galeria autorizada para divulgação</H2>
+      {pub.length === 0 && <Card><P sub>Nenhuma foto autorizada pelos alunos.</P></Card>}
+      {pub.map((p) => (
+        <Card key={p.id} tinted>
+          <P style={{ fontWeight: '800' }}>{studentName(p.studentId)} · {p.kind} · autorizada em {new Date(p.consent?.at ?? p.at).toLocaleDateString('pt-BR')}</P>
+          <SecureImage uri={p.data} mark="" height={240} protectedView={false} />
+          {!!p.note && <P sub>{p.note}</P>}
+          <P sub>Autorização válida enquanto o aluno não retirar. Ao ser retirada, remova a foto das suas publicações.</P>
+          {Platform.OS === 'web' && <Btn title="Baixar foto autorizada" kind="ghost" onPress={() => { const a = document.createElement('a'); a.href = p.data; a.download = `foto-autorizada-${p.id}.jpg`; a.click(); }} />}
+        </Card>
+      ))}
 
       <H2>Meus serviços e valores</H2>
       {me.services.map((s) => (
