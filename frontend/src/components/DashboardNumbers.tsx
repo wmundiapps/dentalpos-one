@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+import { Box, Button, Dialog, DialogContent, DialogTitle, Paper, Typography } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+type Row = { title: string; detail?: string; amount?: number; path?: string };
+type Block = { count: number; total?: number; rows: Row[] };
+type Data = { finance: boolean; blocks: Record<string, Block>; asaas: { connected: boolean; balance?: number; environment?: string; url?: string } };
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+async function load(): Promise<Data> {
+  const token = localStorage.getItem("dentalpos.token") || "";
+  const clinicId = localStorage.getItem("dentalpos.clinicId") || "";
+  const r = await fetch(`${API}/dashboard/numbers`, { headers: { Authorization: `Bearer ${token}`, ...(clinicId ? { "x-clinic-id": clinicId } : {}) } });
+  if (!r.ok) throw new Error("falha");
+  return r.json();
+}
+
+// Números da tela inicial: cada um abre a lista com nomes. Saldo do Asaas abre a conta (precisa entrar com o login do Asaas).
+export default function DashboardNumbers() {
+  const [data, setData] = useState<Data | null>(null);
+  const [open, setOpen] = useState<{ title: string; block: Block } | null>(null);
+  const navigate = useNavigate();
+  useEffect(() => { load().then(setData).catch(() => setData(null)); }, []);
+  if (!data) return null;
+  const b = data.blocks;
+  const tiles: { key: string; title: string; value: string; sub?: string; color: string; block?: Block }[] = [
+    ...(data.finance ? [
+      { key: "overdue", title: "Inadimplentes", value: String(b.overdue?.count ?? 0), sub: brl(b.overdue?.total ?? 0), color: "#C62828", block: b.overdue },
+      { key: "payables", title: "Contas a pagar (hoje + 5 dias + vencidas)", value: String(b.payables?.count ?? 0), sub: brl(b.payables?.total ?? 0), color: "#EF6C00", block: b.payables },
+      { key: "paid", title: "Pagaram nos últimos 3 dias", value: String(b.paid?.count ?? 0), sub: brl(b.paid?.total ?? 0), color: "#2E7D32", block: b.paid },
+    ] : []),
+    { key: "lab", title: "No laboratório", value: String(b.lab?.count ?? 0), sub: "serviços em andamento", color: "#6A1B9A", block: b.lab },
+    { key: "delivered", title: "Entregues (24h)", value: String(b.delivered?.count ?? 0), sub: "serviços do laboratório", color: "#00796B", block: b.delivered },
+  ];
+  const tile = (color: string) => ({ p: 2, borderRadius: 3, border: "1px solid", borderColor: "divider", borderLeft: `6px solid ${color}`, cursor: "pointer", textAlign: "left" as const, "&:hover": { bgcolor: "action.hover" } });
+  return (
+    <Box>
+      <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Resumo do dia — toque no número para ver a lista</Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(3, 1fr)", xl: "repeat(6, 1fr)" }, gap: 2 }}>
+        {tiles.map((t) => (
+          <Paper key={t.key} elevation={0} role="button" tabIndex={0} sx={tile(t.color)} onClick={() => t.block && setOpen({ title: t.title, block: t.block })} onKeyDown={(e) => { if (e.key === "Enter" && t.block) setOpen({ title: t.title, block: t.block }); }}>
+            <Typography variant="caption" color="text.secondary">{t.title}</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: t.color }}>{t.value}</Typography>
+            {t.sub && <Typography variant="body2" sx={{ fontWeight: 700 }}>{t.sub}</Typography>}
+          </Paper>
+        ))}
+        {data.finance && data.asaas.connected && (
+          <Paper elevation={0} role="link" tabIndex={0} sx={tile("#1565C0")} onClick={() => window.open(data.asaas.url || "https://www.asaas.com/login", "_blank", "noopener")} onKeyDown={(e) => { if (e.key === "Enter") window.open(data.asaas.url || "https://www.asaas.com/login", "_blank", "noopener"); }}>
+            <Typography variant="caption" color="text.secondary">Dinheiro disponível no Asaas{data.asaas.environment === "SANDBOX" ? " (teste)" : ""}</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: "#1565C0" }}>{data.asaas.balance === undefined ? "—" : brl(data.asaas.balance)}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>Abrir minha conta no Asaas →</Typography>
+          </Paper>
+        )}
+      </Box>
+      <Dialog open={Boolean(open)} onClose={() => setOpen(null)} fullWidth maxWidth="md">
+        <DialogTitle sx={{ fontWeight: 800 }}>{open?.title} — {open?.block.count}{open?.block.total !== undefined ? ` · ${brl(open.block.total)}` : ""}</DialogTitle>
+        <DialogContent dividers>
+          {open && open.block.rows.length === 0 && <Typography color="text.secondary">Nada nesta lista agora.</Typography>}
+          <Box sx={{ display: "grid", gap: 1 }}>
+            {open?.block.rows.map((r, i) => (
+              <Box key={i} role={r.path ? "button" : undefined} onClick={() => { if (r.path) { setOpen(null); navigate(r.path); } }} sx={{ p: 1.2, border: "1px solid", borderColor: "divider", borderRadius: 2, cursor: r.path ? "pointer" : "default", display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", "&:hover": r.path ? { bgcolor: "action.hover" } : undefined }}>
+                <Box sx={{ minWidth: 200, flex: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{r.title}</Typography>
+                  {r.detail && <Typography variant="caption" color="text.secondary">{r.detail}</Typography>}
+                </Box>
+                {r.amount !== undefined && <Typography variant="body2" sx={{ fontWeight: 800 }}>{brl(r.amount)}</Typography>}
+              </Box>
+            ))}
+          </Box>
+          <Button sx={{ mt: 2 }} onClick={() => setOpen(null)}>Fechar</Button>
+        </DialogContent>
+      </Dialog>
+    </Box>
+  );
+}
