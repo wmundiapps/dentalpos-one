@@ -12,6 +12,7 @@ import * as appointmentController from '../controllers/appointmentController'
 import * as chargeController from '../controllers/chargeController'
 import * as membershipController from '../controllers/membershipController'
 import * as asaasSetupController from '../controllers/asaasSetupController'
+import * as dashboardNumbersController from '../controllers/dashboardNumbersController'
 import * as absenceRecallController from '../controllers/absenceRecallController'
 import * as financialHoldController from '../controllers/financialHoldController'
 import * as dunningController from '../controllers/dunningController'
@@ -33,6 +34,7 @@ import * as evolutionSignatureController from '../controllers/evolutionSignature
 import * as appointmentMarkerController from '../controllers/appointmentMarkerController'
 import * as nextProcedureController from '../controllers/nextProcedureController'
 import * as financialController from '../controllers/financialController'
+import * as entityFinanceController from '../controllers/entityFinanceController'
 import * as settlementController from '../controllers/settlementController'
 import * as financialPlanningController from '../controllers/financialPlanningController'
 import * as paymentProviderController from '../controllers/paymentProviderController'
@@ -535,6 +537,7 @@ router.get('/membership/members/:id/ledger', requirePermission('finance.view'), 
 router.post('/membership/invoices/:invoiceId/paid', requirePermission('finance.approve'), membershipController.markPaid)
 router.get('/asaas/status', requirePermission('finance.approve'), asaasSetupController.status)
 router.post('/asaas/connect', requirePermission('finance.approve'), asaasSetupController.connect)
+router.get('/dashboard/numbers', dashboardNumbersController.numbers)
 router.get('/payout-accounts', requirePermission('finance.view'), payoutController.accounts)
 router.put('/payout-accounts/:doctorId', requirePermission('finance.approve'), payoutController.saveAccount)
 router.get('/payouts', requirePermission('finance.view'), payoutController.statement)
@@ -547,6 +550,9 @@ router.post('/settlement-requests/:id/reject', requirePermission('finance.approv
 router.post('/financial-entries/:id/settle', requirePermission('finance.approve'), financialController.settle)
 router.put('/financial-entries/:id/destination', requirePermission('finance.edit'), financialController.setDestination)
 router.delete('/financial-entries/:id', requirePermission('finance.approve'), financialController.remove)
+router.get('/financial-entities', requirePermission('finance.view'), entityFinanceController.entities)
+router.get('/financial-entity-forecast', requirePermission('finance.view'), entityFinanceController.forecast)
+router.post('/financial-entity-transfer', requirePermission('finance.edit'), entityFinanceController.transfer)
 router.get('/financial-dashboard', requirePermission('finance.view'), financialController.dashboard)
 router.get('/financial-import-rules', requirePermission('finance.view'), financialController.importRules)
 router.post('/financial-import-rules', requirePermission('finance.edit'), financialController.createImportRule)

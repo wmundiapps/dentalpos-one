@@ -12,12 +12,37 @@ export type PaymentMethod =
   | "Permuta"
   | "Cheque";
 export type PaymentProvider = "Asaas" | "Stripe" | "Banco / Open Finance" | "Manual";
-export type IssuerEntity = "INSTITUTO_RAVEL" | "TECNOIMPLANTE";
+export type IssuerEntity = "INSTITUTO_RAVEL" | "TECNOIMPLANTE" | "ROBSON" | "CASSIA" | "ALUGUEIS" | "WMUNDI" | "UNINGA";
 
 export const issuerEntityLabels: Record<IssuerEntity, string> = {
   INSTITUTO_RAVEL: "Instituto Ravel de Ensino Superior LTDA",
   TECNOIMPLANTE: "Tecnoimplante",
+  ROBSON: "Robson",
+  CASSIA: "Cássia",
+  ALUGUEIS: "Aluguéis",
+  WMUNDI: "WMundi",
+  UNINGA: "Uningá",
 };
+
+// Empresas/pessoas liberadas para esta clínica (a separação completa só existe na clínica do Robson).
+export type EntityOption = { code: IssuerEntity; label: string };
+export async function loadEntities(): Promise<{ enabled: boolean; entities: EntityOption[] }> {
+  const r = await fetch(`${API}/financial-entities`, { headers: headers() });
+  if (!r.ok) throw new Error("falha");
+  return r.json();
+}
+export type EntityForecastLine = { code: string; label: string; received: number; toReceive: number; spent: number; toPay: number; transfersIn: number; transfersOut: number; balance: number; projected: number };
+export type EntityForecast = { month: string; entities: EntityForecastLine[]; global: { received: number; toReceive: number; spent: number; toPay: number; balance: number; projected: number }; robsonFrom: { code: string; label: string; amount: number }[] };
+export async function loadEntityForecast(month: string): Promise<EntityForecast> {
+  const r = await fetch(`${API}/financial-entity-forecast?month=${month}`, { headers: headers() });
+  if (!r.ok) throw new Error("falha");
+  return r.json();
+}
+export async function createEntityTransfer(body: { from: string; to: string; amount: number; kind: "PRO_LABORE" | "DISTRIBUICAO_LUCRO"; date?: string; note?: string }) {
+  const r = await fetch(`${API}/financial-entity-transfer`, { method: "POST", headers: headers(true), body: JSON.stringify(body) });
+  if (!r.ok) { const e = await r.json().catch(() => null); throw new Error(e?.error || "Não foi possível lançar a retirada."); }
+  return r.json();
+}
 
 export interface FinancialEntry {
   id: string;

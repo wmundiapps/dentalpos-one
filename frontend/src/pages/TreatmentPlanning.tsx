@@ -1,6 +1,7 @@
 import { TREATMENT_PHASES, phaseOf } from "../utils/treatmentPhases";
 import ProcedurePicker from "../components/ProcedurePicker";
 import { useEffect, useMemo, useState } from "react";
+import { loadEntities } from "../services/FinancialApi";
 import { useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, LinearProgress, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -53,6 +54,9 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
   const [dueFor, setDueFor] = useState<BudgetRow | null>(null);
   const [editDue, setEditDue] = useState<{ id: string; rows: Array<{ installment: number; dueDate: string; paid: boolean; amount: number }> } | null>(null);
   const [firstDue, setFirstDue] = useState("");
+  const [issuer, setIssuer] = useState("INSTITUTO_RAVEL");
+  const [issuerOpts, setIssuerOpts] = useState<{ code: string; label: string }[]>([]);
+  useEffect(() => { loadEntities().then((r) => setIssuerOpts(r.enabled ? r.entities : [])).catch(() => setIssuerOpts([])); }, []);
   const [entryDue, setEntryDue] = useState("");
   const [terms, setTerms] = useState(EMPTY_TERMS);
   const [scope, setScope] = useState<BudgetScope>("FULL");
@@ -212,7 +216,7 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
     } catch (e) { pdf?.close(); setError(e instanceof Error ? e.message : "Erro ao emitir boletos."); }
     finally { setBusy(false); }
   };
-  const approveAndPrepare = async (b: BudgetExtra, dues?: { firstDueDate?: string; entryDueDate?: string }) => {
+  const approveAndPrepare = async (b: BudgetExtra, dues?: { firstDueDate?: string; entryDueDate?: string; issuerEntity?: string }) => {
     const wantsNotes = ["Boleto", "Promissória"].includes(String(b.paymentMethod || "")) && b.installments > 0;
     const pre = wantsNotes ? window.open("", "_blank", "width=900,height=1000") : null;
     pre?.document.write('<p style="font-family:Arial;padding:40px">Preparando promissórias…</p>');
@@ -492,10 +496,11 @@ export default function TreatmentPlanning({ initialPatientId }: { initialPatient
             <TextField fullWidth type="date" label="Vencimento da entrada" value={entryDue} onChange={(e) => setEntryDue(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ mb: 2 }} />
           )}
           <TextField fullWidth type="date" label="Vencimento da 1ª parcela" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          {issuerOpts.length > 0 && <TextField select fullWidth label="Para quem é o faturamento (empresa da nota / recibo)" value={issuer} onChange={(e) => setIssuer(e.target.value)} sx={{ mt: 2 }}>{issuerOpts.map((o) => <MenuItem key={o.code} value={o.code}>{o.label}</MenuItem>)}</TextField>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDueFor(null)}>Cancelar</Button>
-          <Button variant="contained" color="success" disabled={!firstDue || busy} onClick={() => { const b = dueFor as BudgetExtra; setDueFor(null); void approveAndPrepare(b, { firstDueDate: firstDue, entryDueDate: entryDue || undefined }); }}>Aprovar orçamento</Button>
+          <Button variant="contained" color="success" disabled={!firstDue || busy} onClick={() => { const b = dueFor as BudgetExtra; setDueFor(null); void approveAndPrepare(b, { firstDueDate: firstDue, entryDueDate: entryDue || undefined, issuerEntity: issuerOpts.length ? issuer : undefined }); }}>Aprovar orçamento</Button>
         </DialogActions>
       </Dialog>
       <Dialog open={Boolean(editDue)} onClose={() => setEditDue(null)} maxWidth="xs" fullWidth>

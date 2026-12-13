@@ -99,7 +99,7 @@ export async function syncFromFinance(c: Ctx) {
   const rule = await getRule(c)
   const desde = new Date(Date.now() - 180 * 86400000)
   const pagos = await prisma.financialEntry.findMany({
-    where: { clinicId: c.clinicId, tenantId: c.tenantId, type: "INCOME", status: "PAID", paidAt: { gte: desde } },
+    where: { clinicId: c.clinicId, tenantId: c.tenantId, type: "INCOME", status: "PAID", origin: { not: "REPASSE_INTERNO" }, paidAt: { gte: desde } },
     orderBy: { paidAt: "desc" },
     take: 500,
   })

@@ -1,3 +1,4 @@
+import { ListDialog, loadNumbers, type Block } from "../components/DashboardNumbers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -96,6 +97,9 @@ export default function Backoffice() {
     void load();
   }, [load]);
 
+  const [openList, setOpenList] = useState<{ title: string; block: Block } | null>(null);
+  const showList = (key: string, title: string) => loadNumbers().then((d) => { const block = d.blocks[key]; if (block) setOpenList({ title, block }); }).catch(() => undefined);
+  const pendingTaxes = taxes.filter((row) => !["PAID", "TRANSMITTED"].includes(row.status));
   const taxOpenValue = useMemo(
     () => taxes.filter((row) => !["PAID", "TRANSMITTED"].includes(row.status)).reduce((total, row) => total + Number(row.finalValue ?? row.estimatedValue), 0),
     [taxes],
@@ -188,10 +192,11 @@ export default function Backoffice() {
       </Alert>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2,1fr)", xl: "repeat(4,1fr)" }, gap: 2, mb: 3 }}>
-        <SummaryCard title="Contas a receber" value={money(dashboard?.receivable || 0)} icon={<PaymentsIcon />} helper={`${dashboard?.overdueCount || 0} vencimentos em atraso`} />
-        <SummaryCard title="Contas a pagar" value={money(dashboard?.payable || 0)} icon={<ReceiptLongIcon />} helper={`Vencido: ${money(dashboard?.overdueValue || 0)}`} />
-        <SummaryCard title="Caixa realizado no mês" value={money(dashboard?.cashResultThisMonth || 0)} icon={<AccountBalanceIcon />} helper={`Recebido ${money(dashboard?.receivedThisMonth || 0)}`} />
-        <SummaryCard title="Fiscal pendente" value={money(dashboard?.taxPendingValue || taxOpenValue)} icon={<AccountBalanceIcon />} helper={`${dashboard?.taxPending || taxes.length} obrigações`} />
+        <ListDialog open={openList} onClose={() => setOpenList(null)} />
+        <SummaryCard title="Contas a receber" value={money(dashboard?.receivable || 0)} icon={<PaymentsIcon />} helper={`${dashboard?.overdueCount || 0} vencimentos em atraso — toque para ver os nomes`} onClick={() => void showList("overdue", "Contas a receber em atraso")} />
+        <SummaryCard title="Contas a pagar" value={money(dashboard?.payable || 0)} icon={<ReceiptLongIcon />} helper={`Vencido: ${money(dashboard?.overdueValue || 0)} — toque para ver a lista`} onClick={() => void showList("payables", "Contas a pagar")} />
+        <SummaryCard title="Caixa realizado no mês" value={money(dashboard?.cashResultThisMonth || 0)} icon={<AccountBalanceIcon />} helper={`Recebido ${money(dashboard?.receivedThisMonth || 0)} — toque para ver quem pagou`} onClick={() => void showList("paid", "Pagaram nos últimos 3 dias")} />
+        <SummaryCard title="Fiscal pendente" value={money(dashboard?.taxPendingValue || taxOpenValue)} icon={<AccountBalanceIcon />} helper={`${dashboard?.taxPending || taxes.length} obrigações — toque para ver`} onClick={() => setOpenList({ title: "Fiscal pendente", block: { count: pendingTaxes.length, total: pendingTaxes.reduce((a, r) => a + Number(r.finalValue ?? r.estimatedValue), 0), rows: pendingTaxes.map((r) => ({ title: r.name, detail: `${r.entityName || ""} competência ${r.competence} — vence ${String(r.dueDate).slice(0, 10).split("-").reverse().join("/")} — ${r.status}`, amount: Number(r.finalValue ?? r.estimatedValue), path: "/contabil-fiscal" })) } })} />
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", xl: "1.15fr .85fr" }, gap: 3 }}>
@@ -377,9 +382,9 @@ export default function Backoffice() {
   );
 }
 
-function SummaryCard({ title, value, helper, icon }: { title: string; value: string; helper: string; icon: ReactNode }) {
+function SummaryCard({ title, value, helper, icon, onClick }: { title: string; value: string; helper: string; icon: ReactNode; onClick?: () => void }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+    <Paper variant="outlined" onClick={onClick} sx={{ p: 2.5, borderRadius: 3, cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { borderColor: "primary.main" } : {} }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
         <Box>
           <Typography color="text.secondary">{title}</Typography>
