@@ -196,6 +196,7 @@ export async function config(req: Request, res: Response) {
       where: { clinicId: clinic.id, tenantId: clinic.tenantId, isActive: true },
       select: {
         id: true,
+        cro: true,
         specialty: true,
         user: { select: { firstName: true, lastName: true } },
       },
@@ -211,7 +212,8 @@ export async function config(req: Request, res: Response) {
       if (!onlineDays.length) continue
       listed.push({
         id: doctor.id,
-        name: `Dr(a). ${doctor.user.firstName} ${doctor.user.lastName}`.trim(),
+        // cro 'AGENDA' = agenda própria (ex.: Clínica Escola), sem profissional: aparece só pelo nome da agenda.
+        name: doctor.cro === 'AGENDA' ? `${doctor.user.firstName} ${doctor.user.lastName}`.trim() : `Dr(a). ${doctor.user.firstName} ${doctor.user.lastName}`.trim(),
         specialty: doctor.specialty,
         workDays: onlineDays,
       })
