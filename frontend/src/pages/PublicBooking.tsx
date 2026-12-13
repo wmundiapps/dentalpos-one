@@ -46,8 +46,11 @@ const daysLabel = (workDays: number[]) => {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names[0] || "";
 };
 
+const DEFAULT_BOOKING_CLINIC_ID = (import.meta.env.VITE_PUBLIC_BOOKING_CLINIC_ID as string | undefined) || "cmu2rt54z0001nta95jn2544c";
+
 export default function PublicBooking() {
-  const clinicId = new URLSearchParams(window.location.search).get("clinicId") || "";
+  // Link curto /agendar usa a clínica padrão (Clínica Ravel); o link antigo com ?clinicId= continua valendo.
+  const clinicId = new URLSearchParams(window.location.search).get("clinicId") || DEFAULT_BOOKING_CLINIC_ID;
   const [config, setConfig] = useState<PublicBookingConfig | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +160,7 @@ export default function PublicBooking() {
             severity="success"
             action={<Button onClick={() => setSent(false)}>Novo agendamento</Button>}
           >
-            Solicitação registrada na agenda da clínica. A confirmação será enviada automaticamente por WhatsApp.
+            Consulta agendada! Enviamos a confirmação para o seu WhatsApp. Se não chegar em alguns minutos, confira o número informado ou fale com a clínica.
           </Alert>
         ) : null}
         {sent ? (

@@ -15,6 +15,7 @@ import {
   listRecurringBreaks,
 } from '../services/agendaAvailabilityService'
 import { getDemoAccess } from '../services/demoAccessService'
+import { processDueAppointmentReminders } from '../services/appointmentReminderService'
 
 const allowedChannels = new Set(['WHATSAPP', 'SMS', 'TELEGRAM', 'MANUAL'])
 const ONLINE_BOOKING_FLAG = 'ONLINE_BOOKING_SLOTS'
@@ -523,6 +524,12 @@ export async function store(req: Request, res: Response) {
 
       return created
     })
+
+    // Confirmação por WhatsApp na hora (sem esperar a rodada horária); no máximo 8 s para não segurar a resposta.
+    await Promise.race([
+      processDueAppointmentReminders().catch(error => console.error('Confirmação imediata do agendamento online:', error)),
+      new Promise(resolve => setTimeout(resolve, 8000)),
+    ])
 
     return res.status(201).json({
       id: appointment.id,

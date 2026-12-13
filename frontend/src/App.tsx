@@ -99,7 +99,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (appPath !== "/agendamento-online" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
+    if (appPath !== "/agendamento-online" && appPath !== "/agendar" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
   }, [appPath]);
 
   if (appPath.startsWith("/avaliar/")) {
@@ -114,7 +114,7 @@ export default function App() {
     return <EmployeePortal />;
   }
 
-  if (appPath === "/agendamento-online") {
+  if (appPath === "/agendamento-online" || appPath === "/agendar") {
     return <PublicBooking />;
   }
 
