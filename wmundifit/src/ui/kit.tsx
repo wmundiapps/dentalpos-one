@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput, Switch, StyleProp, ViewStyle, TextInputProps, StyleSheet, Platform } from 'react-native';
+import { Linking, View, Text, Pressable, ScrollView, TextInput, Switch, StyleProp, ViewStyle, TextInputProps, StyleSheet, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter, useSegments, Link } from 'expo-router';
@@ -16,6 +16,15 @@ export function BackBar({ onBack }: { onBack?: () => void }) {
     <Pressable onPress={go} accessibilityRole="button" accessibilityLabel="Voltar para a tela anterior"
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}>
       <Text style={{ color: t.accentText, fontSize: 16, fontWeight: '800' }}>← Voltar</Text>
+    </Pressable>
+  );
+}
+export function SpotifyBtn() {
+  const t = useTheme();
+  return (
+    <Pressable onPress={() => Linking.openURL('https://open.spotify.com').catch(() => {})} accessibilityRole="button" accessibilityLabel="Abrir o Spotify para ouvir música"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderColor: t.primary, backgroundColor: t.primary }}>
+      <Text style={{ color: t.onPrimary, fontSize: 14, fontWeight: '800' }}>♫ Spotify</Text>
     </Pressable>
   );
 }
@@ -56,11 +65,16 @@ export function FooterNav() {
 }
 export function Screen({ children, footer = true, back = true, onBack }: { children: ReactNode; footer?: boolean; back?: boolean; onBack?: () => void }) {
   const t = useTheme();
+  const first = String(useSegments()[0] ?? '');
+  const showMusic = !['onboarding', 'documento', 'entrar', 'demo'].includes(first);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GlassBackground />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90, gap: 12 }} keyboardShouldPersistTaps="handled">
-        {back && <BackBar onBack={onBack} />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
+          <View>{back && <BackBar onBack={onBack} />}</View>
+          {showMusic && <SpotifyBtn />}
+        </View>
         {children}{footer && <LegalFooter />}
       </ScrollView>
       <FooterNav />

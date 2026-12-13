@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Linking, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Screen, Card, H, H2, P, Btn } from '../src/ui/kit';
 import { useApp } from '../src/state/AppState';
@@ -121,7 +121,6 @@ export default function Treino() {
       {work && !s.byReps && <Btn title="Pular série" kind="ghost" onPress={() => setI(i + 1)} />}
       {work && <Card><H2>Como fazer</H2>{p.exercise.steps.map((t, k) => <P key={k}>{k + 1}. {t}</P>)}</Card>}
       <Btn title="Finalizar treino (conta como feito)" kind="ghost" onPress={() => setI(steps.length)} />
-      <Btn title="Música no Spotify" kind="ghost" onPress={() => Linking.openURL('https://open.spotify.com').catch(() => {})} />
       <Btn title="Sair sem registrar" kind="danger" onPress={() => r.replace('/(tabs)/treinar')} />
       {work && (
         <>
