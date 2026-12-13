@@ -163,6 +163,24 @@ export default function PublicBooking() {
             Consulta agendada! Enviamos a confirmação para o seu WhatsApp. Se não chegar em alguns minutos, confira o número informado ou fale com a clínica.
           </Alert>
         ) : null}
+        {sent && config?.clinic.whatsapp ? (
+          <Box sx={{ mt: 2 }}>
+            <Button
+              fullWidth
+              size="large"
+              variant="contained"
+              color="success"
+              component="a"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`https://wa.me/${config.clinic.whatsapp.length <= 11 ? `55${config.clinic.whatsapp}` : config.clinic.whatsapp}?text=${encodeURIComponent(
+                `Olá! Sou ${form.fullName.trim()} e agendei pelo site: ${selectedDoctor?.name || "consulta"}, dia ${form.dateISO.split("-").reverse().join("/")} às ${form.time}. Quero confirmar minha consulta.`,
+              )}`}
+            >
+              Confirmar pelo WhatsApp
+            </Button>
+          </Box>
+        ) : null}
         {sent ? (
           <Box sx={{ mt: 2 }}><CashbacksmartButton audience="paciente" /></Box>
         ) : (

@@ -219,8 +219,15 @@ export async function config(req: Request, res: Response) {
       })
     }
 
+    // WhatsApp da clínica (número do remetente padrão): usado no botão "Confirmar pelo WhatsApp" da página pública.
+    const sender = await prisma.revahSender.findFirst({
+      where: { clinicId: clinic.id, tenantId: clinic.tenantId, channel: 'WHATSAPP', isDefault: true, isActive: true },
+      select: { address: true },
+    }).catch(() => null)
+    const whatsapp = String(sender?.address || '').replace(/\D/g, '')
+
     return res.json({
-      clinic: { id: clinic.id, name: clinic.displayName || clinic.name },
+      clinic: { id: clinic.id, name: clinic.displayName || clinic.name, whatsapp: whatsapp.length >= 10 ? whatsapp : '' },
       doctors: listed,
     })
   } catch (error) {
