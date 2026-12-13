@@ -41,6 +41,8 @@ export type FollowUpSettings = {
   lastWeekly: string | null
   lastDaily: string | null
   lastJourney: string | null
+  lastFinance?: string | null
+  financeEvery3Days?: boolean
 }
 
 export async function loadSettings(clinicId: string): Promise<FollowUpSettings> {
@@ -56,6 +58,8 @@ export async function loadSettings(clinicId: string): Promise<FollowUpSettings> 
     lastWeekly: m.lastWeekly || null,
     lastDaily: m.lastDaily || null,
     lastJourney: m.lastJourney || null,
+    lastFinance: m.lastFinance || null,
+    financeEvery3Days: m.financeEvery3Days !== false,
   }
 }
 
@@ -189,6 +193,46 @@ export function weeklyBody(clinicName: string, list: UnscheduledPatient[]) {
   return lines.join('\n')
 }
 
+export type RecentPayment = { name: string; phone: string; description: string; amount: number; paidAt: Date; method: string }
+
+// Quem pagou nos últimos dias (recebimentos quitados).
+export async function recentPayers(clinicId: string, tenantId: string, now = new Date(), days = 3): Promise<RecentPayment[]> {
+  const rows = await prisma.financialEntry.findMany({
+    where: { clinicId, tenantId, type: 'INCOME', status: 'PAID', paidAt: { gte: new Date(now.getTime() - days * DAY) } },
+    select: { description: true, amount: true, paidAt: true, paymentMethod: true, patient: { select: { fullName: true, phone: true } } },
+    orderBy: { paidAt: 'desc' }, take: 500,
+  })
+  return rows.map((r) => ({ name: r.patient?.fullName || '(sem paciente)', phone: r.patient?.phone || '', description: r.description, amount: Number(r.amount), paidAt: r.paidAt as Date, method: r.paymentMethod || '' }))
+}
+
+export function financeBody(clinicName: string, debt: Debtor[], paid: RecentPayment[]) {
+  const totalDebt = debt.reduce((a, d) => a + d.total, 0)
+  const totalPaid = paid.reduce((a, p) => a + p.amount, 0)
+  const lines = [`Resumo financeiro de 3 em 3 dias — ${clinicName}`, '', `INADIMPLENTES: ${debt.length} paciente(s), ${brl(totalDebt)} em atraso.`]
+  for (const d of debt.slice(0, 80)) lines.push(`• ${d.name}${d.phone ? ` — ${d.phone}` : ''} — ${brl(d.total)} (${d.count} lançamento(s), mais antigo vencido em ${dmy(d.oldestISO)}, há ${d.daysOverdue} dia(s))`)
+  if (debt.length > 80) lines.push(`… e mais ${debt.length - 80} no Contas a Receber.`)
+  lines.push('', `PAGADORES dos últimos 3 dias: ${paid.length} pagamento(s), ${brl(totalPaid)} recebidos.`)
+  for (const p of paid.slice(0, 80)) lines.push(`• ${p.name}${p.phone ? ` — ${p.phone}` : ''} — ${brl(p.amount)} em ${dmy(p.paidAt.toISOString().slice(0, 10))}${p.method ? ` (${p.method})` : ''} — ${p.description}`)
+  if (paid.length > 80) lines.push(`… e mais ${paid.length - 80} no Contas a Receber.`)
+  return lines.join('\n')
+}
+
+// Lista de inadimplentes e de pagadores, de 3 em 3 dias, às 8h de Brasília (decisão do Robson em 13/12/2026).
+export async function sendFinanceEvery3Days(c: Clinic, opts: { force?: boolean; now?: Date } = {}) {
+  const now = opts.now || new Date()
+  const s = await loadSettings(c.id)
+  const daysSince = s.lastFinance ? Math.round((new Date(`${brtDay(now)}T12:00:00Z`).getTime() - new Date(`${s.lastFinance}T12:00:00Z`).getTime()) / DAY) : 99
+  if (!opts.force && (s.financeEvery3Days === false || brtHour(now) < 8 || daysSince < 3)) return { skipped: true }
+  const to = await ownerEmails(c.id, c.tenantId, s)
+  if (!to.length) return { skipped: true, reason: 'sem e-mail de destino' }
+  const [debt, paid] = await Promise.all([debtors(c.id, c.tenantId, now), recentPayers(c.id, c.tenantId, now, 3)])
+  const body = financeBody(c.name, debt, paid)
+  let sent = 0
+  for (const address of to) if (await sendMail(address, `Inadimplentes (${debt.length}) e pagadores (${paid.length}) — resumo de 3 em 3 dias`, body)) sent += 1
+  if (sent && !opts.force) await saveSettings(c.id, c.tenantId, { ...s, lastFinance: brtDay(now) })
+  return { skipped: false, debtors: debt.length, payers: paid.length, sent }
+}
+
 export function debtorsBody(clinicName: string, list: Debtor[]) {
   const total = list.reduce((a, d) => a + d.total, 0)
   const lines = [`Pacientes com pagamento em atraso na ${clinicName}: ${list.length} paciente(s), ${brl(total)} no total.`, '']
@@ -282,6 +326,7 @@ export async function processFollowUps(now = new Date()) {
     for (const c of await paidClinics()) {
       await sendWeeklyList(c, { now }).catch((e) => console.error('Lista semanal:', e))
       await sendDailyDebtors(c, { now }).catch((e) => console.error('Resumo de devedores:', e))
+      await sendFinanceEvery3Days(c, { now }).catch((e) => console.error('Inadimplentes e pagadores:', e))
       await sendDailyJourney(c, { now }).catch((e) => console.error('Jornada dos pacientes:', e))
       await sendDebtorNotices(c, { now }).catch((e) => console.error('Aviso a devedores:', e))
       await sendManagerDigest(c.id, c.tenantId, now).catch((e) => console.error('Resumo de pendências ao gestor:', e))
