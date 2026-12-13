@@ -57,6 +57,11 @@ export default function DashboardNumbers() {
     ...(data.finance ? [
       { key: "overdue", title: "Inadimplentes", value: String(b.overdue?.count ?? 0), sub: brl(b.overdue?.total ?? 0), color: "#C62828", block: b.overdue },
       { key: "payables", title: "Contas a pagar (hoje + 5 dias + vencidas)", value: String(b.payables?.count ?? 0), sub: brl(b.payables?.total ?? 0), color: "#EF6C00", block: b.payables },
+      { key: "newOverdue", title: "Novos inadimplentes (72h)", value: String(b.newOverdue?.count ?? 0), sub: brl(b.newOverdue?.total ?? 0), color: "#AD1457", block: b.newOverdue },
+      { key: "newReceivables", title: "Novos recebíveis lançados (72h)", value: String(b.newReceivables?.count ?? 0), sub: brl(b.newReceivables?.total ?? 0), color: "#1565C0", block: b.newReceivables },
+      { key: "paidMonth", title: "Pagadores do mês", value: String(b.paidMonth?.count ?? 0), sub: brl(b.paidMonth?.total ?? 0), color: "#388E3C", block: b.paidMonth },
+      { key: "liabilities", title: "Passivos (tudo a pagar)", value: String(b.liabilities?.count ?? 0), sub: brl(b.liabilities?.total ?? 0), color: "#D84315", block: b.liabilities },
+      { key: "monthExpenses", title: "Despesas do mês", value: String(b.monthExpenses?.count ?? 0), sub: brl(b.monthExpenses?.total ?? 0), color: "#8D6E63", block: b.monthExpenses },
       { key: "paid", title: "Pagaram nos últimos 3 dias", value: String(b.paid?.count ?? 0), sub: brl(b.paid?.total ?? 0), color: "#2E7D32", block: b.paid },
     ] : []),
     { key: "lab", title: "No laboratório", value: String(b.lab?.count ?? 0), sub: "serviços em andamento", color: "#6A1B9A", block: b.lab },

@@ -56,6 +56,24 @@ export async function numbers(req: AuthRequest, res: Response) {
     const upcoming = exp.filter((e) => e.day >= today)
     out.payables = { count: exp.length, total: exp.reduce((a, e) => a + e.amount, 0), rows: exp.map((e) => ({ title: e.title, detail: e.day < today ? `VENCIDA em ${dmy(e.day)}` : e.day === today ? 'vence HOJE' : `vence em ${dmy(e.day)}`, amount: e.amount, path: '/financeiro?tipo=Despesa' })) }
     out.payablesSoon = { count: upcoming.length, total: upcoming.reduce((a, e) => a + e.amount, 0), rows: [] }
+    // Novidades das últimas 72h, pagadores do mês e passivos (o que explica os números que subiram).
+    const since72 = new Date(now.getTime() - 3 * DAY)
+    const monthStart = new Date(`${today.slice(0, 7)}-01T00:00:00Z`)
+    const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0, 23, 59, 59))
+    const [newOver, paidMonth, newRec, liab, monthExp] = await Promise.all([
+      prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'INCOME', status: { notIn: ['PAID', 'CANCELLED'] }, dueDate: { gte: since72, lt: now } }, select: { description: true, amount: true, dueDate: true, patientId: true, personName: true, patient: { select: { fullName: true, phone: true } } }, orderBy: { dueDate: 'desc' }, take: 200 }),
+      prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'INCOME', status: 'PAID', paidAt: { gte: monthStart, lte: monthEnd } }, select: { description: true, amount: true, paidAt: true, paymentMethod: true, patientId: true, personName: true, patient: { select: { fullName: true, phone: true } } }, orderBy: { paidAt: 'desc' }, take: 400 }),
+      prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'INCOME', status: { notIn: ['PAID', 'CANCELLED'] }, createdAt: { gte: since72 } }, select: { description: true, amount: true, dueDate: true, createdAt: true, origin: true, patientId: true, personName: true, patient: { select: { fullName: true, phone: true } } }, orderBy: { createdAt: 'desc' }, take: 300 }),
+      prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'EXPENSE', status: { notIn: ['PAID', 'CANCELLED'] } }, select: { description: true, amount: true, dueDate: true, personName: true, category: true }, orderBy: { dueDate: 'asc' }, take: 500 }),
+      prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'EXPENSE', status: { not: 'CANCELLED' }, dueDate: { gte: monthStart, lte: monthEnd } }, select: { description: true, amount: true, dueDate: true, personName: true, category: true, status: true }, orderBy: { dueDate: 'asc' }, take: 500 }),
+    ])
+    const who = (e: { patient?: { fullName: string } | null; personName?: string | null }) => e.patient?.fullName || e.personName || '(sem nome)'
+    const sum = (l: { amount: unknown }[]) => l.reduce((a, e) => a + Number(e.amount), 0)
+    out.newOverdue = { count: newOver.length, total: sum(newOver), rows: newOver.map((e) => ({ title: who(e), detail: `${e.description} — venceu em ${dmy(iso(e.dueDate as Date))} e não foi pago`, amount: Number(e.amount), phone: e.patient?.phone || undefined, path: e.patientId ? `/pacientes/${e.patientId}` : '/financeiro?tipo=Receita' })) }
+    out.paidMonth = { count: paidMonth.length, total: sum(paidMonth), rows: paidMonth.map((e) => ({ title: who(e), detail: `${e.description} — ${e.paymentMethod || 'forma não informada'} — pago em ${dmy(iso(e.paidAt as Date))}`, amount: Number(e.amount), phone: e.patient?.phone || undefined, path: e.patientId ? `/pacientes/${e.patientId}` : '/financeiro?tipo=Receita' })) }
+    out.newReceivables = { count: newRec.length, total: sum(newRec), rows: newRec.map((e) => ({ title: who(e), detail: `${e.description} — lançado em ${dmy(iso(e.createdAt))}, vence ${dmy(iso(e.dueDate as Date))}`, amount: Number(e.amount), phone: e.patient?.phone || undefined, path: e.patientId ? `/pacientes/${e.patientId}` : '/financeiro?tipo=Receita' })) }
+    out.liabilities = { count: liab.length, total: sum(liab), rows: liab.map((e) => ({ title: `${e.description}${e.personName ? ` (${e.personName})` : ''}`, detail: `${e.category || 'Despesa'} — ${iso(e.dueDate as Date) < today ? 'VENCIDA em' : 'vence em'} ${dmy(iso(e.dueDate as Date))}`, amount: Number(e.amount), path: '/financeiro?tipo=Despesa' })) }
+    out.monthExpenses = { count: monthExp.length, total: sum(monthExp), rows: monthExp.map((e) => ({ title: `${e.description}${e.personName ? ` (${e.personName})` : ''}`, detail: `${e.category || 'Despesa'} — vence ${dmy(iso(e.dueDate as Date))} — ${e.status === 'PAID' ? 'PAGA' : 'a pagar'}`, amount: Number(e.amount), path: '/financeiro?tipo=Despesa' })) }
     if (conn) {
       const environment = conn.environment === 'PRODUCTION' ? 'PRODUCTION' : 'SANDBOX'
       try {
