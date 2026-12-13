@@ -6,7 +6,7 @@ import { brtDay, debtors, recentPayers } from '../services/followUpService'
 import { asaasCall, loadAsaasConn } from '../services/asaasService'
 
 const DAY = 86400000
-type Row = { title: string; detail?: string; amount?: number; path?: string }
+type Row = { title: string; detail?: string; amount?: number; path?: string; phone?: string }
 type Block = { count: number; total?: number; rows: Row[] }
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '')
@@ -50,8 +50,8 @@ export async function numbers(req: AuthRequest, res: Response) {
       prisma.financialEntry.findMany({ where: { clinicId, tenantId, type: 'EXPENSE', status: { notIn: ['PAID', 'CANCELLED'] }, dueDate: { lte: new Date(`${last}T23:59:59Z`) } }, select: { description: true, amount: true, dueDate: true, personName: true }, orderBy: { dueDate: 'asc' }, take: 300 }),
       loadAsaasConn(clinicId).catch(() => null),
     ])
-    out.overdue = { count: debt.length, total: debt.reduce((a, d) => a + d.total, 0), rows: debt.map((d) => ({ title: d.name, detail: `${d.phone || 'sem telefone'} — ${d.count} lançamento(s), vencido há ${d.daysOverdue} dia(s)`, amount: d.total, path: `/financeiro?tipo=Receita&paciente=${encodeURIComponent(d.name)}` })) }
-    out.paid = { count: paid.length, total: paid.reduce((a, p) => a + p.amount, 0), rows: paid.map((p) => ({ title: p.name, detail: `${p.description} — ${p.method || 'forma não informada'} — ${dmy(iso(p.paidAt))}`, amount: p.amount, path: '/financeiro?tipo=Receita' })) }
+    out.overdue = { count: debt.length, total: debt.reduce((a, d) => a + d.total, 0), rows: debt.map((d) => ({ title: d.name, detail: `${d.phone || 'sem telefone'} — ${d.count} lançamento(s), vencido há ${d.daysOverdue} dia(s)`, amount: d.total, phone: d.phone, path: `/pacientes/${d.patientId}` })) }
+    out.paid = { count: paid.length, total: paid.reduce((a, p) => a + p.amount, 0), rows: paid.map((p) => ({ title: p.name, detail: `${p.description} — ${p.method || 'forma não informada'} — ${dmy(iso(p.paidAt))}`, amount: p.amount, phone: p.phone, path: '/financeiro?tipo=Receita' })) }
     const exp = expenses.map((e) => ({ day: iso(e.dueDate as Date), title: `${e.description}${e.personName ? ` (${e.personName})` : ''}`, amount: Number(e.amount) }))
     const upcoming = exp.filter((e) => e.day >= today)
     out.payables = { count: exp.length, total: exp.reduce((a, e) => a + e.amount, 0), rows: exp.map((e) => ({ title: e.title, detail: e.day < today ? `VENCIDA em ${dmy(e.day)}` : e.day === today ? 'vence HOJE' : `vence em ${dmy(e.day)}`, amount: e.amount, path: '/financeiro?tipo=Despesa' })) }

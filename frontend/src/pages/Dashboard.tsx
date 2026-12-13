@@ -5,7 +5,7 @@ import CashbacksmartButton from "../components/CashbacksmartButton";
 import StockLowAlert from "../components/StockLowAlert";
 import UnscheduledPatientsCard from "../components/UnscheduledPatientsCard";
 import DueRemindersCard from "../components/DueRemindersCard";
-import DashboardNumbers from "../components/DashboardNumbers";
+import DashboardNumbers, { ListDialog, loadNumbers, type Block } from "../components/DashboardNumbers";
 import { useEffect, useMemo, useState } from "react";
 import {
   Accordion,
@@ -47,6 +47,8 @@ export default function Dashboard() {
   const isMobile = useMediaQuery("(max-width:700px)");
   const [fin, setFin] = useState<FinancialDashboard | null>(null);
   useEffect(() => { if (isMobile) loadFinancialDashboard().then(setFin).catch(() => setFin(null)); }, [isMobile]);
+  const [openList, setOpenList] = useState<{ title: string; block: Block } | null>(null);
+  const showList = (key: "overdue" | "paid", title: string) => loadNumbers().then((d) => { const block = d.blocks[key]; if (block) setOpenList({ title, block }); else navigate("/financeiro?tipo=Receita"); }).catch(() => navigate("/financeiro?tipo=Receita"));
   const [appointments, setAppointments] = useState<IntegratedAppointment[]>(getAppointments);
   const { alerts } = useCriticalAlerts();
   const [labCount, setLabCount] = useState(getLaboratoryWorks().filter((work) => !["Entregue", "Liberado"].includes(work.status)).length);
@@ -87,8 +89,8 @@ export default function Dashboard() {
   const finValue = (v?: number) => (fin ? brl(v || 0) : "…");
   const mobileCards = [
     { titulo: "A receber", valor: finValue(fin?.receivable), cor: "#1976D2", onClick: () => navigate("/financeiro?tipo=Receita") },
-    { titulo: "Em atraso", valor: finValue(fin?.overdue), cor: "#C62828", onClick: () => navigate("/financeiro?tipo=Receita") },
-    { titulo: "Recebido", valor: finValue(fin?.received), cor: "#4CAF50", onClick: () => navigate("/financeiro?tipo=Receita") },
+    { titulo: "Em atraso", valor: finValue(fin?.overdue), cor: "#C62828", onClick: () => void showList("overdue", "Inadimplentes") },
+    { titulo: "Recebido", valor: finValue(fin?.received), cor: "#4CAF50", onClick: () => void showList("paid", "Pagaram nos últimos 3 dias") },
     { titulo: "Agenda hoje", valor: String(todayCount), cor: "#EC6725", onClick: () => navigate("/agenda") },
     { titulo: "Alertas críticos", valor: String(criticalAlerts), cor: "#6D4C41", onClick: () => openCard("#CRIT") },
   ];
@@ -99,6 +101,7 @@ export default function Dashboard() {
   return (
     <Box sx={{ textAlign: "left" }}>
       <LockedUsersUnlock />
+      <ListDialog open={openList} onClose={() => setOpenList(null)} />
       {isMobile && <Box sx={{ mb: 2 }}><MobileHome cards={mobileCards} onNavigate={navigate} /></Box>}
       <Typography variant="h5" sx={{ fontWeight: 800, mb: 2, textAlign: "left" }}>Início</Typography>
 

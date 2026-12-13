@@ -3,12 +3,12 @@ import { Box, Button, Dialog, DialogContent, DialogTitle, Paper, Typography } fr
 import { useNavigate } from "react-router-dom";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-type Row = { title: string; detail?: string; amount?: number; path?: string };
-type Block = { count: number; total?: number; rows: Row[] };
-type Data = { finance: boolean; blocks: Record<string, Block>; asaas: { connected: boolean; balance?: number; environment?: string; url?: string } };
+export type Row = { title: string; detail?: string; amount?: number; path?: string; phone?: string };
+export type Block = { count: number; total?: number; rows: Row[] };
+export type Data = { finance: boolean; blocks: Record<string, Block>; asaas: { connected: boolean; balance?: number; environment?: string; url?: string } };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-async function load(): Promise<Data> {
+export async function loadNumbers(): Promise<Data> {
   const token = localStorage.getItem("dentalpos.token") || "";
   const clinicId = localStorage.getItem("dentalpos.clinicId") || "";
   const r = await fetch(`${API}/dashboard/numbers`, { headers: { Authorization: `Bearer ${token}`, ...(clinicId ? { "x-clinic-id": clinicId } : {}) } });
@@ -16,12 +16,41 @@ async function load(): Promise<Data> {
   return r.json();
 }
 
+
+export function ListDialog({ open, onClose, extraRows }: { open: { title: string; block: Block } | null; onClose: () => void; extraRows?: undefined }) {
+  const navigate = useNavigate();
+  void extraRows;
+  return (
+      <Dialog open={Boolean(open)} onClose={() => onClose()} fullWidth maxWidth="md">
+        <DialogTitle sx={{ fontWeight: 800 }}>{open?.title} — {open?.block.count}{open?.block.total !== undefined ? ` · ${brl(open.block.total)}` : ""}</DialogTitle>
+        <DialogContent dividers>
+          {open && open.block.rows.length === 0 && <Typography color="text.secondary">Nada nesta lista agora.</Typography>}
+          <Box sx={{ display: "grid", gap: 1 }}>
+            {open?.block.rows.map((r, i) => (
+              <Box key={i} role={r.path ? "button" : undefined} onClick={() => { if (r.path) { onClose(); navigate(r.path); } }} sx={{ p: 1.2, border: "1px solid", borderColor: "divider", borderRadius: 2, cursor: r.path ? "pointer" : "default", display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", "&:hover": r.path ? { bgcolor: "action.hover" } : undefined }}>
+                <Box sx={{ minWidth: 200, flex: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{r.title}</Typography>
+                  {r.detail && <Typography variant="caption" color="text.secondary">{r.detail}</Typography>}
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                  {r.amount !== undefined && <Typography variant="body2" sx={{ fontWeight: 800 }}>{brl(r.amount)}</Typography>}
+                  {r.phone && r.phone.replace(/\D/g, "").length >= 10 && <Button size="small" variant="outlined" color="success" onClick={(e) => { e.stopPropagation(); const d = r.phone!.replace(/\D/g, ""); window.open(`https://wa.me/${d.startsWith("55") ? d : `55${d}`}`, "_blank", "noopener"); }}>WhatsApp</Button>}
+                  {r.path && <Typography variant="caption" color="primary" sx={{ fontWeight: 700 }}>Abrir →</Typography>}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+          <Button sx={{ mt: 2 }} onClick={() => onClose()}>Fechar</Button>
+        </DialogContent>
+      </Dialog>
+  );
+}
+
 // Números da tela inicial: cada um abre a lista com nomes. Saldo do Asaas abre a conta (precisa entrar com o login do Asaas).
 export default function DashboardNumbers() {
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState<{ title: string; block: Block } | null>(null);
-  const navigate = useNavigate();
-  useEffect(() => { load().then(setData).catch(() => setData(null)); }, []);
+  useEffect(() => { loadNumbers().then(setData).catch(() => setData(null)); }, []);
   if (!data) return null;
   const b = data.blocks;
   const tiles: { key: string; title: string; value: string; sub?: string; color: string; block?: Block }[] = [
@@ -53,24 +82,7 @@ export default function DashboardNumbers() {
           </Paper>
         )}
       </Box>
-      <Dialog open={Boolean(open)} onClose={() => setOpen(null)} fullWidth maxWidth="md">
-        <DialogTitle sx={{ fontWeight: 800 }}>{open?.title} — {open?.block.count}{open?.block.total !== undefined ? ` · ${brl(open.block.total)}` : ""}</DialogTitle>
-        <DialogContent dividers>
-          {open && open.block.rows.length === 0 && <Typography color="text.secondary">Nada nesta lista agora.</Typography>}
-          <Box sx={{ display: "grid", gap: 1 }}>
-            {open?.block.rows.map((r, i) => (
-              <Box key={i} role={r.path ? "button" : undefined} onClick={() => { if (r.path) { setOpen(null); navigate(r.path); } }} sx={{ p: 1.2, border: "1px solid", borderColor: "divider", borderRadius: 2, cursor: r.path ? "pointer" : "default", display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap", "&:hover": r.path ? { bgcolor: "action.hover" } : undefined }}>
-                <Box sx={{ minWidth: 200, flex: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{r.title}</Typography>
-                  {r.detail && <Typography variant="caption" color="text.secondary">{r.detail}</Typography>}
-                </Box>
-                {r.amount !== undefined && <Typography variant="body2" sx={{ fontWeight: 800 }}>{brl(r.amount)}</Typography>}
-              </Box>
-            ))}
-          </Box>
-          <Button sx={{ mt: 2 }} onClick={() => setOpen(null)}>Fechar</Button>
-        </DialogContent>
-      </Dialog>
+      <ListDialog open={open} onClose={() => setOpen(null)} />
     </Box>
   );
 }

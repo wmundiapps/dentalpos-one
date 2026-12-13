@@ -87,6 +87,7 @@ const documentos = [
 
 export default function Operations() {
   const [docOpen,setDocOpen]=useState(false);
+  const [lista,setLista]=useState<{titulo:string;itens:string[]}|null>(null);
   const [docs,setDocs]=useState(documentos);
   const [doc,setDoc]=useState({tipo:"POP",codigo:"",titulo:"",categoria:"",responsavel:"",versao:"1.0",revisao:"",conteudo:""});
   const saveDoc=()=>{if(!doc.codigo.trim()||!doc.titulo.trim())return;setDocs([{codigo:doc.codigo.trim(),titulo:doc.titulo.trim(),categoria:doc.categoria.trim()||"Geral"},...docs]);setDocOpen(false)};
@@ -112,24 +113,28 @@ export default function Operations() {
         }}
       >
         <PainelResumo
+          onClick={() => setLista({ titulo: "Rotinas de hoje", itens: rotinas.map((r) => `${r.titulo} — ${r.progresso}% — ${r.descricao}`) })}
           titulo="Rotinas de hoje"
           valor="12"
           icone={<AssignmentTurnedInIcon />}
         />
 
         <PainelResumo
+          onClick={() => setLista({ titulo: "Limpezas pendentes", itens: rotinas.filter((r) => /limpeza/i.test(r.titulo)).map((r) => `${r.titulo} — ${r.progresso}% concluído — ${r.descricao}`) })}
           titulo="Limpezas pendentes"
           valor="4"
           icone={<CleaningServicesIcon />}
         />
 
         <PainelResumo
+          onClick={() => setLista({ titulo: "Manutenções", itens: alertas.filter((a) => /autoclave|geladeira|temperatura/i.test(a.texto)).map((a) => `${a.texto} — prioridade ${a.prioridade}`) })}
           titulo="Manutenções"
           valor="3"
           icone={<EngineeringIcon />}
         />
 
         <PainelResumo
+          onClick={() => setLista({ titulo: "Itens para compra", itens: alertas.filter((a) => /solicitar|vencimento/i.test(a.texto)).map((a) => `${a.texto} — prioridade ${a.prioridade}`) })}
           titulo="Itens para compra"
           valor="8"
           icone={<InventoryIcon />}
@@ -236,6 +241,7 @@ export default function Operations() {
         </Paper>
       </Box>
 
+      <Dialog open={Boolean(lista)} onClose={()=>setLista(null)} fullWidth maxWidth="sm"><DialogTitle>{lista?.titulo}</DialogTitle><DialogContent>{lista && lista.itens.length===0 && <Typography color="text.secondary">Nada nesta lista.</Typography>}{lista?.itens.map((t,i)=><Typography key={i} sx={{py:1,borderBottom:"1px solid",borderColor:"divider"}}>{t}</Typography>)}</DialogContent><DialogActions><Button onClick={()=>setLista(null)}>Fechar</Button></DialogActions></Dialog>
       <Dialog open={docOpen} onClose={()=>setDocOpen(false)} fullWidth maxWidth="md"><DialogTitle>Novo POP / IT</DialogTitle><DialogContent sx={{display:"grid",gridTemplateColumns:{xs:"1fr",md:"1fr 1fr"},gap:2,pt:"12px!important"}}><TextField select label="Tipo" value={doc.tipo} onChange={e=>setDoc({...doc,tipo:e.target.value})}>{["POP","IT"].map(v=><MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField><TextField required label="Código" placeholder="POP-005" value={doc.codigo} onChange={e=>setDoc({...doc,codigo:e.target.value})}/><TextField required label="Título" value={doc.titulo} onChange={e=>setDoc({...doc,titulo:e.target.value})}/><TextField label="Categoria / setor" value={doc.categoria} onChange={e=>setDoc({...doc,categoria:e.target.value})}/><TextField label="Responsável" value={doc.responsavel} onChange={e=>setDoc({...doc,responsavel:e.target.value})}/><TextField label="Versão" value={doc.versao} onChange={e=>setDoc({...doc,versao:e.target.value})}/><TextField type="date" label="Revisão" value={doc.revisao} onChange={e=>setDoc({...doc,revisao:e.target.value})} slotProps={{inputLabel:{shrink:true}}}/><TextField multiline rows={5} label="Conteúdo / instruções" value={doc.conteudo} onChange={e=>setDoc({...doc,conteudo:e.target.value})} sx={{gridColumn:{md:"1/-1"}}}/></DialogContent><DialogActions><Button onClick={()=>setDocOpen(false)}>Cancelar</Button><Button variant="contained" onClick={saveDoc}>Salvar documento</Button></DialogActions></Dialog>
 
       <Paper
@@ -346,17 +352,22 @@ interface PainelResumoProps {
   titulo: string;
   valor: string;
   icone: React.ReactNode;
+  onClick?: () => void;
 }
 
 function PainelResumo({
   titulo,
   valor,
   icone,
+  onClick,
 }: PainelResumoProps) {
   return (
     <Paper
       elevation={0}
+      onClick={onClick}
       sx={{
+        cursor: onClick ? "pointer" : "default",
+        "&:hover": onClick ? { borderColor: "primary.main" } : {},
         p: 3,
         borderRadius: 3,
         border: "1px solid",
