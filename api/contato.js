@@ -39,6 +39,11 @@ export default async function handler(req, res) {
   const corpo = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
 
   if (corpo.site) return res.status(200).json({ ok: true })
+  if (corpo.desafio !== undefined) {
+    const a = parseInt(corpo.a, 10), b = parseInt(corpo.b, 10)
+    if (!(a >= 2 && a <= 9 && b >= 2 && b <= 9) || parseInt(corpo.desafio, 10) !== a + b) return res.status(400).json({ erro: 'Resposta do anti-robô incorreta.' })
+    if (Number(corpo.t) < 2500) return res.status(400).json({ erro: 'Preencha com calma e tente de novo.' })
+  }
   const perfil = limpo(corpo.perfil, 40)
   const nome = limpo(corpo.nome, 120)
   const clinica = limpo(corpo.clinica, 160)
@@ -49,6 +54,7 @@ export default async function handler(req, res) {
   const cro = limpo(corpo.cro, 40)
   const faculdade = limpo(corpo.faculdade, 120)
   const anoFormatura = limpo(corpo.anoFormatura, 6)
+  const serie = limpo(corpo.serie, 20)
   const canalBruto = limpo(corpo.canal, 20).toLowerCase()
   const canal = ['whatsapp', 'email', 'agora'].indexOf(canalBruto) >= 0 ? canalBruto : ''
 
@@ -80,6 +86,7 @@ export default async function handler(req, res) {
     cro ? ['CRO', cro] : null,
     faculdade ? ['Faculdade que cursa', faculdade] : null,
     anoFormatura ? ['Ano de formatura', anoFormatura] : null,
+    serie ? ['Série que cursa', serie] : null,
     canal ? ['Acesso', canal === 'whatsapp' ? 'Receber por WhatsApp (enviar manualmente)' : (canal === 'agora' ? 'Acessar agora (foi redirecionado ao login)' : 'Receber só por e-mail')] : null,
     mensagem ? ['Mensagem', mensagem] : null
   ].filter(Boolean)

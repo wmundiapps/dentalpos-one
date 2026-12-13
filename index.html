@@ -883,11 +883,12 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
         <div><label for="cad-email">E-mail *</label><input id="cad-email" type="email" autocomplete="email"></div>
         <div><label for="cad-zap">WhatsApp *</label><input id="cad-zap" type="tel" placeholder="(44) 90000-0000" autocomplete="tel"></div>
         <div><label for="cad-cidade">Cidade *</label><input id="cad-cidade" type="text" autocomplete="address-level2"></div>
-        <div id="cad-bloco-cro"><label for="cad-cro">CRO (se tiver)</label><input id="cad-cro" type="text" placeholder="Ex.: PR-12345"></div>
+        <div id="cad-bloco-cro"><label for="cad-cro" id="cad-cro-l">CRO *</label><input id="cad-cro" type="text" placeholder="Ex.: PR-12345"></div>
         <div id="cad-bloco-fac" hidden><label for="cad-fac">Faculdade que cursa *</label><input id="cad-fac" type="text" placeholder="Nome da faculdade"></div>
-        <div id="cad-bloco-ano" hidden><label for="cad-ano">Ano de formatura *</label><select id="cad-ano"></select></div>
+        <div id="cad-bloco-ano" hidden><label for="cad-ano">Série que está cursando *</label><select id="cad-ano"></select></div>
         <div class="cad-full"><label for="cad-clinica">Clínica ou instituição</label><input id="cad-clinica" type="text" autocomplete="organization"></div>
-        
+        <div class="cad-full"><label for="cad-q" id="cad-ql"></label><input id="cad-q" inputmode="numeric" autocomplete="off" maxlength="3"></div>
+        <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Site<input id="cad-hp" tabindex="-1" autocomplete="off"></label></div>
       </div>
       <p class="cad-erro" id="cad-erro" hidden></p>
       <button type="button" class="cad-enviar" id="cad-enviar">Enviar e ir para o login</button>
@@ -915,17 +916,21 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
   document.addEventListener("keydown",function(e){if(!ov.hidden&&e.key==="Escape")fecha()});
   [].slice.call(document.querySelectorAll("#cad-perfis button")).forEach(function(b){b.addEventListener("click",function(){[].slice.call(document.querySelectorAll("#cad-perfis button")).forEach(function(o){o.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");perfilAtual(b.textContent.trim())})});
   function mostra(t){er.textContent=t;er.hidden=false}
-  (function(){var s=document.getElementById("cad-ano"),y=new Date().getFullYear(),o='<option value="">Selecione</option>';for(var i=0;i<=8;i++)o+='<option value="'+(y+i)+'">'+(y+i)+'</option>';s.innerHTML=o})();
-  function perfilAtual(p){perfil=p;var ac=(p==="Acadêmico");document.getElementById("cad-bloco-fac").hidden=!ac;document.getElementById("cad-bloco-ano").hidden=!ac;document.getElementById("cad-bloco-cro").hidden=ac}
+  (function(){var s=document.getElementById("cad-ano"),o='<option value="">Selecione</option>';for(var i=1;i<=5;i++)o+='<option value="'+i+'º ano">'+i+'º ano'+(i===5?' (último ano)':'')+'</option>';s.innerHTML=o})();
+  var A=0,B=0,T0=0;function novoDesafio(){A=2+Math.floor(Math.random()*8);B=2+Math.floor(Math.random()*8);T0=Date.now();document.getElementById("cad-ql").textContent="Anti-robô: quanto é "+A+" + "+B+"? *";document.getElementById("cad-q").value=""}
+  novoDesafio();
+  function perfilAtual(p){perfil=p;var ac=(p==="Acadêmico");document.getElementById("cad-bloco-fac").hidden=!ac;document.getElementById("cad-bloco-ano").hidden=!ac;document.getElementById("cad-bloco-cro").hidden=ac;document.getElementById("cad-cro-l").textContent=(p==="Clínica")?"CRO do responsável (se tiver)":"CRO *"}
   btn.addEventListener("click",function(){
     var canal="agora";
-    var d={perfil:perfil,nome:v("cad-nome"),email:v("cad-email"),zap:v("cad-zap"),cidade:v("cad-cidade"),cro:perfil==="Acadêmico"?"":v("cad-cro"),clinica:v("cad-clinica"),faculdade:perfil==="Acadêmico"?v("cad-fac"):"",anoFormatura:perfil==="Acadêmico"?v("cad-ano"):"",canal:canal,mensagem:"Cadastro para os 30 dias grátis (landing)."};
+    var d={perfil:perfil,nome:v("cad-nome"),email:v("cad-email"),zap:v("cad-zap"),cidade:v("cad-cidade"),cro:perfil==="Acadêmico"?"":v("cad-cro"),clinica:v("cad-clinica"),faculdade:perfil==="Acadêmico"?v("cad-fac"):"",serie:perfil==="Acadêmico"?v("cad-ano"):"",canal:canal,mensagem:"Cadastro para os 30 dias grátis (landing)."+(perfil==="Acadêmico"?" Série: "+v("cad-ano")+".":""),site:v("cad-hp"),desafio:v("cad-q"),a:A,b:B,t:Date.now()-T0};
     er.hidden=true;
     if(!d.nome){mostra("Informe seu nome completo.");return}
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){mostra("Informe um e-mail válido.");return}
     if(d.zap.replace(/\D/g,"").length<10){mostra("Informe seu WhatsApp com DDD.");return}
     if(!d.cidade){mostra("Informe sua cidade.");return}
-    if(perfil==="Acadêmico"){if(!d.faculdade){mostra("Informe a faculdade que você cursa.");return}if(!d.anoFormatura){mostra("Informe o ano de formatura.");return}}
+    if(perfil!=="Acadêmico"&&perfil!=="Clínica"&&d.cro.replace(/\W/g,"").length<3){mostra("Informe seu CRO (ex.: PR-12345).");return}
+    if(parseInt(d.desafio,10)!==A+B){mostra("Resposta do anti-robô incorreta.");novoDesafio();return}
+    if(perfil==="Acadêmico"){if(!d.faculdade){mostra("Informe a faculdade que você cursa.");return}if(!d.serie){mostra("Informe a série que você cursa.");return}}
     btn.disabled=true;btn.textContent="Enviando...";
     fetch("/api/contato",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
       .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.erro||"Não foi possível enviar agora.");return j})})
@@ -935,7 +940,7 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
         t.textContent="Cadastro recebido! Também enviamos o link de acesso para "+d.email+". Abrindo a página de login...";
         timer=setTimeout(function(){window.location.href=APP},1200);
       })
-      .catch(function(e){mostra(e.message||"Não foi possível enviar agora. Tente de novo.");btn.disabled=false;btn.textContent="Enviar e ir para o login"});
+      .catch(function(e){novoDesafio();mostra(e.message||"Não foi possível enviar agora. Tente de novo.");btn.disabled=false;btn.textContent="Enviar e ir para o login"});
   });
 })();
 </script>
