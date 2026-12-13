@@ -21,16 +21,18 @@ const MENU: { label: string; path: string; icon: ReactNode }[] = [
 // Tela de entrada no celular: cartões grandes e coloridos, um por assunto, e atalhos em lista.
 export default function MobileHome({ cards, onNavigate }: { cards: MobileCard[]; onNavigate: (path: string) => void }) {
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gap: 1.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 1 }}>
       {cards.map((c) => (
-        <ButtonBase key={c.titulo} onClick={c.onClick} sx={{ display: "block", textAlign: "center", bgcolor: c.cor, color: "#fff", borderRadius: 3, py: 4, px: 2, boxShadow: 2 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: 22 }}>{c.titulo}</Typography>
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: 34, sm: 46 }, mt: 2, opacity: 0.9, wordBreak: "break-word" }}>{c.valor}</Typography>
+        <ButtonBase key={c.titulo} onClick={c.onClick} sx={{ display: "block", textAlign: "center", bgcolor: c.cor, color: "#fff", borderRadius: 2, py: 1.5, px: 1, boxShadow: 1 }}>
+          <Typography sx={{ fontWeight: 800, fontSize: 14 }}>{c.titulo}</Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: { xs: 18, sm: 24 }, mt: 0.5, opacity: 0.9, wordBreak: "break-word" }}>{c.valor}</Typography>
         </ButtonBase>
       ))}
+      </Box>
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
         {MENU.map((m, i) => (
-          <ButtonBase key={m.path} onClick={() => onNavigate(m.path)} sx={{ display: "flex", justifyContent: "flex-start", gap: 2, width: "100%", px: 2.5, py: 2, borderTop: i ? "1px solid" : 0, borderColor: "divider", color: "text.secondary" }}>
+          <ButtonBase key={m.path} onClick={() => onNavigate(m.path)} sx={{ display: "flex", justifyContent: "flex-start", gap: 2, width: "100%", px: 2.5, py: 1.2, borderTop: i ? "1px solid" : 0, borderColor: "divider", color: "text.secondary" }}>
             {m.icon}
             <Typography sx={{ color: "text.primary", fontSize: 17 }}>{m.label}</Typography>
           </ButtonBase>

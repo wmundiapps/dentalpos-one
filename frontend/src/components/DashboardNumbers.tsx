@@ -67,23 +67,23 @@ export default function DashboardNumbers() {
     { key: "lab", title: "No laboratório", value: String(b.lab?.count ?? 0), sub: "serviços em andamento", color: "#6A1B9A", block: b.lab },
     { key: "delivered", title: "Entregues (24h)", value: String(b.delivered?.count ?? 0), sub: "serviços do laboratório", color: "#00796B", block: b.delivered },
   ];
-  const tile = (color: string) => ({ p: 2, borderRadius: 3, border: "1px solid", borderColor: "divider", borderLeft: `6px solid ${color}`, cursor: "pointer", textAlign: "left" as const, "&:hover": { bgcolor: "action.hover" } });
+  const tile = (color: string) => ({ p: 1, borderRadius: 2, border: "1px solid", borderColor: "divider", borderLeft: `4px solid ${color}`, cursor: "pointer", textAlign: "left" as const, "&:hover": { bgcolor: "action.hover" } });
   return (
     <Box>
-      <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Resumo do dia — toque no número para ver a lista</Typography>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(3, 1fr)", xl: "repeat(6, 1fr)" }, gap: 2 }}>
+      <Typography sx={{ fontWeight: 800, mb: 1, fontSize: 15 }}>Resumo do dia — toque no número para ver a lista</Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", md: "repeat(4, 1fr)", xl: "repeat(6, 1fr)" }, gap: 1 }}>
         {tiles.map((t) => (
           <Paper key={t.key} elevation={0} role="button" tabIndex={0} sx={tile(t.color)} onClick={() => t.block && setOpen({ title: t.title, block: t.block })} onKeyDown={(e) => { if (e.key === "Enter" && t.block) setOpen({ title: t.title, block: t.block }); }}>
-            <Typography variant="caption" color="text.secondary">{t.title}</Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: t.color }}>{t.value}</Typography>
-            {t.sub && <Typography variant="body2" sx={{ fontWeight: 700 }}>{t.sub}</Typography>}
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.15, fontSize: 11 }}>{t.title}</Typography>
+            <Typography sx={{ fontWeight: 900, color: t.color, fontSize: 22, lineHeight: 1.2 }}>{t.value}</Typography>
+            {t.sub && <Typography sx={{ fontWeight: 700, fontSize: 12 }}>{t.sub}</Typography>}
           </Paper>
         ))}
         {data.finance && data.asaas.connected && (
           <Paper elevation={0} role="link" tabIndex={0} sx={tile("#1565C0")} onClick={() => window.open(data.asaas.url || "https://www.asaas.com/login", "_blank", "noopener")} onKeyDown={(e) => { if (e.key === "Enter") window.open(data.asaas.url || "https://www.asaas.com/login", "_blank", "noopener"); }}>
-            <Typography variant="caption" color="text.secondary">Dinheiro disponível no Asaas{data.asaas.environment === "SANDBOX" ? " (teste)" : ""}</Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: "#1565C0" }}>{data.asaas.balance === undefined ? "—" : brl(data.asaas.balance)}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>Abrir minha conta no Asaas →</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.15, fontSize: 11 }}>Dinheiro disponível no Asaas{data.asaas.environment === "SANDBOX" ? " (teste)" : ""}</Typography>
+            <Typography sx={{ fontWeight: 900, color: "#1565C0", fontSize: 20, lineHeight: 1.2 }}>{data.asaas.balance === undefined ? "—" : brl(data.asaas.balance)}</Typography>
+            <Typography sx={{ fontWeight: 700, fontSize: 12 }}>Abrir conta no Asaas →</Typography>
           </Paper>
         )}
       </Box>
