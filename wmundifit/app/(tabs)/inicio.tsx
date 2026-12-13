@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { AdBanner } from '../../src/ui/AdBanner';
 import { Screen, Card, Eyebrow, H, P, Btn, AlertBox, NavCard } from '../../src/ui/kit';
 import { useApp } from '../../src/state/AppState';
 import { useTheme } from '../../src/ui/theme';
@@ -43,6 +44,7 @@ export default function Inicio() {
           {stat('Pressão', pr ? `${pr.v1}/${pr.v2}` : '--')}
         </View>
       </Card>
+      <AdBanner />
       {!form.weightKg && <NavCard eyebrow="Primeiro passo" title="Formulário de saúde" desc="Conte sobre você para receber treinos adequados." onPress={() => r.push('/saude')} tinted />}
       {sc?.needsMedicalClearance && <AlertBox level="atencao" text="Antes de treinar, converse com um médico e peça liberação (informações do seu formulário)." />}
       {verdict.items.map((i, k) => <AlertBox key={k} level={i.level === 'ok' ? 'atencao' : i.level} text={i.text} />)}
@@ -51,6 +53,7 @@ export default function Inicio() {
       <NavCard eyebrow="Seus exames" title="Exames e restrições" desc="Envie ou preencha seus exames e veja o que ajustar nos treinos." onPress={() => r.push('/exames')} />
       <NavCard eyebrow="Evolução" title="Fotos antes e depois" desc="Guarde suas fotos com privacidade e acompanhe o resultado. Divulgação só se você autorizar." onPress={() => r.push('/fotos')} />
       <NavCard eyebrow="Chat e vídeo" title="Profissionais e chats" desc="Personal, médico, fisioterapeuta, nutricionista e psicólogo: converse, receba instruções e faça consultas por vídeo." onPress={() => r.push('/rede')} tinted />
+      <NavCard eyebrow="Compre" title="Loja WMundi Fit" desc="Roupas, suplementos, barras, natação e acessórios de treino." onPress={() => r.push('/loja')} tinted />
       <NavCard eyebrow="Equipe" title="Primeira avaliação" desc="Peça a primeira avaliação com um profissional da rede." onPress={() => r.push('/equipe')} />
       <NavCard eyebrow="Segurança" title="Quando procurar ajuda" desc="Sinais de alerta e telefones de emergência." onPress={() => r.push('/alertas')} />
       <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center', paddingHorizontal: 12 }}>{LEGAL_FOOTER}</Text>

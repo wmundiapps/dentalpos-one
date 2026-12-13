@@ -31,6 +31,7 @@ export default function Perfil() {
       <Btn title="Editar formulário de saúde" onPress={() => r.push('/saude')} />
       <Btn title="Meus exames" onPress={() => r.push('/exames')} />
       <Btn title="Minhas fotos (antes e depois)" onPress={() => r.push('/fotos')} />
+      <Btn title="Loja" kind="ghost" onPress={() => r.push('/loja')} />
       <Btn title="Profissionais e chats" kind="ghost" onPress={() => r.push('/rede')} />
       <Btn title="Painel do profissional" kind="ghost" onPress={() => r.push('/painel')} />
       <Btn title="Minha equipe" kind="ghost" onPress={() => r.push('/equipe')} />
