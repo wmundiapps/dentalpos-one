@@ -91,7 +91,7 @@ export function verifyTotp(secret: string, code: string, time = Date.now()) {
   return false;
 }
 export function otpauthUri(secret: string, email: string) {
-  return `otpauth://totp/Cashbacksmart:${encodeURIComponent(email)}?secret=${secret}&issuer=Cashbacksmart&algorithm=SHA1&digits=6&period=30`;
+  return `otpauth://totp/OffSmart:${encodeURIComponent(email)}?secret=${secret}&issuer=OffSmart&algorithm=SHA1&digits=6&period=30`;
 }
 export function newRecoveryCodes(n = 8) {
   return Array.from({ length: n }, () => {

@@ -11,9 +11,9 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
   return (
     <main className="auth">
       <div className="card">
-        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="auth-mascote" width={96} height={96} />
+        <img src="/mascote.png" alt="Mascote do OffSmart" className="auth-mascote" width={96} height={96} />
         <Link href="/" aria-label="Página inicial">
-          <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
+          <img src="/logo.svg" alt="OffSmart" className="logo" />
         </Link>
         <h1>Crie sua conta</h1>
         <p className="muted">Grátis. Ganhe dinheiro de volta nas lojas da sua cidade.</p>
@@ -39,7 +39,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
             <label className="check">
               <input type="checkbox" name="acceptAds" required />
               <span>
-                Aceito receber promoções do Cashbacksmart e das empresas participantes no app e também por e-mail, SMS, WhatsApp e Telegram, além de avisos do meu cashback, e concordo com os <Link href="/termos#privacidade">termos de uso e privacidade</Link>. Posso cancelar quando quiser.
+                Aceito receber promoções do OffSmart e das empresas participantes no app e também por e-mail, SMS, WhatsApp e Telegram, além de avisos do meu cashback, e concordo com os <Link href="/termos#privacidade">termos de uso e privacidade</Link>. Posso cancelar quando quiser.
               </span>
             </label>
           </div>

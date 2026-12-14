@@ -49,13 +49,13 @@ export async function buyAdsCredit(businessId: string, actorId: string, amountCe
   if (amountCents > 5_000_000) throw new UserError('Recarga máxima de R$ 50.000 por vez');
   const invoiceId = await tx(async (c) => {
     const own = await one(`select 1 from business_members where business_id=$1 and user_id=$2 and role='owner'`, [businessId, actorId], c);
-    if (!own) throw new UserError('Só o dono pode recarregar o Cashbacksmart Ads');
+    if (!own) throw new UserError('Só o dono pode recarregar o OffSmart Ads');
     const inv = await one<{ id: string }>(
       `insert into invoices (business_id, amount_cents, due_date, created_at) values ($1,$2,$3,$4) returning id`,
       [businessId, amountCents, iso(new Date(now.getTime() + config.invoiceDueDays * DAY)), now],
       c,
     );
-    await c.query(`insert into invoice_items (invoice_id, kind, description, amount_cents) values ($1,'ads_credit',$2,$3)`, [inv!.id, 'Crédito Cashbacksmart Ads (pré-pago)', amountCents]);
+    await c.query(`insert into invoice_items (invoice_id, kind, description, amount_cents) values ($1,'ads_credit',$2,$3)`, [inv!.id, 'Crédito OffSmart Ads (pré-pago)', amountCents]);
     await c.query('insert into ads_topups (business_id, invoice_id, amount_cents) values ($1,$2,$3)', [businessId, inv!.id, amountCents]);
     return inv!.id;
   });
@@ -82,7 +82,7 @@ export async function createAdsCampaign(input: AdsInput, now = new Date()) {
     const sub = await subscriptionState(c, { businessId: input.businessId }, now);
     if (!sub.ok) throw new UserError('A assinatura da empresa está vencida. Regularize para usar o Ads.');
     const base = await one<{ n: string }>(`select count(*) n from (${BASE_SQL}) b`, [input.businessId], c);
-    if (Number(base!.n) < config.adsMinAudience) throw new UserError(`O Cashbacksmart Ads libera com ${config.adsMinAudience} clientes na sua base. Hoje você tem ${base!.n}.`);
+    if (Number(base!.n) < config.adsMinAudience) throw new UserError(`O OffSmart Ads libera com ${config.adsMinAudience} clientes na sua base. Hoje você tem ${base!.n}.`);
     const prev = await one<{ n: string }>(`select count(*) n from campaigns where business_id=$1 and scope='ads' and status not in ('canceled')`, [input.businessId], c);
     const free = Number(prev!.n) === 0;
     const price = free ? 0 : config.adsPricePerMessageCents;

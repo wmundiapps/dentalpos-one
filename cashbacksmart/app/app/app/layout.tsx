@@ -24,7 +24,7 @@ export default async function ConsumerLayout({ children }: { children: React.Rea
         <div className="wrap">
           <Link href="/app" className="logo" aria-label="Início">
             <img src="/mascote.png" alt="" className="mascote-top" width={34} height={34} />
-            <img src="/logo-negativo.svg" alt="Cashbacksmart" />
+            <img src="/logo-negativo.svg" alt="OffSmart" />
           </Link>
           <TopNav items={items} />
         </div>

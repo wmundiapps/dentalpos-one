@@ -1,13 +1,13 @@
-# Cashbacksmart
+# OffSmart
 
 Para continuar o projeto em outra conversa, comece por `HANDOFF.md` (tudo o que foi decidido e construído). Para colocar no ar, siga `LANCAMENTO.md` (tarefas do Robson, na ordem).
 
 Este produto vive na pasta `cashbacksmart/` do repositório `wmundiapps/dentalpos-one`, ao lado dos demais produtos da WMundi.
 
-Cashback multiempresa para o comércio local. Domínio: cashbacksmart.com.br.
+Cashback multiempresa para o comércio local. Domínio: offsmart.com.br.
 
 - Cliente: grátis. Premium opcional de R$ 4/mês (R$ 48/ano) para o saldo nunca vencer.
-- Loja: 30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o cashback. Com 500 clientes na base, libera o Cashbacksmart Ads (campanhas pré-pagas por mensagem, com revisão e aprovação do dono). Fatura automática no dia 1º do mês seguinte (Asaas ou Stripe). Cancelamento sem multa: paga só até o mês em uso.
+- Loja: 30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o cashback. Com 500 clientes na base, libera o OffSmart Ads (campanhas pré-pagas por mensagem, com revisão e aprovação do dono). Fatura automática no dia 1º do mês seguinte (Asaas ou Stripe). Cancelamento sem multa: paga só até o mês em uso.
 - Lançamento do cashback pela loja (QR/CPF do cliente) ou pelo cliente: QR da NFC-e, ou foto da nota + valor + número no QR do kit do caixa. A mesma nota nunca entra duas vezes.
 - Avisos automáticos ao cliente: e-mail + WhatsApp ou SMS (o cliente escolhe).
 - Captação de leads: páginas de oferta da loja (/l/...) e da plataforma por categoria/cidade, com rodízio entre até 3 lojas.
@@ -40,4 +40,4 @@ Cashback multiempresa para o comércio local. Domínio: cashbacksmart.com.br.
 
 ## Testes
 
-`cd app && npm test` (67 testes de regras, cobrança, notas, leads, avisos, robôs, segurança e LGPD) e `npm run e2e` (24 testes de ponta a ponta no navegador). Antes de ir ao ar: `npm run check-env`; depois: `npm run smoke -- https://cashbacksmart.com.br`.
+`cd app && npm test` (67 testes de regras, cobrança, notas, leads, avisos, robôs, segurança e LGPD) e `npm run e2e` (24 testes de ponta a ponta no navegador). Antes de ir ao ar: `npm run check-env`; depois: `npm run smoke -- https://offsmart.com.br`.

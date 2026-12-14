@@ -83,7 +83,7 @@ export async function submitClaim(consumerId: string, qrText: string, amountCent
     await claimGuards(c, consumerId, now);
 
     const biz = await one<{ id: string; name: string; owner_id: string; status: string }>('select id, name, owner_id, status from businesses where cnpj=$1', [k.cnpj], c);
-    if (!biz) throw new UserError('Esta loja ainda não participa do Cashbacksmart. Indique o Cashbacksmart para ela!');
+    if (!biz) throw new UserError('Esta loja ainda não participa do OffSmart. Indique o OffSmart para ela!');
     if (biz.status !== 'active') throw new UserError('Esta loja está com o cashback pausado.');
     const bSub = await subscriptionState(c, { businessId: biz.id }, now);
     if (!bSub.ok) throw new UserError('Esta loja está com o cashback pausado.');
@@ -210,7 +210,7 @@ export async function submitPhotoClaim(consumerId: string, input: { kitCode: str
   return tx(async (c) => {
     await claimGuards(c, consumerId, now);
     const biz = await one<{ id: string; name: string; owner_id: string; status: string }>('select id, name, owner_id, status from businesses where kit_code=$1', [String(input.kitCode || '').toUpperCase()], c);
-    if (!biz) throw new UserError('Loja não encontrada. Aponte a câmera para o QR do Cashbacksmart no caixa.');
+    if (!biz) throw new UserError('Loja não encontrada. Aponte a câmera para o QR do OffSmart no caixa.');
     if (biz.status !== 'active') throw new UserError('Esta loja está com o cashback pausado.');
     const bSub = await subscriptionState(c, { businessId: biz.id }, now);
     if (!bSub.ok) throw new UserError('Esta loja está com o cashback pausado.');

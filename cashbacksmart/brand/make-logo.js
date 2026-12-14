@@ -1,4 +1,4 @@
-// Gera a logomarca Cashbacksmart em SVG (texto convertido em curvas) e PNGs.
+// Gera a logomarca OffSmart em SVG (texto convertido em curvas) e PNGs.
 const opentype = require('opentype.js');
 const fs = require('fs');
 const sharp = require('sharp');

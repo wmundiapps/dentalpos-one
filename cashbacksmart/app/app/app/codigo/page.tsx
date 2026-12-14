@@ -24,7 +24,7 @@ export default async function Codigo() {
         <p style={{ margin: 0 }}>
           Seu código de indicação: <strong>{u!.referral_code}</strong>
         </p>
-        <small>Link: cashbacksmart.com.br/cadastro?indicacao={u!.referral_code}</small>
+        <small>Link: offsmart.com.br/cadastro?indicacao={u!.referral_code}</small>
       </div>
     </div>
   );

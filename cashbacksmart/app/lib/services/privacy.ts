@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { one, q, tx, UserError } from '../db';
 import { rateLimit } from '../security';
 
-/** Tudo o que o Cashbacksmart guarda sobre o cliente, em formato legível (LGPD art. 18) */
+/** Tudo o que o OffSmart guarda sobre o cliente, em formato legível (LGPD art. 18) */
 export async function exportUserData(userId: string) {
   const user = await one<any>(
     `select id, role, name, email, phone, cpf, city, state, member_code, referral_code, email_optin, notify_channel, promo_consent_at, promo_consent_version, promo_channels,
@@ -40,7 +40,7 @@ export async function deleteConsumerAccount(userId: string, password: string, no
   await rateLimit(`delacct:${userId}`, 5, 900, 'Muitas tentativas. Aguarde alguns minutos.');
   const u = await one<{ role: string; password_hash: string; phone: string | null }>('select role, password_hash, phone from users where id=$1', [userId]);
   if (!u) throw new UserError('Conta não encontrada');
-  if (u.role !== 'consumer') throw new UserError('Para encerrar a conta de uma empresa, cancele a assinatura no painel e escreva para privacidade@cashbacksmart.com.br');
+  if (u.role !== 'consumer') throw new UserError('Para encerrar a conta de uma empresa, cancele a assinatura no painel e escreva para privacidade@offsmart.com.br');
   if (!(await bcrypt.compare(password || '', u.password_hash))) throw new UserError('Senha incorreta');
 
   const phoneDigits = (u.phone || '').replace(/\D/g, '');

@@ -33,7 +33,7 @@ export default async function Nota() {
           <ClaimForm />
           <details className="card">
             <summary style={{ fontWeight: 700, cursor: 'pointer' }}>A nota não tem QR? Envie a foto</summary>
-            <p className="muted">Tire uma foto da nota e informe o valor e o número. A loja confere e confirma. No caixa, você também pode apontar a câmera para o QR do Cashbacksmart da loja.</p>
+            <p className="muted">Tire uma foto da nota e informe o valor e o número. A loja confere e confirma. No caixa, você também pode apontar a câmera para o QR do OffSmart da loja.</p>
             <PhotoClaimForm stores={stores} />
           </details>
         </>

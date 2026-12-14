@@ -1,14 +1,14 @@
-# Cashbacksmart — textos de anúncios
+# OffSmart — textos de anúncios
 
 Público A = pessoa física (conta grátis; Premium opcional de R$ 4/mês para o saldo nunca vencer).
 Público B = lojas (30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o cashback; cancelamento sem multa).
 Imagens prontas na pasta `out/`: `cupom-*` e `conta-*` para o público A, `loja-*` para o público B.
-Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/empresa (B). Para captar contatos de lojistas ou clientes por cidade, use as páginas de captação (/l/...).
+Destino dos anúncios: offsmart.com.br (A) e offsmart.com.br/cadastro/empresa (B). Para captar contatos de lojistas ou clientes por cidade, use as páginas de captação (/l/...).
 
 ## Meta (Facebook e Instagram)
 
 ### Público A
-**Texto principal 1:** Sabe a padaria, a farmácia e o mercado que você já frequenta? No Cashbacksmart, eles devolvem parte do que você gasta. Você mostra seu código no caixa (ou cadastra a nota pelo QR) e o dinheiro volta como desconto na próxima compra. A conta é grátis.
+**Texto principal 1:** Sabe a padaria, a farmácia e o mercado que você já frequenta? No OffSmart, eles devolvem parte do que você gasta. Você mostra seu código no caixa (ou cadastra a nota pelo QR) e o dinheiro volta como desconto na próxima compra. A conta é grátis.
 **Texto principal 2:** Cliente novo ganha mais: muitas lojas dão até 30% de volta na primeira compra. Crie sua conta grátis e aproveite.
 **Texto principal 3:** Cashback não é só para compra online. Agora o comércio do seu bairro também devolve dinheiro. Grátis, e o aviso chega no seu WhatsApp.
 **Títulos:** Compra no bairro, dinheiro de volta · Até 30% de volta na primeira compra · Grátis para você
@@ -17,7 +17,7 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 ### Público B
 **Texto principal 1:** APROVEITE: 30 dias de mensalidade grátis. Dê cashback do seu jeito e faça o cliente voltar para usar na sua loja. Sem maquininha: o caixa lança pelo celular, ou o próprio cliente cadastra a nota no QR do balcão.
 **Texto principal 2:** Garantia: cancele quando quiser, sem multa e sem perguntas. Você paga só até o mês em uso. Depois dos 30 dias, R$ 49,90 por mês e nada sobre o cashback.
-**Texto principal 3:** Receba contatos de clientes novos direto no seu WhatsApp com as páginas de captação do Cashbacksmart. Inclusas no plano.
+**Texto principal 3:** Receba contatos de clientes novos direto no seu WhatsApp com as páginas de captação do OffSmart. Inclusas no plano.
 **Títulos:** 30 dias de mensalidade grátis · Seu cliente volta · Sem multa, sem fidelidade
 **Botão:** Cadastre-se
 
@@ -27,7 +27,7 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 0–3 s: close na mão pagando o pão. Texto na tela: "Você paga o pão…"
 3–8 s: celular apontando para o QR do caixa; som de moeda. Texto: "…e o dinheiro volta."
 8–14 s: tela da carteira com "+R$ 3,25" e aviso no WhatsApp. Narração: "Padaria, farmácia, salão: o comércio do seu bairro devolve parte do que você gasta."
-14–18 s: logo + "Grátis". Narração: "Baixa o Cashbacksmart."
+14–18 s: logo + "Grátis". Narração: "Baixa o OffSmart."
 
 **Roteiro 2 — "Primeira compra"**
 0–3 s: pessoa entrando numa loja nova. Texto: "Loja nova?"
@@ -47,7 +47,7 @@ Destino dos anúncios: cashbacksmart.com.br (A) e cashbacksmart.com.br/cadastro/
 - Conta grátis, sem mensalidade
 - Até 30% na primeira compra
 - Cashback na padaria e farmácia
-- Baixe o Cashbacksmart grátis
+- Baixe o OffSmart grátis
 
 ### Público A — descrições (até 90 caracteres)
 - Mostre seu código no caixa e ganhe dinheiro de volta nas lojas da sua cidade.

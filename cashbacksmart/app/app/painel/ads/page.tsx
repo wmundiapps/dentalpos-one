@@ -5,7 +5,7 @@ import { config } from '@/lib/config';
 import { ActionForm, Submit } from '@/components/ui';
 import { adsApproveAction, adsCancelAction, adsCreateAction, adsTopupAction } from '@/app/actions';
 
-export const metadata = { title: 'Cashbacksmart Ads' };
+export const metadata = { title: 'OffSmart Ads' };
 
 const ST: Record<string, string> = { review: 'Aguardando sua aprovação', queued: 'Aprovada, na fila', sending: 'Enviando', sent: 'Enviada', failed: 'Falhou', canceled: 'Cancelada', draft: 'Rascunho' };
 
@@ -15,7 +15,7 @@ export default async function Ads() {
   const pct = Math.min(100, Math.round((st.base / st.minAudience) * 100));
   return (
     <div className="stack">
-      <h1>Cashbacksmart Ads</h1>
+      <h1>OffSmart Ads</h1>
       <p className="muted">Divulgue ofertas para os clientes que já compraram na sua loja. Você paga só por mensagem enviada, com saldo pré-pago, programa a campanha, ela passa por revisão e você aprova antes de sair.</p>
 
       <div className="grid-2">

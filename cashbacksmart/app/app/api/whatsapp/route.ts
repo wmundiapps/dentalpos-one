@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     }
     const user = await userByPhone(m.from);
     if (!user) {
-      await send(m.from, `Não encontrei uma conta Cashbacksmart com este número. Crie a sua grátis em ${config.appUrl}/cadastro ou, se for loja, em ${config.appUrl}/cadastro/empresa.`);
+      await send(m.from, `Não encontrei uma conta OffSmart com este número. Crie a sua grátis em ${config.appUrl}/cadastro ou, se for loja, em ${config.appUrl}/cadastro/empresa.`);
       continue;
     }
     const r = await botReply({ userId: user.id, role: user.role }, m.text?.body || '', 'whatsapp');

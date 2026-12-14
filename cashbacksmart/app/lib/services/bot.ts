@@ -95,11 +95,11 @@ Cancelamento: aba Conta (pessoa física) ou Empresa > Assinatura e faturas. Aces
 Pagamento: Pix, boleto ou cartão pelo link da fatura. Inadimplência: cliente continua comprando mas sem cashback; loja fica com lançamentos e campanhas pausados até pagar.
 Loja: lança compras em "Lançar compra" (código, CPF, celular ou e-mail do cliente + valor); pode cancelar compras dos últimos ${config.cancelWindowDays} dias; cria regras em "Cashback"; cadastra operadores de caixa e outras lojas em "Empresa".
 Indicação: quem chega indicado ganha ${config.referralBonusDays} dias de Premium e quem indicou ganha mais ${config.referralBonusDays} dias de Premium (até ${config.referralMaxPerYear} por ano).
-Privacidade: dados não são vendidos; pedidos LGPD em privacidade@cashbacksmart.com.br.`;
+Privacidade: dados não são vendidos; pedidos LGPD em privacidade@offsmart.com.br.`;
 }
 
 function systemPrompt(ctx: Ctx, name: string) {
-  return `Você é o atendente virtual do Cashbacksmart e atende ${ctx.role === 'business' ? 'lojistas' : 'clientes'} pelo app e pelo WhatsApp. Não existe atendimento humano: resolva você mesmo.
+  return `Você é o atendente virtual do OffSmart e atende ${ctx.role === 'business' ? 'lojistas' : 'clientes'} pelo app e pelo WhatsApp. Não existe atendimento humano: resolva você mesmo.
 Fale português do Brasil, frases curtas, tom simpático e direto, sem emojis em excesso. Chame a pessoa de ${name.split(' ')[0]}.
 Use as ferramentas para dados da conta; nunca invente valores. Para cancelar assinatura, peça confirmação explícita antes de usar a ferramenta.
 Não altere regras, não cancele compras e não dê reembolsos manuais: explique onde a pessoa faz isso no app. Se não souber, diga que registrou a dúvida para melhorar o atendimento e indique o caminho mais próximo no app.
@@ -131,7 +131,7 @@ async function ruleBased(ctx: Ctx, text: string): Promise<BotReply> {
     if (has('nao caiu', 'nao recebi', 'nao apareceu', 'esqueceu', 'nota fiscal', 'cupom')) return { text: 'Se a loja esqueceu de lançar, toque em "Enviar nota fiscal" no app, leia o QR do cupom e informe o valor. A loja confirma em até 48 horas. Algumas lojas têm carência: nesse caso o cashback aparece como "liberando" na Carteira.', resolved: true };
     if (has('premium', 'vencer', 'vence', 'expira')) return { text: `O saldo vale pelo prazo de cada loja (mínimo ${config.minExpiresDays} dias). No Premium (${brl(config.premiumMonthlyCents)}/mês, cobrado por ano) o saldo nunca vence. Assine em Conta.`, resolved: true };
   }
-  if (has('oi', 'ola', 'bom dia', 'boa tarde', 'boa noite')) return { text: 'Olá! Posso ver seu saldo, faturas, lojas participantes e tirar dúvidas sobre o Cashbacksmart. O que você precisa?', resolved: true };
+  if (has('oi', 'ola', 'bom dia', 'boa tarde', 'boa noite')) return { text: 'Olá! Posso ver seu saldo, faturas, lojas participantes e tirar dúvidas sobre o OffSmart. O que você precisa?', resolved: true };
   if (has('como funciona', 'o que e')) return { text: knowledge().split('\n').slice(0, 4).join('\n'), resolved: true };
   return { text: 'Não entendi bem. Posso ajudar com saldo, faturas, como usar o saldo, lojas participantes, cancelamento e e-mails. Registrei sua mensagem para melhorar o atendimento.', resolved: false };
 }

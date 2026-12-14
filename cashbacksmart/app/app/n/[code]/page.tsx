@@ -33,7 +33,7 @@ export default async function Caixa({ params, searchParams }: { params: Promise<
     <main className="auth">
       <div className="card" style={{ maxWidth: 520 }}>
         <Link href="/" aria-label="Página inicial">
-          <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
+          <img src="/logo.svg" alt="OffSmart" className="logo" />
         </Link>
         <p className="muted" style={{ margin: '0 0 4px' }}>
           {biz.category} · {biz.city}/{biz.state}

@@ -15,7 +15,7 @@ export default async function Ofertas() {
     <div className="stack">
       <h1>Ofertas para você</h1>
       <section className="card">
-        <h2>Destaques do Cashbacksmart</h2>
+        <h2>Destaques do OffSmart</h2>
         <div className="list">
           {DESTAQUES.map((d) => (
             <div key={d.titulo} className="card tight">

@@ -29,7 +29,7 @@ export function Chat({ initial, suggestions }: { initial: Msg[]; suggestions: st
   return (
     <div className="chat">
       <div className="chat-log" aria-live="polite" data-testid="chat-log">
-        {msgs.length === 0 && <p className="bubble bot">Oi! Sou o atendente automático do Cashbacksmart. Pergunte sobre saldo, faturas, lojas ou como usar o app.</p>}
+        {msgs.length === 0 && <p className="bubble bot">Oi! Sou o atendente automático do OffSmart. Pergunte sobre saldo, faturas, lojas ou como usar o app.</p>}
         {msgs.map((m, i) => (
           <p key={i} className={`bubble ${m.role === 'user' ? 'me' : 'bot'}`}>
             {m.content}

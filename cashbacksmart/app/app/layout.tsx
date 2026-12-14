@@ -10,7 +10,7 @@ import { Tracking } from '@/components/Tracking';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || 'http://localhost:3000'),
-  title: { default: 'Cashbacksmart — cashback no comércio do seu bairro', template: '%s · Cashbacksmart' },
+  title: { default: 'OffSmart — cashback no comércio do seu bairro', template: '%s · OffSmart' },
   description: 'Ganhe dinheiro de volta na padaria, farmácia, salão e em todo o comércio da sua cidade. Grátis para você.',
   icons: { icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/favicon-32.png', type: 'image/png', sizes: '32x32' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: '/apple-touch-icon.png' },
   manifest: '/manifest.webmanifest',

@@ -65,7 +65,7 @@ export function Tracking() {
   const enabled = (OK_ID.test(META) || OK_ID.test(TIKTOK)) && typeof navigator !== 'undefined';
 
   useEffect(() => {
-    if (!enabled || navigator.userAgent.includes('CashbacksmartApp')) return;
+    if (!enabled || navigator.userAgent.includes('OffSmartApp')) return;
     try {
       const v = localStorage.getItem(KEY);
       setConsent(v === 'yes' || v === 'no' ? v : null);

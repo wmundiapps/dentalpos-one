@@ -16,6 +16,6 @@ export async function GET() {
   }
   const data = await exportUserData(sess.userId);
   return new NextResponse(JSON.stringify(data, null, 2), {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="meus-dados-cashbacksmart.json"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="meus-dados-offsmart.json"', 'Cache-Control': 'no-store' },
   });
 }

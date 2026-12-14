@@ -19,7 +19,7 @@ export default async function Seguranca({ searchParams }: { searchParams: Promis
       <header className="topbar">
         <div className="wrap">
           <Link href={homeFor(sess.role)} className="logo">
-            <img src="/logo-negativo.svg" alt="Cashbacksmart" />
+            <img src="/logo-negativo.svg" alt="OffSmart" />
           </Link>
           <Link href={homeFor(sess.role)}>Voltar</Link>
         </div>

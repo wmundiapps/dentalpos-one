@@ -10,8 +10,8 @@ export default async function Redefinir({ searchParams }: { searchParams: Promis
   return (
     <main className="auth">
       <div className="card">
-        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="auth-mascote" width={96} height={96} />
-        <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
+        <img src="/mascote.png" alt="Mascote do OffSmart" className="auth-mascote" width={96} height={96} />
+        <img src="/logo.svg" alt="OffSmart" className="logo" />
         <h1>Criar nova senha</h1>
         {t ? (
           <ActionForm action={resetPasswordAction}>

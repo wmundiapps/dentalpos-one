@@ -1,17 +1,17 @@
-# Cashbacksmart: checklist mestre de lançamento (atualizado em 12/12/2026)
+# OffSmart: checklist mestre de lançamento (atualizado em 12/12/2026)
 
 Regra: uma tarefa por vez. Nunca cole senha, chave ou token no chat; digite direto na tela de destino.
 
 ## Já feito
-- [x] Site no ar em https://cashbacksmart.com.br (Vercel) e banco Supabase "Cashbacksmart" conectado (`/api/health` ok).
+- [x] Site no ar em https://offsmart.com.br (Vercel) e banco Supabase "OffSmart" conectado (`/api/health` ok).
 - [x] Modelo comercial: 30 dias grátis, depois R$ 49,90/mês, **sem taxa sobre o cashback** (12/12/2026).
-- [x] Cashbacksmart Ads (código pronto): libera com 500 clientes na base; pré-pago por mensagem; revisão automática; o dono aprova; agendamento; 1ª campanha grátis.
+- [x] OffSmart Ads (código pronto): libera com 500 clientes na base; pré-pago por mensagem; revisão automática; o dono aprova; agendamento; 1ª campanha grátis.
 - [x] Termos/privacidade com cláusula de promoções (app, e-mail, SMS, WhatsApp, Telegram) e aceite registrado com data e versão.
 - [x] Aba Ofertas no app do cliente; landing com 30 dias; contrato da loja em minuta.
 - [x] Conta Apple Developer e Google Play paga.
 
 ## Falta (nesta ordem)
-1. [ ] **PR e banco**: abrir o PR; colar a migração 009 (`db/migrations/009_ads_consentimento.sql`) no SQL Editor do projeto **Cashbacksmart**; só então publicar.
+1. [ ] **PR e banco**: abrir o PR; colar a migração 009 (`db/migrations/009_ads_consentimento.sql`) no SQL Editor do projeto **OffSmart**; só então publicar.
 2. [ ] **E-mail**: registros DNS do Resend na Registro.br (SPF/DKIM) e confirmar o domínio no Resend.
 3. [ ] **Ligar os robôs**: variável `CASHBACKSMART_ATIVO=true` no GitHub.
 4. [ ] **Administrador**: criar o admin (`npm run seed`, num computador).
@@ -29,26 +29,26 @@ Os detalhes de cada item estão nas fases abaixo (textos antigos de 23/10/2026; 
 ## Fase 1: decisões (hoje, 10 minutos)
 
 - [x] ~~**1. Taxa de 20%.**~~ Removida em 12/12/2026. Com 20% de taxa, uma loja que dá 20% de cashback paga 4% da venda (não 8%). O de 30% na primeira compra fica em 6%. Se quiser outro percentual, é só trocar `CASHBACK_FEE_BPS` (2000 = 20%). Responda: mantém 20%?
-- [ ] **2. Abrir o PR.** Peça "abre o PR do Cashbacksmart" e revise. Ele mexe em banco (migração 008) e cobrança, então fica com você decidir.
+- [ ] **2. Abrir o PR.** Peça "abre o PR do OffSmart" e revise. Ele mexe em banco (migração 008) e cobrança, então fica com você decidir.
 - [ ] **3. Dra. Roberta.** Mandar `docs/legal/CONTRATO-LOJA-CASHBACKSMART.md` (os 7 pontos no fim do arquivo) e o texto da página `/termos`.
 
 ## Fase 2: contas (uma por vez; anote o login em um cofre de senhas)
 
-- [ ] **4. Supabase.** Crie um projeto **novo** chamado `Cashbacksmart` (não use o DentalPos One). Região: South America (São Paulo).
+- [ ] **4. Supabase.** Crie um projeto **novo** chamado `OffSmart` (não use o DentalPos One). Região: South America (São Paulo).
 - [ ] **5. Vercel.** Importe o repositório `wmundiapps/dentalpos-one`. Crie um projeto novo chamado `cashbacksmart` e, em **Root Directory**, escreva `cashbacksmart/app`.
-- [ ] **6. Resend** (e-mails). Adicione o domínio `cashbacksmart.com.br` e coloque na Registro.br os registros DNS que ele mostrar (SPF e DKIM).
+- [ ] **6. Resend** (e-mails). Adicione o domínio `offsmart.com.br` e coloque na Registro.br os registros DNS que ele mostrar (SPF e DKIM).
 - [ ] **7. Asaas** (cobrança Pix, boleto, cartão). Crie a conta e gere a chave da API.
-- [ ] **8. Cloudflare Turnstile** (captcha). Crie um site para `cashbacksmart.com.br` e guarde as duas chaves.
+- [ ] **8. Cloudflare Turnstile** (captcha). Crie um site para `offsmart.com.br` e guarde as duas chaves.
 - [ ] **9. Twilio** (SMS do celular). Compre um número com SMS e guarde SID, token e o número.
 - [ ] **10. Meta Business** (WhatsApp oficial). Cadastre o número, crie e mande aprovar o modelo de aviso (1 variável no corpo).
 - [ ] **11. Anthropic** (robô de atendimento). Gere uma chave da API. Sem ela o robô responde só por regras.
-- [ ] **12. E-mails do domínio.** Crie `ofertas@`, `privacidade@` e `alertas@` em `cashbacksmart.com.br` (o robô de monitoramento avisa por aqui).
+- [ ] **12. E-mails do domínio.** Crie `ofertas@`, `privacidade@` e `alertas@` em `offsmart.com.br` (o robô de monitoramento avisa por aqui).
 - [ ] **13. Meta Ads e TikTok Ads.** Crie os pixels e guarde os dois IDs (só números/letras; não são secretos).
-- [ ] **14. INPI.** Registrar a marca Cashbacksmart (classes 35, 36 e 42).
+- [ ] **14. INPI.** Registrar a marca OffSmart (classes 35, 36 e 42).
 
 ## Fase 3: banco
 
-- [ ] **15.** No Supabase do projeto **Cashbacksmart** (confira o nome no canto da tela!), abra **SQL Editor > New query**, cole **todo** o conteúdo do arquivo abaixo e clique **Run**:
+- [ ] **15.** No Supabase do projeto **OffSmart** (confira o nome no canto da tela!), abra **SQL Editor > New query**, cole **todo** o conteúdo do arquivo abaixo e clique **Run**:
 
 ```
 cashbacksmart/app/db/cashbacksmart-banco-completo.sql
@@ -63,15 +63,15 @@ Ele cria as 31 tabelas com RLS ligado e registra as migrações. Se der erro, na
 ```
 DATABASE_URL        (Supabase > Project Settings > Database > Connection string > Transaction pooler)
 AUTH_SECRET         (32+ caracteres aleatórios)
-APP_URL             https://cashbacksmart.com.br
+APP_URL             https://offsmart.com.br
 CRON_SECRET         (outro texto aleatório)
 RESEND_API_KEY
-MAIL_FROM           Cashbacksmart <ofertas@cashbacksmart.com.br>
+MAIL_FROM           OffSmart <ofertas@offsmart.com.br>
 ```
 
 As recomendadas: `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `WHATSAPP_*`, `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_TIKTOK_PIXEL_ID`.
 
-- [ ] **17. Domínio.** Na Vercel, adicione `cashbacksmart.com.br` ao projeto e aponte o DNS na Registro.br como ele mostrar.
+- [ ] **17. Domínio.** Na Vercel, adicione `offsmart.com.br` ao projeto e aponte o DNS na Registro.br como ele mostrar.
 - [ ] **18. Deploy.** Clique em Deploy e espere ficar verde.
 - [ ] **19. Administrador.** No PowerShell, na pasta `cashbacksmart\app`, um comando por vez (o terminal pede a senha; ela nunca vai para o chat):
 
@@ -87,7 +87,7 @@ No primeiro acesso a `/admin` o sistema obriga a ativar a verificação em duas 
 - [ ] **20. Teste de fumaça.** Ainda na pasta `cashbacksmart\app`:
 
 ```
-npm run smoke -- https://cashbacksmart.com.br
+npm run smoke -- https://offsmart.com.br
 ```
 
 Tudo precisa dar `ok`. Se algo falhar, me mande a linha que falhou.
@@ -97,7 +97,7 @@ Tudo precisa dar `ok`. Se algo falhar, me mande a linha que falhou.
 - [ ] **21. GitHub** (repositório > Settings > Secrets and variables > Actions). Em **Secrets**:
 
 ```
-CASHBACKSMART_APP_URL          https://cashbacksmart.com.br
+CASHBACKSMART_APP_URL          https://offsmart.com.br
 CASHBACKSMART_CRON_SECRET      (o mesmo CRON_SECRET da Vercel)
 CASHBACKSMART_RESEND_API_KEY
 CASHBACKSMART_ALERT_EMAIL      (seu e-mail)
@@ -105,13 +105,13 @@ CASHBACKSMART_ALERT_EMAIL      (seu e-mail)
 
 Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que liga os robôs (cobrança, antifraude, avisos). Antes disso eles ficam desligados de propósito.
 
-- [ ] **22. Webhooks.** Asaas: `https://cashbacksmart.com.br/api/webhooks/asaas` com o token de `ASAAS_WEBHOOK_TOKEN`. WhatsApp (Meta): `https://cashbacksmart.com.br/api/whatsapp` com o `WHATSAPP_VERIFY_TOKEN`.
+- [ ] **22. Webhooks.** Asaas: `https://offsmart.com.br/api/webhooks/asaas` com o token de `ASAAS_WEBHOOK_TOKEN`. WhatsApp (Meta): `https://offsmart.com.br/api/whatsapp` com o `WHATSAPP_VERIFY_TOKEN`.
 - [ ] **23. Teste de ponta a ponta com dinheiro de verdade**: cadastre uma loja sua, lance uma compra, gere e pague uma fatura de R$ 5 por Pix.
 
 ## Fase 6: apps
 
-- [ ] **24. Google Play** (US$ 25, uma vez). Crie a conta de desenvolvedor, gere a chave de assinatura e cadastre os segredos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Rode o workflow **Cashbacksmart Android** e envie o arquivo gerado. Textos prontos em `cashbacksmart/mobile/LOJAS.md`.
-- [ ] **25. Apple Developer** (US$ 99/ano). Crie o app `br.com.cashbacksmart.app`, os certificados e os segredos `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `APPLE_TEAM_ID`. Rode o workflow **Cashbacksmart iOS**.
+- [ ] **24. Google Play** (US$ 25, uma vez). Crie a conta de desenvolvedor, gere a chave de assinatura e cadastre os segredos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Rode o workflow **OffSmart Android** e envie o arquivo gerado. Textos prontos em `cashbacksmart/mobile/LOJAS.md`.
+- [ ] **25. Apple Developer** (US$ 99/ano). Crie o app `br.com.cashbacksmart.app`, os certificados e os segredos `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `APPLE_TEAM_ID`. Rode o workflow **OffSmart iOS**.
 - [ ] **26. Firebase** (notificações). Crie o projeto, baixe a conta de serviço e coloque em `FIREBASE_SERVICE_ACCOUNT` na Vercel. Coloque `google-services.json` (Android) e `GoogleService-Info.plist` (iPhone) nos projetos do `mobile/`.
 - [ ] **27. Links das lojas.** Depois de publicados, preencha `APP_STORE_URL`, `PLAY_STORE_URL`, `APP_MIN_VERSION` e `APP_LATEST_VERSION` na Vercel.
 

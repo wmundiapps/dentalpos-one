@@ -43,7 +43,7 @@ export function asaasProvider(apiKey: string, baseUrl = process.env.ASAAS_BASE_U
   async function call(path: string, init: RequestInit = {}) {
     const r = await fetchFn(baseUrl + path, {
       ...init,
-      headers: { 'Content-Type': 'application/json', access_token: apiKey, 'User-Agent': 'Cashbacksmart', ...(init.headers || {}) },
+      headers: { 'Content-Type': 'application/json', access_token: apiKey, 'User-Agent': 'OffSmart', ...(init.headers || {}) },
     });
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Asaas ${r.status}: ${JSON.stringify((body as any).errors || body)}`);

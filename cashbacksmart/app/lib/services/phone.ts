@@ -36,7 +36,7 @@ export async function sendPhoneCode(userId: string) {
     [userId, u.phone, sha256(userId + code)],
   );
   if (smsEnabled()) {
-    await sendSms(u.phone, `Cashbacksmart: seu código é ${code}. Não compartilhe com ninguém.`);
+    await sendSms(u.phone, `OffSmart: seu código é ${code}. Não compartilhe com ninguém.`);
     return { sent: true, devCode: null as string | null };
   }
   return { sent: false, devCode: code };

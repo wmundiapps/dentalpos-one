@@ -102,7 +102,7 @@ export async function runFraudScan(now = new Date()) {
         [f.business_id],
       );
       if (owner[0])
-        await queueEmail(owner[0].id, owner[0].email, 'Sua loja foi pausada no Cashbacksmart', `Olá, ${owner[0].name.split(' ')[0]}.\n\nNosso sistema de segurança pausou a loja ${owner[0].bname} por lançamentos fora do padrão (${f.kind === 'self_purchase' ? 'cashback lançado para a própria equipe' : 'muitas compras do mesmo cliente em pouco tempo'}).\n\nSe foi um engano, responda este e-mail explicando o que aconteceu que a análise é refeita.`, 'fraud');
+        await queueEmail(owner[0].id, owner[0].email, 'Sua loja foi pausada no OffSmart', `Olá, ${owner[0].name.split(' ')[0]}.\n\nNosso sistema de segurança pausou a loja ${owner[0].bname} por lançamentos fora do padrão (${f.kind === 'self_purchase' ? 'cashback lançado para a própria equipe' : 'muitas compras do mesmo cliente em pouco tempo'}).\n\nSe foi um engano, responda este e-mail explicando o que aconteceu que a análise é refeita.`, 'fraud');
     }
   }
   return { flags: created, blocked };

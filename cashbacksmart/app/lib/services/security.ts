@@ -42,7 +42,7 @@ export async function newDeviceAlert(userId: string, ip?: string | null, ua?: st
   if (seen || !any) return;
   const u = await one<{ email: string; name: string }>('select email, name from users where id=$1', [userId]);
   if (!u) return;
-  await queueEmail(userId, u.email, 'Novo acesso à sua conta Cashbacksmart', `Olá, ${u.name.split(' ')[0]}.\n\nSua conta foi acessada agora de um aparelho ou rede nova (${(ua || 'navegador').slice(0, 80)}).\n\nSe foi você, pode ignorar. Se não foi, troque a senha e ative a verificação em duas etapas.`, 'security', { label: 'Proteger minha conta', url: `${config.appUrl}/seguranca` });
+  await queueEmail(userId, u.email, 'Novo acesso à sua conta OffSmart', `Olá, ${u.name.split(' ')[0]}.\n\nSua conta foi acessada agora de um aparelho ou rede nova (${(ua || 'navegador').slice(0, 80)}).\n\nSe foi você, pode ignorar. Se não foi, troque a senha e ative a verificação em duas etapas.`, 'security', { label: 'Proteger minha conta', url: `${config.appUrl}/seguranca` });
 }
 
 /** Etapa 2: código do aplicativo autenticador ou código de recuperação */
@@ -76,7 +76,7 @@ export async function confirmTotp(userId: string, code: string) {
   if (!verifyTotp(decrypt(u.totp_secret), code)) throw new UserError('Código inválido. Digite o código de 6 números que aparece no aplicativo.');
   const codes = newRecoveryCodes();
   await q('update users set totp_enabled=true, recovery_codes=$2 where id=$1', [userId, codes.map((c) => sha256(c))]);
-  await queueEmail(userId, u.email, 'Verificação em duas etapas ativada', 'A verificação em duas etapas foi ativada na sua conta Cashbacksmart. Se não foi você, recupere sua senha agora.', 'security');
+  await queueEmail(userId, u.email, 'Verificação em duas etapas ativada', 'A verificação em duas etapas foi ativada na sua conta OffSmart. Se não foi você, recupere sua senha agora.', 'security');
   return codes;
 }
 
@@ -97,7 +97,7 @@ export async function requestPasswordReset(email: string, ip?: string | null) {
   if (!u) return null;
   const token = randomToken();
   await q('insert into password_resets (user_id, token_hash, expires_at) values ($1,$2, now() + interval \'30 minutes\')', [u.id, sha256(token)]);
-  await queueEmail(u.id, u.email, 'Redefinir sua senha do Cashbacksmart', `Olá, ${u.name.split(' ')[0]}.\n\nRecebemos um pedido para redefinir sua senha. O link vale por 30 minutos e só pode ser usado uma vez.\n\nSe você não pediu, ignore este e-mail: sua senha continua a mesma.`, 'reset', { label: 'Criar nova senha', url: `${config.appUrl}/redefinir-senha?t=${token}` });
+  await queueEmail(u.id, u.email, 'Redefinir sua senha do OffSmart', `Olá, ${u.name.split(' ')[0]}.\n\nRecebemos um pedido para redefinir sua senha. O link vale por 30 minutos e só pode ser usado uma vez.\n\nSe você não pediu, ignore este e-mail: sua senha continua a mesma.`, 'reset', { label: 'Criar nova senha', url: `${config.appUrl}/redefinir-senha?t=${token}` });
   await processOutbox(20).catch(() => null);
   return token; // devolvido só para testes; a tela nunca mostra
 }
@@ -116,7 +116,7 @@ export async function resetPassword(token: string, newPassword: string) {
     await c.query('update password_resets set used_at=now() where user_id=$1 and used_at is null', [r.user_id]);
     await c.query('update users set password_hash=$2, session_version=session_version+1, failed_logins=0, locked_until=null where id=$1', [r.user_id, hash]);
   });
-  await queueEmail(r.user_id, r.email, 'Sua senha foi alterada', 'A senha da sua conta Cashbacksmart foi alterada e todos os aparelhos foram desconectados. Se não foi você, recupere a senha imediatamente.', 'security');
+  await queueEmail(r.user_id, r.email, 'Sua senha foi alterada', 'A senha da sua conta OffSmart foi alterada e todos os aparelhos foram desconectados. Se não foi você, recupere a senha imediatamente.', 'security');
   return r.user_id;
 }
 
@@ -127,7 +127,7 @@ export async function changePassword(userId: string, current: string, next: stri
   const prob = passwordProblem(next, u.email);
   if (prob) throw new UserError(prob);
   await q('update users set password_hash=$2, session_version=session_version+1 where id=$1', [userId, await bcrypt.hash(next, BCRYPT_COST)]);
-  await queueEmail(userId, u.email, 'Sua senha foi alterada', 'A senha da sua conta Cashbacksmart foi alterada. Se não foi você, recupere a senha imediatamente.', 'security');
+  await queueEmail(userId, u.email, 'Sua senha foi alterada', 'A senha da sua conta OffSmart foi alterada. Se não foi você, recupere a senha imediatamente.', 'security');
   return (await one<{ session_version: number }>('select session_version from users where id=$1', [userId]))!.session_version;
 }
 

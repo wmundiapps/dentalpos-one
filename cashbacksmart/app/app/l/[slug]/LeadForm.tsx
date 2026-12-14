@@ -48,7 +48,7 @@ export function LeadForm({ slug, question, storeName }: { slug: string; question
         <label className="check">
           <input type="checkbox" name="consent" required />
           <span>
-            Autorizo {storeName ? `a ${storeName}` : 'as lojas participantes'} e o Cashbacksmart a falarem comigo por WhatsApp, telefone e e-mail sobre esta oferta. Posso cancelar quando quiser. <Link href="/termos">Privacidade</Link>
+            Autorizo {storeName ? `a ${storeName}` : 'as lojas participantes'} e o OffSmart a falarem comigo por WhatsApp, telefone e e-mail sobre esta oferta. Posso cancelar quando quiser. <Link href="/termos">Privacidade</Link>
           </span>
         </label>
       </div>

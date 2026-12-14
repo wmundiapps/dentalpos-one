@@ -27,7 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="wrap">
           <Link href="/admin" className="logo">
             <img src="/mascote.png" alt="" className="mascote-top" width={34} height={34} />
-            <img src="/logo-negativo.svg" alt="Cashbacksmart" />
+            <img src="/logo-negativo.svg" alt="OffSmart" />
           </Link>
           <TopNav items={items} />
           <span className="tag coin">Admin</span>

@@ -1,5 +1,5 @@
 /**
- * Teste de fumaça do site no ar: npm run smoke -- https://cashbacksmart.com.br
+ * Teste de fumaça do site no ar: npm run smoke -- https://offsmart.com.br
  * Confere saúde, páginas públicas, cabeçalhos de segurança e que as áreas protegidas continuam protegidas.
  */
 const base = (process.argv[2] || process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');

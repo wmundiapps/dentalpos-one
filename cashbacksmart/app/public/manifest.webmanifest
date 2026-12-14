@@ -1,6 +1,6 @@
 {
-  "name": "Cashbacksmart",
-  "short_name": "Cashbacksmart",
+  "name": "OffSmart",
+  "short_name": "OffSmart",
   "description": "Cashback no comércio do seu bairro",
   "start_url": "/app",
   "display": "standalone",

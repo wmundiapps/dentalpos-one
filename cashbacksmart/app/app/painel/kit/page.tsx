@@ -54,7 +54,7 @@ export default async function Kit() {
 
       {/* Cartaz A4 */}
       <section className="kit-sheet kit-poster" style={{ ...sheet, textAlign: 'center' }}>
-        <img src="/logo.svg" alt="Cashbacksmart" style={{ height: 46 }} />
+        <img src="/logo.svg" alt="OffSmart" style={{ height: 46 }} />
         <p style={{ fontSize: 22, margin: '18px 0 4px', fontWeight: 700 }}>Compre aqui e ganhe</p>
         <p style={{ fontSize: 54, lineHeight: 1.05, margin: 0, fontWeight: 800, color: '#12A150' }}>{headline}</p>
         {welcome && (
@@ -66,14 +66,14 @@ export default async function Kit() {
         <div style={{ maxWidth: 460, margin: '0 auto', textAlign: 'left', fontSize: 18 }}>
           <Steps />
         </div>
-        <p style={{ margin: '18px 0 0', fontWeight: 700 }}>{b!.name} · cashbacksmart.com.br</p>
+        <p style={{ margin: '18px 0 0', fontWeight: 700 }}>{b!.name} · offsmart.com.br</p>
       </section>
 
       {/* Display de balcão (2 por folha) */}
       <section className="kit-sheet kit-counter" style={{ ...sheet, display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
         {[0, 1].map((i) => (
           <div key={i} style={{ border: `2px dashed ${INK}`, borderRadius: 16, padding: 18, textAlign: 'center' }}>
-            <img src="/logo.svg" alt="Cashbacksmart" style={{ height: 30 }} />
+            <img src="/logo.svg" alt="OffSmart" style={{ height: 30 }} />
             <p style={{ fontSize: 30, fontWeight: 800, margin: '10px 0', color: '#12A150' }}>{headline}</p>
             {qr(170)}
             <p style={{ margin: '10px 0 0', fontWeight: 700 }}>Aponte a câmera e cadastre sua nota</p>
@@ -88,7 +88,7 @@ export default async function Kit() {
           <div key={i} style={{ border: `1.5px solid ${INK}`, borderRadius: 22, padding: '14px 10px', textAlign: 'center' }}>
             {qr(110)}
             <p style={{ margin: '6px 0 0', fontWeight: 800 }}>{headline}</p>
-            <small>cashbacksmart.com.br</small>
+            <small>offsmart.com.br</small>
           </div>
         ))}
       </section>

@@ -15,9 +15,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   return (
     <main className="auth">
       <div className="card">
-        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="auth-mascote" width={96} height={96} />
+        <img src="/mascote.png" alt="Mascote do OffSmart" className="auth-mascote" width={96} height={96} />
         <Link href="/" aria-label="Página inicial">
-          <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
+          <img src="/logo.svg" alt="OffSmart" className="logo" />
         </Link>
         <h1>Entrar</h1>
         {sp.senha && <p className="alert ok" style={{ marginBottom: 14 }}>Senha alterada. Entre com a nova senha.</p>}

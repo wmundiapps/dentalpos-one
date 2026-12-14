@@ -4,9 +4,9 @@ import { Calculator } from './Calculator';
 import './landing.css';
 
 export const metadata = {
-  title: 'Cashbacksmart — compra no bairro, dinheiro de volta',
+  title: 'OffSmart — compra no bairro, dinheiro de volta',
   description: 'Padaria, farmácia, salão, mercado: as lojas da sua cidade devolvem parte do que você gasta. Grátis para você.',
-  openGraph: { title: 'Cashbacksmart — compra no bairro, dinheiro de volta', description: 'Grátis. Cashback em todo o comércio da sua cidade.', images: ['/og.png'] },
+  openGraph: { title: 'OffSmart — compra no bairro, dinheiro de volta', description: 'Grátis. Cashback em todo o comércio da sua cidade.', images: ['/og.png'] },
 };
 
 const lines = [
@@ -20,7 +20,7 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-top wrap">
-        <img src="/logo.svg" alt="Cashbacksmart" className="lp-logo" />
+        <img src="/logo.svg" alt="OffSmart" className="lp-logo" />
         <nav className="row" style={{ gap: 8 }}>
           <Link href="#empresas" className="lp-navlink hide-sm">
             Para empresas
@@ -50,7 +50,7 @@ export default function Landing() {
           <p className="muted lp-fine">Grátis para você. Loja esqueceu de lançar? Envie a nota fiscal pelo app.</p>
         </div>
 
-        <img src="/mascote.png" alt="Mascote do Cashbacksmart" className="lp-mascote" width={320} height={320} />
+        <img src="/mascote.png" alt="Mascote do OffSmart" className="lp-mascote" width={320} height={320} />
         <figure className="lp-ticket" aria-label="Exemplo de cashback em um mês">
           <div className="lp-ticket-head">
             <strong>CUPOM DO MÊS</strong>
@@ -167,12 +167,12 @@ export default function Landing() {
 
       <footer className="lp-foot">
         <div className="wrap row between">
-          <img src="/logo-negativo.svg" alt="Cashbacksmart" style={{ height: 28 }} />
+          <img src="/logo-negativo.svg" alt="OffSmart" style={{ height: 28 }} />
           <nav className="row">
             <Link href="/termos">Termos e privacidade</Link>
             <Link href="/entrar">Entrar</Link>
           </nav>
-          <small>Cashbacksmart é um produto WMundi.</small>
+          <small>OffSmart é um produto WMundi.</small>
         </div>
       </footer>
     </div>

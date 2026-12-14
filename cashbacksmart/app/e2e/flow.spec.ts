@@ -338,17 +338,17 @@ test('LGPD: cliente baixa os dados e exclui a conta', async ({ browser }) => {
 test('recuperação de senha por link de uso único', async ({ page }) => {
   await page.goto('/entrar');
   await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
-  await page.getByLabel('E-mail', { exact: true }).fill('cliente@demo.cashbacksmart.com.br');
+  await page.getByLabel('E-mail', { exact: true }).fill('cliente@demo.offsmart.com.br');
   await page.getByRole('button', { name: 'Enviar link' }).click();
   await expect(page.getByText('Se houver uma conta com este e-mail')).toBeVisible();
-  const r = await db.query(`select html from email_outbox where kind='reset' and to_email='cliente@demo.cashbacksmart.com.br' order by id desc limit 1`);
+  const r = await db.query(`select html from email_outbox where kind='reset' and to_email='cliente@demo.offsmart.com.br' order by id desc limit 1`);
   const link = r.rows[0].html.match(/redefinir-senha\?t=([A-Za-z0-9_-]+)/)[0];
   await page.goto('/' + link);
   await page.getByLabel('Nova senha', { exact: true }).fill('NovaSenha#2026');
   await page.getByLabel('Repita a nova senha', { exact: true }).fill('NovaSenha#2026');
   await page.getByRole('button', { name: 'Salvar nova senha' }).click();
   await expect(page).toHaveURL(/\/entrar\?senha=1/);
-  await login(page, 'cliente@demo.cashbacksmart.com.br', 'NovaSenha#2026');
+  await login(page, 'cliente@demo.offsmart.com.br', 'NovaSenha#2026');
   await expect(page).toHaveURL(/\/app/);
   await page.goto('/' + link);
   await page.getByLabel('Nova senha', { exact: true }).fill('OutraSenha#2026');
@@ -379,7 +379,7 @@ test('segurança: rotas protegidas e agendador exigem autenticação', async ({ 
   expect((await request.get('/api/nota-foto/00000000-0000-0000-0000-000000000000')).status()).toBe(401);
   await page.goto('/painel');
   await expect(page).toHaveURL(/\/entrar/);
-  await login(page, 'farmacia@demo.cashbacksmart.com.br', 'errada');
+  await login(page, 'farmacia@demo.offsmart.com.br', 'errada');
   await expect(page.locator('p.alert.error')).toHaveText('E-mail ou senha incorretos');
 });
 
@@ -415,7 +415,7 @@ test('captação de leads: contato chega no painel da loja', async ({ page, brow
   await page.screenshot({ path: `${SHOTS}/lead-pagina.png`, fullPage: true });
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
-  await login(p2, 'padaria@demo.cashbacksmart.com.br', 'Demo#2026');
+  await login(p2, 'padaria@demo.offsmart.com.br', 'Demo#2026');
   await expect(p2).toHaveURL(/\/painel/);
   await p2.goto('/painel/leads');
   await expect(p2.getByText('Marina Lead')).toBeVisible();

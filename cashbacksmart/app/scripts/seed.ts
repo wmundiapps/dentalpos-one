@@ -13,13 +13,13 @@ async function main() {
     console.log('Admin pronto:', email);
   }
   if (process.env.SEED_DEMO === '1') {
-    const exists = await one("select 1 from users where email='padaria@demo.cashbacksmart.com.br'");
+    const exists = await one("select 1 from users where email='padaria@demo.offsmart.com.br'");
     if (!exists) {
       const shops = [
-        { email: 'padaria@demo.cashbacksmart.com.br', businessName: 'Padaria Trigo Bom', cnpj: '11222333000181', category: 'Alimentação', neighborhood: 'Zona 7', kind: 'percent' as const, value: 1000, welcome: { kind: 'percent' as const, value: 3000, windowDays: null } },
-        { email: 'farmacia@demo.cashbacksmart.com.br', businessName: 'Farmácia Vida', cnpj: '45723174000110', category: 'Farmácia', neighborhood: 'Centro', kind: 'percent' as const, value: 500, welcome: { kind: 'percent' as const, value: 1000, windowDays: 30 } },
-        { email: 'salao@demo.cashbacksmart.com.br', businessName: 'Studio Bela', cnpj: '33000167000101', category: 'Beleza e estética', neighborhood: 'Zona 5', kind: 'fixed' as const, value: 700, welcome: null },
-        { email: 'mercado@demo.cashbacksmart.com.br', businessName: 'Mercadinho Central', cnpj: '06990590000123', category: 'Mercado', neighborhood: 'Vila Operária', kind: 'percent' as const, value: 300, welcome: null },
+        { email: 'padaria@demo.offsmart.com.br', businessName: 'Padaria Trigo Bom', cnpj: '11222333000181', category: 'Alimentação', neighborhood: 'Zona 7', kind: 'percent' as const, value: 1000, welcome: { kind: 'percent' as const, value: 3000, windowDays: null } },
+        { email: 'farmacia@demo.offsmart.com.br', businessName: 'Farmácia Vida', cnpj: '45723174000110', category: 'Farmácia', neighborhood: 'Centro', kind: 'percent' as const, value: 500, welcome: { kind: 'percent' as const, value: 1000, windowDays: 30 } },
+        { email: 'salao@demo.offsmart.com.br', businessName: 'Studio Bela', cnpj: '33000167000101', category: 'Beleza e estética', neighborhood: 'Zona 5', kind: 'fixed' as const, value: 700, welcome: null },
+        { email: 'mercado@demo.offsmart.com.br', businessName: 'Mercadinho Central', cnpj: '06990590000123', category: 'Mercado', neighborhood: 'Vila Operária', kind: 'percent' as const, value: 300, welcome: null },
       ];
       for (const s of shops) {
         const b = await registerBusiness({ name: 'Responsável ' + s.businessName, email: s.email, phone: '44999990000', password: 'Demo#2026', city: 'Maringá', state: 'PR', businessName: s.businessName, cnpj: s.cnpj, welcome: s.welcome, category: s.category, neighborhood: s.neighborhood, cashbackKind: s.kind, cashbackValue: s.value, acceptAds: true });
@@ -32,7 +32,7 @@ async function main() {
           );
         }
       }
-      await registerConsumer({ name: 'Cliente Demonstração', email: 'cliente@demo.cashbacksmart.com.br', phone: '44988887777', cpf: '52998224725', password: 'Demo#2026', city: 'Maringá', state: 'PR', acceptAds: true, acceptCashbackTerms: true });
+      await registerConsumer({ name: 'Cliente Demonstração', email: 'cliente@demo.offsmart.com.br', phone: '44988887777', cpf: '52998224725', password: 'Demo#2026', city: 'Maringá', state: 'PR', acceptAds: true, acceptCashbackTerms: true });
       console.log('Dados de demonstração criados (senha Demo#2026)');
     }
   }

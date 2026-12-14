@@ -1,5 +1,5 @@
 /**
- * Destaques do Cashbacksmart na aba Ofertas do cliente.
+ * Destaques do OffSmart na aba Ofertas do cliente.
  * Só entram aqui vantagens que o próprio sistema entrega de verdade.
  * Ofertas de produtos/serviços das lojas aparecem sozinhas (campanhas e Ads das lojas).
  */

@@ -1,4 +1,4 @@
-"""Gera todos os arquivos do mascote Cashbacksmart a partir de brand/mascote/mascote-original.png.
+"""Gera todos os arquivos do mascote OffSmart a partir de brand/mascote/mascote-original.png.
 Uso: python3 brand/make-mascote.py   (precisa do Pillow)"""
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import os, sys
@@ -68,10 +68,10 @@ og.paste(m, (60, 34), rm)
 d = ImageDraw.Draw(og)
 bold = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 58)
 reg = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 34)
-d.text((650, 200), 'Cashbacksmart', font=bold, fill=(255, 255, 255))
+d.text((650, 200), 'OffSmart', font=bold, fill=(255, 255, 255))
 d.text((654, 290), 'Cashback que volta', font=reg, fill=(255, 255, 255))
 d.text((654, 335), 'para o seu bolso.', font=reg, fill=(255, 255, 255))
-d.text((654, 420), 'cashbacksmart.com.br', font=reg, fill=(255, 235, 140))
+d.text((654, 420), 'offsmart.com.br', font=reg, fill=(255, 235, 140))
 save(og, 'app/public/og.png', optimize=True)
 
 # 4) Apps (Capacitor): ícone, primeiro plano/fundo adaptativo e splash

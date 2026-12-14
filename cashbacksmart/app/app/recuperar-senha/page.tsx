@@ -11,7 +11,7 @@ export default function Recuperar() {
     <main className="auth">
       <div className="card">
         <Link href="/" aria-label="Página inicial">
-          <img src="/logo.svg" alt="Cashbacksmart" className="logo" />
+          <img src="/logo.svg" alt="OffSmart" className="logo" />
         </Link>
         <h1>Recuperar senha</h1>
         <p className="muted">Informe o e-mail da conta. Enviamos um link para criar uma nova senha.</p>

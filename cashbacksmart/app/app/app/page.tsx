@@ -61,7 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         ) : (
           <p className="muted">
             Ainda não há lojas participantes em {user!.city}. Indique o comércio que você mais frequenta: compartilhe o link de cadastro de empresa{' '}
-            <strong>cashbacksmart.com.br/cadastro/empresa</strong>.
+            <strong>offsmart.com.br/cadastro/empresa</strong>.
           </p>
         )}
       </section>

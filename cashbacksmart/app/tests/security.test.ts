@@ -76,7 +76,7 @@ describe('login protegido', () => {
   it('2FA: ativa com código do app, exige no login, aceita código de recuperação uma vez', async () => {
     const u = await user('2fa@s.com');
     const { secret, uri } = await startTotpSetup(u.id);
-    expect(uri).toContain('otpauth://totp/Cashbacksmart');
+    expect(uri).toContain('otpauth://totp/OffSmart');
     const stored = await one<any>('select totp_secret from users where id=$1', [u.id]);
     expect(stored.totp_secret).not.toContain(secret); // guardado criptografado
     await expect(confirmTotp(u.id, '000000')).rejects.toThrow('inválido');

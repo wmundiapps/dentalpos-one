@@ -33,7 +33,7 @@ async function lojaComClientes(tag: string, n: number) {
   return biz;
 }
 
-describe('Cashbacksmart Ads', () => {
+describe('OffSmart Ads', () => {
   it('consentimento de promoções fica registrado no cadastro', async () => {
     const c = await registerConsumer({ name: 'Consent', email: 'consent@t.com', phone: '44991119999', password: PW, city: 'Maringá', state: 'PR', cpf: genCPF(4321), acceptAds: true, acceptCashbackTerms: true }, T0);
     const u = await one<any>('select promo_consent_at, promo_consent_version, promo_channels from users where id=$1', [c.id]);

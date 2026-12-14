@@ -1,11 +1,11 @@
 # Textos para Apple App Store e Google Play
 
-**Nome:** Cashbacksmart: cashback no bairro
+**Nome:** OffSmart: cashback no bairro
 **Subtítulo (Apple, 30):** Dinheiro de volta no comércio
 **Descrição curta (Google, 80):** Ganhe cashback na padaria, farmácia, salão e mercado da sua cidade.
 
 **Descrição:**
-O Cashbacksmart devolve parte do que você gasta no comércio do seu bairro.
+O OffSmart devolve parte do que você gasta no comércio do seu bairro.
 
 Como funciona:
 • Mostre seu código ou QR no caixa das lojas participantes, ou aponte para o QR da loja e cadastre sua nota fiscal.

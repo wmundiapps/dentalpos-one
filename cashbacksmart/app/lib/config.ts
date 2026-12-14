@@ -5,7 +5,7 @@ const int = (name: string, def: number) => {
 };
 
 export const config = {
-  appName: 'Cashbacksmart',
+  appName: 'OffSmart',
   appUrl: process.env.APP_URL || 'http://localhost:3000',
 
   // Cliente: grátis. Premium opcional (saldo nunca expira): R$ 4/mês, cobrado uma vez por ano
@@ -21,7 +21,7 @@ export const config = {
   graceDays: int('GRACE_DAYS', 5),
   cancelWindowDays: int('CANCEL_WINDOW_DAYS', 7),
   localCampaignsPerMonth: int('LOCAL_CAMPAIGNS_PER_MONTH', 4),
-  // Cashbacksmart Ads: libera com esta base mínima de clientes da loja; preço por mensagem e recarga mínima (centavos)
+  // OffSmart Ads: libera com esta base mínima de clientes da loja; preço por mensagem e recarga mínima (centavos)
   adsMinAudience: int('ADS_MIN_AUDIENCE', 500),
   adsPricePerMessageCents: int('ADS_PRICE_PER_MESSAGE_CENTS', 10),
   adsMinTopupCents: int('ADS_MIN_TOPUP_CENTS', 5000),
