@@ -42,7 +42,7 @@ export default function PatientsFinanceTab() {
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [openId, setOpenId] = useState("");
   const [repOpen, setRepOpen] = useState(false);
-  const [sits, setSits] = useState<string>("VENCIDA");
+  const [sits, setSits] = useState<string>("ABERTA");
   const [period, setPeriod] = useState("TUDO");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -80,9 +80,11 @@ export default function PatientsFinanceTab() {
 
   const buildRows = () => {
     const r = periodRange(period, from, to);
+    const only = search.trim() ? new Set(groups.map((g) => g.key)) : null;
     const want = sits.split(",");
     return entries.filter((e) => {
       if (!e.patientId) return false;
+      if (only && !only.has(e.patientId)) return false;
       if (withImported === "NAO" && imported(e)) return false;
       const s = sitOf(e);
       const ok = want.includes("TODAS") || (want.includes("ABERTA") ? s !== "PAGA" : false) || want.includes(s);
@@ -91,7 +93,7 @@ export default function PatientsFinanceTab() {
       return (!r.from || d >= r.from) && (!r.to || d <= r.to);
     });
   };
-  const preview = useMemo(() => buildRows(), [entries, sits, period, from, to, withImported]); // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = useMemo(() => buildRows(), [entries, sits, period, from, to, withImported, search, groups]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const csv = () => {
     const rows = buildRows().sort((a, b) => nameOf(a).localeCompare(nameOf(b)) || ymd(a.dueDate).localeCompare(ymd(b.dueDate)));
@@ -188,7 +190,8 @@ body{font-family:Arial,sans-serif;padding:24px;color:#222;font-size:12px}h2{marg
             <MenuItem value="SIM">Incluir (marcadas como Clinicorp)</MenuItem>
             <MenuItem value="NAO">Não incluir</MenuItem>
           </TextField>
-          <Alert severity="info">{preview.length} parcela(s), {new Set(preview.map((e) => e.patientId)).size} paciente(s), total {money(preview.reduce((a, e) => a + e.amount, 0))}</Alert>
+          {search.trim() && <Alert severity="info" icon={false}>Relatório só dos pacientes filtrados na busca: <b>{search.trim()}</b> ({groups.length}). Limpe a busca para incluir todos.</Alert>}
+          <Alert severity={preview.length ? "info" : "warning"}>{preview.length === 0 ? "Nenhuma parcela com estes filtros. Tente \"Em aberto\" ou \"Todas\" e período \"Todo o período\". " : ""}{preview.length} parcela(s), {new Set(preview.map((e) => e.patientId)).size} paciente(s), total {money(preview.reduce((a, e) => a + e.amount, 0))}</Alert>
         </DialogContent>
         <DialogActions><Button onClick={() => setRepOpen(false)}>Fechar</Button><Button onClick={csv}>Baixar planilha</Button><Button variant="contained" onClick={() => void print()}>Imprimir / PDF</Button></DialogActions>
       </Dialog>
