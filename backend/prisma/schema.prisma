@@ -3650,3 +3650,23 @@ model PatientDunning {
   @@unique([clinicId, patientId])
   @@index([clinicId, status])
 }
+
+// Alerta da recepção: paciente que ficou devendo, sumiu ou causou confusão (pode bloquear novos horários).
+model PatientReceptionAlert {
+  id            String    @id
+  clinicId      String
+  tenantId      String
+  patientId     String
+  kind          String    @default("OUTRO")
+  note          String?
+  blockBooking  Boolean   @default(true)
+  active        Boolean   @default(true)
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime  @default(now()) @db.Timestamp(3)
+  resolvedAt    DateTime? @db.Timestamp(3)
+  resolvedById  String?
+  resolvedNote  String?
+
+  @@index([clinicId, patientId, active])
+}
