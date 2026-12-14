@@ -17,7 +17,7 @@ const addMonths = (d: string, n: number) => { const [y, m, day] = d.split("-").m
 type Sit = "VENCIDA" | "ABERTA" | "AVENCER" | "PAGA";
 const sitOf = (e: FinancialEntry): Sit => {
   if (e.status === "PAID") return "PAGA";
-  if (!imported(e) && ymd(e.dueDate) < todayBR()) return "VENCIDA";
+  if (ymd(e.dueDate) < todayBR()) return "VENCIDA"; // vencida pela data, inclusive as importadas do Clinicorp (aparecem marcadas como Clinicorp)
   return "AVENCER";
 };
 const sitLabel: Record<Sit, string> = { VENCIDA: "Vencida", ABERTA: "Em aberto", AVENCER: "A vencer", PAGA: "Paga" };
