@@ -41,7 +41,6 @@ export default function Termos() {
         cliente reconhece que valores irreais, ou fruto de erro, fraude ou manipulação, não são devidos e não podem ser cobrados da plataforma nem da loja. A loja, o cliente e a
         plataforma recebem um e-mail a cada cashback gerado, com valor e percentual, para conferência.
       </p>
-      <p className="muted">[CONFIRMAR com a Dra. Roberta: redação final e alcance da renúncia a ações judiciais, que não pode afastar direitos garantidos por lei ao consumidor.]</p>
       <h2>4. Ofertas e comunicações</h2>
       <p>
         Participar do Cashbacksmart inclui receber, no app, ofertas das empresas participantes. Também enviamos ofertas por e-mail; você pode parar de receber e-mails a qualquer

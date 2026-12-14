@@ -152,3 +152,7 @@ Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que lig
 - Loja: R$ 49,90 todo dia 1º, a partir do fim do período grátis. Premium: R$ 48 por ano.
 - Precisa rodar `db/migrations/010_cartao_recorrente.sql` no Supabase antes de publicar.
 - Limite conhecido: o mês parcial entre o fim do período grátis e a 1ª cobrança do cartão não é cobrado.
+
+## Textos legais (14/12/2026)
+- Robson aprovou os textos (termos 3.1, 5.1, 6 e contrato da loja). Removido o aviso interno da página pública.
+- Continua recomendado, quando possível, a revisão da Dra. Roberta, principalmente: renúncia a ações judiciais (não afasta direitos do consumidor, CDC art. 51) e limite de responsabilidade da loja.
