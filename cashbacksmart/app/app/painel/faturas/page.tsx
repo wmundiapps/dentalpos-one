@@ -4,7 +4,7 @@ import { describeSubscription, invoicesOf, subscriptionOf } from '@/lib/services
 import { config } from '@/lib/config';
 import { brl } from '@/lib/format';
 import { InvoiceList } from '@/components/Invoices';
-import { businessSubscriptionAction } from '@/app/actions';
+import { businessCardAction, businessSubscriptionAction } from '@/app/actions';
 import { CancelGuarantee } from '@/components/LaunchPromo';
 
 export const metadata = { title: 'Faturas' };
@@ -25,6 +25,18 @@ export default async function Faturas() {
           sua loja. Tudo numa fatura só, emitida no dia 1º de cada mês pelo que foi usado no mês anterior (Pix, boleto ou cartão). Campanhas locais por e-mail inclusas ({config.localCampaignsPerMonth} por mês).
         </p>
         <CancelGuarantee />
+        {sub?.status !== 'canceled' && (
+          sub?.card_status === 'active' ? (
+            <p className="tag green">Cartão ligado: a mensalidade é cobrada sozinha todo dia 1º</p>
+          ) : sub?.card_status === 'pending' ? (
+            <p className="muted">Falta cadastrar o cartão na página do Asaas. A primeira cobrança confirma o cartão.</p>
+          ) : (
+            <form action={businessCardAction}>
+              <button className="btn coin">Pagar a mensalidade no cartão (automático)</button>
+              <small className="muted" style={{ display: 'block', marginTop: 6 }}>Você cadastra o cartão uma vez, na página segura do Asaas. Sem multa para cancelar.</small>
+            </form>
+          )
+        )}
         <form action={businessSubscriptionAction}>
           {sub?.status === 'canceled' ? (
             <button className="btn" name="op" value="reactivate">

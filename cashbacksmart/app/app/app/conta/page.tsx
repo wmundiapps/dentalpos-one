@@ -7,7 +7,7 @@ import { config, premiumPriceCents } from '@/lib/config';
 import { brl, dateBR } from '@/lib/format';
 import { InvoiceList } from '@/components/Invoices';
 import { ActionForm, Submit } from '@/components/ui';
-import { deleteAccountAction, emailOptinAction, logoutAction, premiumAction, notifyChannelAction } from '@/app/actions';
+import { deleteAccountAction, emailOptinAction, logoutAction, premiumAction, premiumCardAction, notifyChannelAction } from '@/app/actions';
 import { PhoneVerify } from './PhoneVerify';
 
 export const metadata = { title: 'Conta' };
@@ -74,6 +74,12 @@ export default async function Conta() {
         ) : (
           <ActionForm action={premiumAction}>
             <Submit className="btn coin">Assinar Premium</Submit>
+          </ActionForm>
+        )}
+        {!premium && (
+          <ActionForm action={premiumCardAction}>
+            <Submit className="btn ghost sm">Pagar no cartão e renovar sozinho todo ano</Submit>
+            <small className="muted" style={{ display: 'block', marginTop: 6 }}>Você cadastra o cartão uma vez, na página segura do Asaas. Cancele quando quiser.</small>
           </ActionForm>
         )}
       </section>

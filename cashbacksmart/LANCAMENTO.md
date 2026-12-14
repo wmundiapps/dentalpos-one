@@ -146,3 +146,9 @@ Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que lig
 - Cashback nunca passa de 50% da compra (`MAX_CASHBACK_BPS`=5000) nem de R$ 1.000 por compra (`MAX_CASHBACK_PER_PURCHASE_CENTS`, a confirmar). Loja escolhe o percentual em seletor.
 - E-mail a cada cashback: cliente, loja e plataforma (`PLATFORM_NOTICE_EMAIL`, senão os administradores).
 - Aviso legal no cadastro do cliente (termos 3.1, versão v3-2026-12). **[Dra. Roberta]** revisar a renúncia a ações judiciais: não afasta direitos do consumidor (CDC art. 51).
+
+## Cobrança recorrente no cartão (14/12/2026)
+- Asaas ligado (ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, webhook cashbacksmart). Código: assinatura no Asaas (cartão cadastrado uma vez na página do Asaas), baixa pelo webhook (`handleCardPayment`).
+- Loja: R$ 49,90 todo dia 1º, a partir do fim do período grátis. Premium: R$ 48 por ano.
+- Precisa rodar `db/migrations/010_cartao_recorrente.sql` no Supabase antes de publicar.
+- Limite conhecido: o mês parcial entre o fim do período grátis e a 1ª cobrança do cartão não é cobrado.

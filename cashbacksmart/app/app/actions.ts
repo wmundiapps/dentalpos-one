@@ -8,7 +8,7 @@ import { rateLimit, verifyCaptcha } from '@/lib/security';
 import { passwordLogin, newDeviceAlert, verifySecondFactor, startTotpSetup, confirmTotp, disableTotp, requestPasswordReset, resetPassword, changePassword, logoutEverywhere, sessionVersionOf, createNotice, endNotice } from '@/lib/services/security';
 import { registerBusiness, registerConsumer, addStaff, setEmailOptin, createBusinessFor, titleCity } from '@/lib/services/accounts';
 import { registerPurchase, generateRedemptionCode, cancelPurchase, saveRule, toggleRule } from '@/lib/services/cashback';
-import { buyPackage, buyPremium, cancelSubscription, markInvoicePaid, reactivateSubscription } from '@/lib/services/billing';
+import { buyPackage, buyPremium, cancelSubscription, markInvoicePaid, reactivateSubscription, startCardSubscription } from '@/lib/services/billing';
 import { approveClaim, parseNfce, rejectClaim, submitClaim, submitPhotoClaim, MAX_PHOTO_BYTES } from '@/lib/services/nfce';
 import { setNotifyChannel } from '@/lib/services/messages';
 import { createLeadPage, createPlatformLeadPage, setLeadPageActive, setLeadStatus, submitLead } from '@/lib/services/leads';
@@ -422,6 +422,14 @@ export async function businessSubscriptionAction(f: FormData) {
   revalidatePath('/painel/faturas');
 }
 
+export async function businessCardAction(): Promise<void> {
+  const { business, isOwner } = await requireBusiness();
+  if (!isOwner) return;
+  const r = await startCardSubscription({ businessId: business.id });
+  if (r.url) redirect(r.url);
+  revalidatePath('/painel/faturas');
+}
+
 // ---------- Admin ----------
 export async function adminMarkPaidAction(f: FormData) {
   const sess = await requireAdmin();
@@ -508,6 +516,17 @@ export async function premiumAction(_: ActionState, f: FormData): Promise<Action
     revalidatePath('/app/conta');
     return { ok: 'Fatura do Premium criada. Pague abaixo para ativar: seu saldo deixa de vencer na hora.' };
   });
+}
+
+export async function premiumCardAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const r = await run(async () => {
+    const sess = await requireRole('consumer');
+    if ((await clientMeta()).ua?.includes('CashbacksmartApp/ios')) throw new UserError('O Premium não está disponível neste aplicativo');
+    const c = await startCardSubscription({ userId: sess.userId });
+    return { ok: c.url || 'Cartão ligado.' };
+  });
+  if (r && 'ok' in r && r.ok && String(r.ok).startsWith('https://')) redirect(String(r.ok));
+  return r;
 }
 
 export async function photoClaimAction(_: ActionState, f: FormData): Promise<ActionState> {

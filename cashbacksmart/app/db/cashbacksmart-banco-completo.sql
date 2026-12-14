@@ -1,4 +1,4 @@
--- Cashbacksmart: banco completo (9 migrações). Cole no SQL Editor do projeto Supabase CERTO e clique em Run.
+-- Cashbacksmart: banco completo (10 migrações). Cole no SQL Editor do projeto Supabase CERTO e clique em Run.
 -- Gerado por: npm run bundle-sql. Roda tudo numa transação: se algo falhar, nada fica pela metade.
 begin;
 
@@ -582,5 +582,14 @@ begin
 end $$;
 
 insert into schema_migrations (name) values ('009_ads_consentimento.sql') on conflict do nothing;
+
+-- ===== 010_cartao_recorrente.sql =====
+-- 010: cobrança recorrente no cartão (assinatura do provedor de pagamento, hoje o Asaas)
+alter table subscriptions add column if not exists card_provider text;
+alter table subscriptions add column if not exists card_sub_ref text;
+alter table subscriptions add column if not exists card_status text check (card_status in ('pending','active','failed','canceled'));
+create unique index if not exists subscriptions_card_ref_uq on subscriptions (card_provider, card_sub_ref) where card_sub_ref is not null;
+
+insert into schema_migrations (name) values ('010_cartao_recorrente.sql') on conflict do nothing;
 
 commit;

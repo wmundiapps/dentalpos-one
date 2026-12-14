@@ -40,7 +40,7 @@ async function createInvoice(c: PoolClient, sub: Sub, periodEnd: Date, now: Date
   const trialEnd = new Date(sub.trial_ends_at);
   const billFrom = Math.max(periodStart.getTime(), trialEnd.getTime());
   const price = Number(sub.price_cents);
-  if (price > 0 && billFrom < periodEnd.getTime()) {
+  if (price > 0 && billFrom < periodEnd.getTime() && !(sub as any).card_sub_ref) {
     const days = Math.round((periodEnd.getTime() - billFrom) / DAY);
     const monthDays = Math.round((periodEnd.getTime() - mStart.getTime()) / DAY);
     const amount = days >= monthDays ? price : Math.round((price * days) / monthDays);
@@ -260,7 +260,16 @@ export async function buyPremium(userId: string, now = new Date(), provider: Pay
 }
 
 /** Cancelamento sem multa e sem perguntas: usa até o fim do mês e paga só o mês em uso */
-export async function cancelSubscription(where: { userId?: string; businessId?: string }, now = new Date()) {
+export async function cancelSubscription(where: { userId?: string; businessId?: string }, now = new Date(), provider: PaymentProvider = paymentProvider()) {
+  const card = await one<{ card_sub_ref: string | null; card_status: string | null }>(`select card_sub_ref, card_status from subscriptions where ${where.userId ? 'user_id' : 'business_id'}=$1`, [where.userId || where.businessId]);
+  if (card?.card_sub_ref && card.card_status !== 'canceled' && provider.cancelSubscription) {
+    try {
+      await provider.cancelSubscription(card.card_sub_ref);
+      await q(`update subscriptions set card_status='canceled' where ${where.userId ? 'user_id' : 'business_id'}=$1`, [where.userId || where.businessId]);
+    } catch (e) {
+      await q(`insert into audit_log (action, data) values ('card_cancel_error', $1)`, [{ where, error: (e as Error).message }]);
+    }
+  }
   await q(
     `update subscriptions set status='canceled', canceled_at=$2 where ${where.userId ? 'user_id' : 'business_id'}=$1 and status in ('trialing','active','past_due')`,
     [where.userId || where.businessId, now],
@@ -281,8 +290,74 @@ export async function reactivateSubscription(where: { userId?: string; businessI
   );
 }
 
+/**
+ * Liga a cobrança recorrente no cartão. Devolve o link onde o cliente cadastra o cartão (uma vez só).
+ * Loja: mensalidade todo dia 1º, a partir do fim do período grátis. Cliente: Premium, uma vez por ano.
+ */
+export async function startCardSubscription(where: { userId?: string; businessId?: string }, now = new Date(), provider: PaymentProvider = paymentProvider()) {
+  if (!provider.createSubscription) throw new UserError('Cobrança no cartão indisponível no momento. Use o Pix ou o boleto da fatura.');
+  const key = where.userId ? 'user_id' : 'business_id';
+  const id = where.userId || where.businessId;
+  const row = await one<any>(
+    `select s.id, s.price_cents, s.trial_ends_at, s.card_sub_ref, s.card_status,
+       coalesce(u.name, b.name) cname, coalesce(u.email, ou.email) cemail, coalesce(u.cpf, b.cnpj, ou.cpf) doc, coalesce(u.phone, b.phone, ou.phone) phone
+     from subscriptions s left join users u on u.id=s.user_id left join businesses b on b.id=s.business_id left join users ou on ou.id=b.owner_id
+     where s.${key}=$1`,
+    [id],
+  );
+  if (!row) throw new UserError('Assinatura não encontrada');
+  if (row.card_sub_ref && row.card_status && row.card_status !== 'canceled' && row.card_status !== 'failed') throw new UserError('O cartão já está ligado a esta assinatura');
+  const customer = { name: row.cname, email: row.cemail, cpfCnpj: row.doc, phone: row.phone, externalId: String(id) };
+  let req;
+  if (where.businessId) {
+    // 1ª cobrança no 1º dia do mês em que (ou depois que) acaba o período grátis; depois todo dia 1º
+    const trialEnd = new Date(row.trial_ends_at);
+    const first = trialEnd > now ? (trialEnd.getTime() === nextMonthStart(new Date(trialEnd.getTime() - DAY)).getTime() ? trialEnd : nextMonthStart(trialEnd)) : nextMonthStart(now);
+    req = { amountCents: config.businessMonthlyCents, nextDueDate: iso(new Date(first.getTime() - BRT + 12 * 3600000)), cycle: 'MONTHLY' as const, description: `Mensalidade ${config.appName}`, externalReference: `sub:${row.id}`, customer };
+  } else {
+    req = { amountCents: premiumPriceCents(), nextDueDate: iso(new Date(now.getTime() + DAY)), cycle: 'YEARLY' as const, description: `${config.appName} Premium (1 ano)`, externalReference: `sub:${row.id}`, customer };
+  }
+  const r = await provider.createSubscription(req);
+  await q(`update subscriptions set card_provider=$2, card_sub_ref=$3, card_status='pending' where id=$1`, [row.id, r.provider, r.ref]);
+  await q(`insert into audit_log (action, data) values ('card_subscription_started', $1)`, [{ subscriptionId: row.id, provider: r.provider }]);
+  return { url: r.url };
+}
+
+/** Webhook do provedor: cobrança de uma assinatura no cartão paga ou vencida */
+export async function handleCardPayment(provider: string, event: string, payment: { id: string; subscription?: string; value?: number; externalReference?: string }, now = new Date()) {
+  if (!payment?.subscription) return null;
+  const s = await one<{ id: string; user_id: string | null; business_id: string | null; price_cents: string }>('select id, user_id, business_id, price_cents from subscriptions where card_provider=$1 and card_sub_ref=$2', [provider, payment.subscription]);
+  if (!s) return null;
+  if (event === 'PAYMENT_OVERDUE') {
+    await q(`update subscriptions set card_status='failed', status = case when status in ('active','trialing') then 'past_due' else status end where id=$1`, [s.id]);
+    await q(`insert into audit_log (action, data) values ('card_payment_failed', $1)`, [{ subscriptionId: s.id, payment: payment.id }]);
+    return { failed: true };
+  }
+  const cents = Math.round(Number(payment.value || 0) * 100);
+  if (!(cents > 0)) return null;
+  const exists = await one<{ id: string }>('select id from invoices where provider=$1 and provider_ref=$2', [provider, payment.id]);
+  let invoiceId = exists?.id;
+  if (!invoiceId) {
+    invoiceId = await tx(async (c) => {
+      const inv = await one<{ id: string }>(
+        `insert into invoices (user_id, business_id, subscription_id, amount_cents, due_date, provider, provider_ref, created_at) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+        [s.user_id, s.business_id, s.id, cents, iso(now), provider, payment.id, now],
+        c,
+      );
+      await c.query(
+        `insert into invoice_items (invoice_id, kind, description, amount_cents) values ($1,$2,$3,$4)`,
+        [inv!.id, s.user_id ? 'premium' : 'subscription', s.user_id ? `${config.appName} Premium por 1 ano (saldo que nunca vence)` : `Mensalidade ${config.appName} (cartão)`, cents],
+      );
+      return inv!.id;
+    });
+  }
+  await markInvoicePaid(invoiceId, now);
+  await q(`update subscriptions set card_status='active', status = case when trial_ends_at > $2 then 'trialing' else 'active' end where id=$1 and status in ('past_due','trialing','active')`, [s.id, now]);
+  return { invoiceId };
+}
+
 export async function subscriptionOf(where: { userId?: string; businessId?: string }) {
-  return one<{ id: string; status: string; price_cents: string; billing_cycle: string; trial_ends_at: Date; current_period_end: Date }>(
+  return one<{ id: string; status: string; price_cents: string; billing_cycle: string; trial_ends_at: Date; current_period_end: Date; card_status: string | null }>(
     `select * from subscriptions where ${where.userId ? 'user_id' : 'business_id'}=$1`,
     [where.userId || where.businessId],
   );

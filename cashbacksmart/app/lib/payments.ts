@@ -14,9 +14,22 @@ export type ChargeRequest = {
 };
 export type ChargeResult = { provider: string; ref: string | null; url: string | null };
 
+export type SubscriptionRequest = {
+  amountCents: number;
+  nextDueDate: string; // AAAA-MM-DD: data da primeira cobrança
+  cycle: 'MONTHLY' | 'YEARLY';
+  description: string;
+  externalReference: string; // ex.: "sub:<id da assinatura>"
+  customer: ChargeRequest['customer'];
+};
+export type SubscriptionResult = { provider: string; ref: string; url: string | null };
+
 export interface PaymentProvider {
   name: string;
   createCharge(req: ChargeRequest): Promise<ChargeResult>;
+  /** Cobrança recorrente no cartão: o cliente cadastra o cartão uma vez na página do provedor e as próximas vêm sozinhas */
+  createSubscription?(req: SubscriptionRequest): Promise<SubscriptionResult>;
+  cancelSubscription?(ref: string): Promise<void>;
 }
 
 export const manualProvider: PaymentProvider = {
@@ -36,25 +49,50 @@ export function asaasProvider(apiKey: string, baseUrl = process.env.ASAAS_BASE_U
     if (!r.ok) throw new Error(`Asaas ${r.status}: ${JSON.stringify((body as any).errors || body)}`);
     return body as any;
   }
+  async function ensureCustomer(c: ChargeRequest['customer']) {
+    const found = await call(`/customers?externalReference=${encodeURIComponent(c.externalId)}`);
+    let customerId: string = found?.data?.[0]?.id;
+    if (!customerId) {
+      const created = await call('/customers', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: c.name,
+          email: c.email,
+          cpfCnpj: c.cpfCnpj || undefined,
+          mobilePhone: c.phone || undefined,
+          externalReference: c.externalId,
+          notificationDisabled: false,
+        }),
+      });
+      customerId = created.id;
+    }
+    return customerId;
+  }
   return {
     name: 'asaas',
+    async createSubscription(req) {
+      const customerId = await ensureCustomer(req.customer);
+      const s = await call('/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer: customerId,
+          billingType: 'CREDIT_CARD',
+          value: req.amountCents / 100,
+          nextDueDate: req.nextDueDate,
+          cycle: req.cycle,
+          description: req.description,
+          externalReference: req.externalReference,
+        }),
+      });
+      // A primeira cobrança tem a página onde o cliente cadastra o cartão (guardado para as próximas)
+      const pays = await call(`/subscriptions/${s.id}/payments`).catch(() => null);
+      return { provider: 'asaas', ref: s.id as string, url: (pays?.data?.[0]?.invoiceUrl as string) || null };
+    },
+    async cancelSubscription(ref) {
+      await call(`/subscriptions/${encodeURIComponent(ref)}`, { method: 'DELETE' });
+    },
     async createCharge(req) {
-      const found = await call(`/customers?externalReference=${encodeURIComponent(req.customer.externalId)}`);
-      let customerId: string = found?.data?.[0]?.id;
-      if (!customerId) {
-        const created = await call('/customers', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: req.customer.name,
-            email: req.customer.email,
-            cpfCnpj: req.customer.cpfCnpj || undefined,
-            mobilePhone: req.customer.phone || undefined,
-            externalReference: req.customer.externalId,
-            notificationDisabled: false,
-          }),
-        });
-        customerId = created.id;
-      }
+      const customerId = await ensureCustomer(req.customer);
       const pay = await call('/payments', {
         method: 'POST',
         body: JSON.stringify({
