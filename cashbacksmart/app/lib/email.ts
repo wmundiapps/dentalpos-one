@@ -47,13 +47,13 @@ export function campaignHtml(opts: { businessName: string; city: string; subject
   return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#EEF3FF;font-family:Arial,Helvetica,sans-serif;color:#1B2A6B">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#1B2A6B;padding:14px 24px;color:#fff;font-size:20px;font-weight:bold"><img src="${process.env.APP_URL || 'https://offsmart.com.br'}/mascote.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px">cashback<span style="color:#FFB627">smart</span></td></tr>
+<tr><td style="background:#1B2A6B;padding:14px 24px;color:#fff;font-size:20px;font-weight:bold"><img src="${process.env.APP_URL || 'https://offsmart.com.br'}/mascote.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px">Off<span style="color:#FFB627">Smart</span></td></tr>
 <tr><td style="padding:24px">
 <p style="margin:0 0 6px;font-size:13px;color:#5A6699">${escapeHtml(opts.businessName)} · ${escapeHtml(opts.city)}</p>
 <h1 style="margin:0 0 16px;font-size:22px">${escapeHtml(opts.subject)}</h1>
 ${paragraphs}
 ${opts.offer ? `<p style="margin:18px 0 0;padding:14px 16px;background:#E8F7EE;border-radius:12px;color:#0B6B35;font-weight:bold">${escapeHtml(opts.offer)}</p>` : ''}
-<p style="margin:22px 0 0"><a href="${config.appUrl}/app" style="display:inline-block;background:#12A150;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">Ver meu saldo</a></p>
+<p style="margin:22px 0 0"><a href="${config.appUrl}/app" style="display:inline-block;background:#12A150;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">Ver meus descontos</a></p>
 </td></tr>
 <tr><td style="padding:16px 24px;font-size:12px;color:#7B86B3;border-top:1px solid #E3E8F7">
 Você recebe este e-mail porque participa do ${config.appName}. <a href="${opts.unsubscribeUrl}" style="color:#7B86B3">Parar de receber e-mails</a> (as ofertas continuam no app).

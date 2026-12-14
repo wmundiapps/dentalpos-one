@@ -8,7 +8,7 @@ export function LeadPageForm() {
     <ActionForm action={createLeadPageAction} resetOnOk>
       <div className="field">
         <label htmlFor="lp-title">Título da oferta</label>
-        <input id="lp-title" name="title" maxLength={80} placeholder="ex.: Ganhe R$ 20 de cashback na primeira visita" required />
+        <input id="lp-title" name="title" maxLength={80} placeholder="ex.: Ganhe R$ 20 de desconto na primeira visita" required />
       </div>
       <div className="field">
         <label htmlFor="lp-offer">Descrição</label>

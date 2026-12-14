@@ -5,7 +5,7 @@ import { adminNoticeAction, adminResolveFlagAction } from '@/app/actions';
 import { allNotices } from '@/lib/services/security';
 import { llmEnabled } from '@/lib/llm';
 
-const KIND: Record<string, string> = { velocity: 'Muitas compras do mesmo cliente', self_purchase: 'Cashback para a própria equipe', high_rule: 'Regra com percentual alto', burst: 'Pico de lançamentos', claim_rejections: 'Loja recusando muitas notas', claim_abuse: 'Cliente com notas recusadas' };
+const KIND: Record<string, string> = { velocity: 'Muitas compras do mesmo cliente', self_purchase: 'Desconto para a própria equipe', high_rule: 'Regra com percentual alto', burst: 'Pico de lançamentos', claim_rejections: 'Loja recusando muitas notas', claim_abuse: 'Cliente com notas recusadas' };
 
 export default async function Robos() {
   const [flags, questions, notices] = await Promise.all([openFlags(), unresolvedQuestions(), allNotices()]);

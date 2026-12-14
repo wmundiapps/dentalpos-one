@@ -13,7 +13,7 @@ export function LeadForm({ slug, question, storeName }: { slug: string; question
         st?.data?.done ? (
           <div className="stack">
             <p className="alert ok">{st.ok}</p>
-            <p>Enquanto isso, crie sua conta grátis e ganhe cashback nas lojas da sua cidade.</p>
+            <p>Enquanto isso, crie sua conta grátis e aproveite descontos nas lojas da sua cidade.</p>
             <Link href="/cadastro" className="btn block">
               Criar conta grátis
             </Link>

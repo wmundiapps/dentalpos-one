@@ -47,7 +47,7 @@ export default async function Nota() {
                 <span>
                   <strong>{c.business}</strong> · {brl(c.amount_cents)}
                   <small style={{ display: 'block' }}>
-                    {dateTimeBR(c.created_at)} · cashback {brl(c.cashback_cents)}
+                    {dateTimeBR(c.created_at)} · desconto {brl(c.cashback_cents)}
                     {c.reject_reason ? ` · motivo: ${c.reject_reason}` : ''}
                   </small>
                 </span>

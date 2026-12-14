@@ -68,12 +68,12 @@ const u = mode === 'banner' ? H / 100 : mode === 'wide' ? Math.min(H / 100 * 1.2
 document.documentElement.style.cssText = `--w:${W}px;--h:${H}px;--u:${u}px`;
 
 const C = {
-  cupom: { bg: 'white', logo: 'logo.svg', h: 'Compra no bairro.<br>Dinheiro de volta.', hb: 'Compra no bairro. Dinheiro de volta.', sub: 'Padaria, farmácia, salão e mercado da sua cidade devolvem parte do que você gasta.', cta: 'Baixar grátis', price: 'Grátis para você',
-    art: `<div class="ticket"><div class="tl"><span>Padaria Trigo Bom</span><b>+ R$ 3,25</b></div><div class="tl"><span>Farmácia Vida</span><b>+ R$ 4,49</b></div><div class="tl"><span>Studio Bela</span><b>+ R$ 7,00</b></div><div class="tl"><span>Mercadinho Central</span><b>+ R$ 6,43</b></div><div class="tt"><span>Voltou no mês</span><b>R$ 21,17</b></div></div>` },
-  conta: { bg: 'coin', logo: 'logo.svg', h: 'Cliente novo ganha até 30% de volta.', hb: 'Cliente novo ganha até 30% de volta.', sub: 'Crie sua conta grátis e aproveite as promoções de boas-vindas das lojas do seu bairro.', cta: 'Criar conta grátis', price: '',
-    art: `<div class="big">30%<small> de volta</small></div><div class="vs"><span>Primeira compra de R$ 50 na padaria</span><b>+ R$ 15,00</b></div>` },
+  cupom: { bg: 'white', logo: 'logo.svg', h: 'Clube de descontos<br>no seu bairro.', hb: 'Clube de descontos no seu bairro.', sub: 'Padaria, farmácia, salão e mercado da sua cidade com descontos exclusivos para você.', cta: 'Baixar grátis', price: 'Grátis para você',
+    art: `<div class="ticket"><div class="tl"><span>Padaria Trigo Bom</span><b>+ R$ 3,25</b></div><div class="tl"><span>Farmácia Vida</span><b>+ R$ 4,49</b></div><div class="tl"><span>Studio Bela</span><b>+ R$ 7,00</b></div><div class="tl"><span>Mercadinho Central</span><b>+ R$ 6,43</b></div><div class="tt"><span>Em descontos no mês</span><b>R$ 21,17</b></div></div>` },
+  conta: { bg: 'coin', logo: 'logo.svg', h: 'Cliente novo ganha descontos de boas-vindas.', hb: 'Cliente novo ganha descontos de boas-vindas.', sub: 'Crie sua conta grátis e aproveite as promoções de boas-vindas das lojas do seu bairro.', cta: 'Criar conta grátis', price: '',
+    art: `<div class="big">até 30%<small> em descontos</small></div><div class="vs"><span>Primeira compra de R$ 50 na padaria</span><b>+ R$ 15,00</b></div>` },
   loja: { bg: 'ink', logo: 'logo-neg.svg', h: 'APROVEITE: 30 dias<br>de mensalidade grátis.', hb: 'APROVEITE: 30 dias de mensalidade grátis', sub: '', cta: 'Cadastrar minha loja', price: 'Cancele quando quiser, sem multa',
-    art: `<div class="list"><div class="li">Seu cliente volta para usar o cashback</div><div class="li">Kit do caixa com QR: o cliente cadastra a nota</div><div class="li">Contatos de novos clientes no seu WhatsApp</div><div class="li">Depois, R$ 49,90/mês + 20% do cashback usado</div></div>` },
+    art: `<div class="list"><div class="li">Seu cliente volta para usar o desconto</div><div class="li">Kit do caixa com QR: o cliente cadastra a nota</div><div class="li">Contatos de novos clientes no seu WhatsApp</div><div class="li">Depois, R$ 49,90/mês + 20% do desconto usado</div></div>` },
 };
 const c = C[V];
 let html = '';

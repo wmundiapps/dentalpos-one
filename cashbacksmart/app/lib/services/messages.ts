@@ -122,11 +122,11 @@ export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> =
       : '';
   await notifyCustomer(
     p.consumer_id,
-    `Você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}`,
-    `Oi, ${first}!\n\nCaiu ${brl(p.cashback_cents)} de cashback na sua carteira pela compra de ${brl(p.amount_cents)} na ${p.bname} (${pct}% da compra). Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.\n\n${validade}\n\nGuarde a nota fiscal: ela comprova a compra e o cashback. Confira se o valor e o percentual estão corretos; se algo estiver errado, fale com a gente.`.trim(),
-    `você ganhou ${brl(p.cashback_cents)} de cashback na ${p.bname}.${!premium && p.expires_at ? ` Use até ${dateBR(p.expires_at)}.` : ''} Veja seu saldo: ${config.appUrl}/app`,
+    `Você ganhou ${brl(p.cashback_cents)} de desconto na ${p.bname}`,
+    `Oi, ${first}!\n\nVocê ganhou ${brl(p.cashback_cents)} de desconto pela compra de ${brl(p.amount_cents)} na ${p.bname} (${pct}% da compra). Use o saldo na próxima compra nessa loja: no caixa, gere o código de resgate no app.\n\n${validade}\n\nGuarde a nota fiscal: ela comprova a compra e o desconto. Confira se o valor e o percentual estão corretos; se algo estiver errado, fale com a gente.`.trim(),
+    `você ganhou ${brl(p.cashback_cents)} de desconto na ${p.bname}.${!premium && p.expires_at ? ` Use até ${dateBR(p.expires_at)}.` : ''} Veja seus descontos: ${config.appUrl}/app`,
     'cashback',
-    { label: 'Ver minha carteira', url: `${config.appUrl}/app/carteira` },
+    { label: 'Ver meus descontos', url: `${config.appUrl}/app/carteira` },
     db,
   );
   // Aviso para a loja (dono): quem comprou, quanto de cashback foi dado e o saldo total dela com esse cliente
@@ -136,8 +136,8 @@ export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> =
     await queueEmail(
       o.id,
       o.email,
-      `Compra lançada: ${first} ganhou ${brl(p.cashback_cents)} de cashback`,
-      `${p.name} comprou ${brl(p.amount_cents)} na ${p.bname} e ganhou ${brl(p.cashback_cents)} de cashback (${pct}% da compra).\n\nConfira o percentual e o valor com a nota fiscal. Saldo de cashback desse cliente na sua loja: ${brl(saldo)}. O cliente foi avisado agora e volta para usar.`,
+      `Compra lançada: ${first} ganhou ${brl(p.cashback_cents)} de desconto`,
+      `${p.name} comprou ${brl(p.amount_cents)} na ${p.bname} e ganhou ${brl(p.cashback_cents)} de desconto (${pct}% da compra).\n\nConfira o percentual e o valor com a nota fiscal. Saldo de cashback desse cliente na sua loja: ${brl(saldo)}. O cliente foi avisado agora e volta para usar.`,
       'store_purchase',
       { label: 'Abrir meu painel', url: `${config.appUrl}/painel` },
       db,
@@ -151,8 +151,8 @@ export async function cashbackNotice(purchaseId: string, db: Pick<Db, 'query'> =
     await queueEmail(
       a.id,
       a.email,
-      `Cashback gerado: ${brl(p.cashback_cents)} (${p.bname})`,
-      `Compra ${p.pid}\nLoja: ${p.bname}\nCliente: ${p.name} <${p.cemail}>\nValor da compra: ${brl(p.amount_cents)}\nCashback gerado: ${brl(p.cashback_cents)} (${pct}%)\nData: ${new Date(p.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`,
+      `Desconto gerado: ${brl(p.cashback_cents)} (${p.bname})`,
+      `Compra ${p.pid}\nLoja: ${p.bname}\nCliente: ${p.name} <${p.cemail}>\nValor da compra: ${brl(p.amount_cents)}\nDesconto gerado: ${brl(p.cashback_cents)} (${pct}%)\nData: ${new Date(p.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`,
       'platform_purchase',
       { label: 'Abrir o painel', url: `${config.appUrl}/admin` },
       db,
@@ -180,7 +180,7 @@ export async function expiringNotices(now = new Date()) {
       `Seu saldo de ${brl(r.cents)} na ${r.bname} vence em ${dateBR(r.exp)}. Passe lá e use na compra.\n\nCom o Premium (${brl(config.premiumMonthlyCents)}/mês) seu saldo nunca vence.`,
       `seu cashback de ${brl(r.cents)} na ${r.bname} vence em ${dateBR(r.exp)}. Use antes!`,
       'expiring',
-      { label: 'Ver minha carteira', url: `${config.appUrl}/app/carteira` },
+      { label: 'Ver meus descontos', url: `${config.appUrl}/app/carteira` },
     );
     n++;
   }

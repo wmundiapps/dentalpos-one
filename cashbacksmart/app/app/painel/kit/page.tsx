@@ -33,7 +33,7 @@ export default async function Kit() {
   const url = `${config.appUrl.replace(/\/$/, '')}/n/${b!.kit_code}`;
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: INK, light: '#FFFFFF' } });
   const qr = (size: number) => <div style={{ width: size, height: size, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg', `<svg width="${size}" height="${size}"`) }} />;
-  const headline = best ? `${fmt(best)} de volta` : 'Cashback';
+  const headline = best ? `${fmt(best)} de desconto` : 'Descontos';
   const sheet: React.CSSProperties = { background: '#fff', border: '1px solid var(--line)', borderRadius: 18, padding: 28, color: INK };
 
   return (

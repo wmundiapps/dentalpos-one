@@ -27,7 +27,7 @@ async function main() {
           await saveRule(b.businessId, b.id, { title: 'Terça em dobro', kind: 'percent', value: 2000, weekdays: [2], maxCashbackCents: 2000 });
           await pool().query(`update businesses set kit_code='PADARIA1' where id=$1`, [b.businessId]);
           await pool().query(
-            `insert into lead_pages (slug, business_id, title, offer, category, city, state, created_by) values ('cafe-da-manha-gratis', $1, 'Café da manhã com 30% de volta', 'Cadastre-se e ganhe 30% de cashback na sua primeira compra na Padaria Trigo Bom. Válido para clientes novos.', 'Alimentação', 'Maringá', 'PR', $2)`,
+            `insert into lead_pages (slug, business_id, title, offer, category, city, state, created_by) values ('cafe-da-manha-gratis', $1, 'Café da manhã com descontos exclusivos', 'Cadastre-se e aproveite descontos exclusivos na Padaria Trigo Bom, com 30% na sua primeira compra. Válido para clientes novos.', 'Alimentação', 'Maringá', 'PR', $2)`,
             [b.businessId, b.id],
           );
         }

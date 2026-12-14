@@ -5,15 +5,15 @@ import { toggleRuleAction } from '@/app/actions';
 import { RuleForm } from './RuleForm';
 import { config } from '@/lib/config';
 
-export const metadata = { title: 'Regras de cashback' };
+export const metadata = { title: 'Regras de desconto' };
 
 export default async function Regras() {
   const { business, isOwner } = await requireBusiness();
   const rules = await rulesFor(business.id);
   return (
     <div className="stack">
-      <h1>Regras de cashback</h1>
-      <p className="muted">Cashback em valor fixo ou percentual, para todos ou só para clientes novos. Quando mais de uma regra vale, o cliente ganha a maior. Nossa taxa é {config.cashbackFeeBps / 100}% do cashback que o cliente usar.</p>
+      <h1>Regras de desconto</h1>
+      <p className="muted">Desconto em valor fixo ou percentual, para todos ou só para clientes novos. Quando mais de uma regra vale, o cliente ganha a maior. Nossa taxa é {config.cashbackFeeBps / 100}% do desconto que o cliente usar.</p>
       <section className="card">
         {rules.length ? (
           <div className="list">

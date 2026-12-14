@@ -58,7 +58,7 @@ async function createInvoice(c: PoolClient, sub: Sub, periodEnd: Date, now: Date
     );
     const total = fees.reduce((s, f) => s + Number(f.fee_cents), 0);
     if (total > 0) {
-      items.push({ kind: 'cashback_fee', description: `Taxa de ${config.cashbackFeeBps / 100}% sobre o cashback ${config.feeBase === 'redeemed' ? 'usado pelos clientes' : 'concedido'} (${fees.length} compras)`, amount: total });
+      items.push({ kind: 'cashback_fee', description: `Taxa de ${config.cashbackFeeBps / 100}% sobre o desconto ${config.feeBase === 'redeemed' ? 'usado pelos clientes' : 'concedido'} (${fees.length} compras)`, amount: total });
       feePurchaseIds = fees.map((f) => f.id);
     }
   }

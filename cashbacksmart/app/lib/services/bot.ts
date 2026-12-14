@@ -18,7 +18,7 @@ export type BotReply = { text: string; resolved: boolean };
 
 // ---------- Ferramentas (executam no servidor, sempre com o usuário da sessão) ----------
 const consumerTools: LlmTool[] = [
-  { name: 'ver_saldo', description: 'Saldo de cashback do cliente por loja, com valores pendentes e vencimento.', input_schema: { type: 'object', properties: {} } },
+  { name: 'ver_saldo', description: 'Saldo de descontos do cliente por loja, com valores pendentes e vencimento.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_assinatura_e_faturas', description: 'Situação da assinatura e últimas faturas (valor, vencimento, link de pagamento).', input_schema: { type: 'object', properties: {} } },
   { name: 'lojas_na_cidade', description: 'Lojas participantes na cidade do cliente, com a melhor oferta. Pode filtrar por termo.', input_schema: { type: 'object', properties: { termo: { type: 'string' } } } },
   { name: 'meu_codigo', description: 'Código de membro e código de indicação do cliente.', input_schema: { type: 'object', properties: {} } },
@@ -26,10 +26,10 @@ const consumerTools: LlmTool[] = [
   { name: 'cancelar_assinatura', description: 'Cancela a assinatura. Só use depois que o cliente confirmar explicitamente que quer cancelar.', input_schema: { type: 'object', properties: { confirmado: { type: 'boolean' } }, required: ['confirmado'] } },
 ];
 const businessTools: LlmTool[] = [
-  { name: 'resumo_loja', description: 'Vendas, cashback concedido e usado, clientes e taxa a faturar da loja no mês.', input_schema: { type: 'object', properties: {} } },
-  { name: 'regras_cashback', description: 'Regras de cashback da loja.', input_schema: { type: 'object', properties: {} } },
+  { name: 'resumo_loja', description: 'Vendas, descontos concedidos e usados, clientes e taxa a faturar da loja no mês.', input_schema: { type: 'object', properties: {} } },
+  { name: 'regras_cashback', description: 'Regras de desconto da loja.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_assinatura_e_faturas', description: 'Situação da assinatura da loja e últimas faturas.', input_schema: { type: 'object', properties: {} } },
-  { name: 'campanhas_disponiveis', description: 'Quantas campanhas locais inclusas restam no mês e saldo de e-mails nacionais.', input_schema: { type: 'object', properties: {} } },
+  { name: 'campanhas_disponiveis', description: 'Quantas campanhas locais inclusas restam no mês e e-mails nacionais disponíveis.', input_schema: { type: 'object', properties: {} } },
 ];
 
 async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
@@ -38,7 +38,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
   switch (name) {
     case 'ver_saldo': {
       const w = await walletSummary(ctx.userId);
-      if (!w.length) return 'Sem saldo de cashback no momento.';
+      if (!w.length) return 'Você não tem descontos disponíveis no momento.';
       return w.map((x) => `${x.name}: ${brl(x.available)} disponível${Number(x.pending) ? `, ${brl(x.pending)} pendente` : ''}${x.next_expiry ? `, vence ${dateBR(x.next_expiry)}` : ''}`).join('\n');
     }
     case 'ver_assinatura_e_faturas': {
@@ -48,7 +48,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
       const prem = ctx.role === 'consumer' ? await one<{ premium_until: Date | null }>('select premium_until from users where id=$1', [ctx.userId]) : null;
       const price =
         ctx.role === 'business'
-          ? `${Math.round(config.businessTrialDays / 30)} meses sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês + ${config.cashbackFeeBps / 100}% do cashback que o cliente usar`
+          ? `${Math.round(config.businessTrialDays / 30)} meses sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês + ${config.cashbackFeeBps / 100}% do desconto que o cliente usar`
           : `conta grátis. Premium (saldo que nunca vence): ${brl(config.premiumMonthlyCents)}/mês, cobrado por ano (${brl(premiumPriceCents())})${prem?.premium_until && new Date(prem.premium_until) > new Date() ? `; seu Premium vale até ${dateBR(prem.premium_until)}` : ''}`;
       const lines = inv.map((i: any) => `Fatura ${brl(i.amount_cents)} — ${i.status === 'paid' ? `paga em ${dateBR(i.paid_at)}` : i.status === 'pending' ? `vence ${dateBR(i.due_date)}${i.payment_url ? ` — pagar: ${i.payment_url}` : ''}` : 'cancelada'}`);
       return [`Assinatura: ${describeSubscription(s)}. Preço: ${price}.`, ...(lines.length ? lines : ['Nenhuma fatura emitida ainda.'])].join('\n');
@@ -69,7 +69,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
       return `Assinatura cancelada. O acesso continua até o fim do período já pago.`;
     case 'resumo_loja': {
       const d = await businessDashboard(ctx.businessId!);
-      return `No mês: ${Number(d.purchases_month)} compras, vendas ${brl(d.sales_month)}, cashback concedido ${brl(d.cashback_month)}, saldo resgatado ${brl(d.redeemed_month)}. Clientes: ${d.customers} (${d.returning_customers} voltaram). Taxa a faturar: ${brl(d.fee_open)}.`;
+      return `No mês: ${Number(d.purchases_month)} compras, vendas ${brl(d.sales_month)}, descontos concedidos ${brl(d.cashback_month)}, saldo resgatado ${brl(d.redeemed_month)}. Clientes: ${d.customers} (${d.returning_customers} voltaram). Taxa a faturar: ${brl(d.fee_open)}.`;
     }
     case 'regras_cashback': {
       const r = await rulesFor(ctx.businessId!);
@@ -85,14 +85,14 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<string> {
 
 // ---------- Base de conhecimento (usada pela IA e pelo modo sem IA) ----------
 export function knowledge() {
-  return `${config.appName}: rede de cashback do comércio local. Cliente: conta grátis. Premium opcional: ${brl(config.premiumMonthlyCents)}/mês cobrado uma vez por ano (${brl(premiumPriceCents())}), e o saldo nunca vence.
-Empresa: ${config.businessTrialDays} dias sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês, sem taxa sobre o cashback, em fatura mensal; ${config.localCampaignsPerMonth} campanhas de e-mail por mês para clientes da própria cidade inclusas; pacotes nacionais pagos à parte.
+  return `${config.appName}: clube de descontos do comércio local. Cliente: conta grátis. Premium opcional: ${brl(config.premiumMonthlyCents)}/mês cobrado uma vez por ano (${brl(premiumPriceCents())}), e o saldo nunca vence.
+Empresa: ${config.businessTrialDays} dias sem mensalidade, depois ${brl(config.businessMonthlyCents)}/mês, sem taxa sobre os descontos, em fatura mensal; ${config.localCampaignsPerMonth} campanhas de e-mail por mês para clientes da própria cidade inclusas; pacotes nacionais pagos à parte.
 Como ganhar: no caixa, o cliente mostra o código de membro (aba Meu código) ou informa CPF/celular; a loja lança o valor e o cashback cai na carteira.
 Como usar o saldo: na página da loja no app, tocar "Usar meu saldo nesta loja", gerar o código de 6 números (vale ${config.redemptionCodeMinutes} minutos) e informar no caixa. O saldo de cada loja só vale nela. Não pode ser sacado.
-Cashback pode ser valor fixo ou percentual; lojas podem dar promoção maior para clientes novos (primeira compra ou primeiros dias); o saldo vale no mínimo ${config.minExpiresDays} dias.
+O desconto pode ser valor fixo ou percentual (de 0,5% a 50% da compra); lojas podem dar promoção maior para clientes novos (primeira compra ou primeiros dias); o saldo vale no mínimo ${config.minExpiresDays} dias.
 Se a loja esquecer de lançar: no app, toque em "Enviar nota fiscal", leia o QR do cupom e informe o valor. A loja confirma em até ${config.claimAutoApproveHours} horas. Cada nota só vale uma vez.
 Cancelamento: aba Conta (pessoa física) ou Empresa > Assinatura e faturas. Acesso continua até o fim do período pago. Arrependimento em 7 dias da primeira cobrança com reembolso integral.
-Pagamento: Pix, boleto ou cartão pelo link da fatura. Inadimplência: cliente continua comprando mas sem cashback; loja fica com lançamentos e campanhas pausados até pagar.
+Pagamento: Pix, boleto ou cartão pelo link da fatura. Inadimplência: cliente continua comprando mas sem descontos; loja fica com lançamentos e campanhas pausados até pagar.
 Loja: lança compras em "Lançar compra" (código, CPF, celular ou e-mail do cliente + valor); pode cancelar compras dos últimos ${config.cancelWindowDays} dias; cria regras em "Cashback"; cadastra operadores de caixa e outras lojas em "Empresa".
 Indicação: quem chega indicado ganha ${config.referralBonusDays} dias de Premium e quem indicou ganha mais ${config.referralBonusDays} dias de Premium (até ${config.referralMaxPerYear} por ano).
 Privacidade: dados não são vendidos; pedidos LGPD em privacidade@offsmart.com.br.`;
@@ -131,9 +131,9 @@ async function ruleBased(ctx: Ctx, text: string): Promise<BotReply> {
     if (has('nao caiu', 'nao recebi', 'nao apareceu', 'esqueceu', 'nota fiscal', 'cupom')) return { text: 'Se a loja esqueceu de lançar, toque em "Enviar nota fiscal" no app, leia o QR do cupom e informe o valor. A loja confirma em até 48 horas. Algumas lojas têm carência: nesse caso o cashback aparece como "liberando" na Carteira.', resolved: true };
     if (has('premium', 'vencer', 'vence', 'expira')) return { text: `O saldo vale pelo prazo de cada loja (mínimo ${config.minExpiresDays} dias). No Premium (${brl(config.premiumMonthlyCents)}/mês, cobrado por ano) o saldo nunca vence. Assine em Conta.`, resolved: true };
   }
-  if (has('oi', 'ola', 'bom dia', 'boa tarde', 'boa noite')) return { text: 'Olá! Posso ver seu saldo, faturas, lojas participantes e tirar dúvidas sobre o OffSmart. O que você precisa?', resolved: true };
+  if (has('oi', 'ola', 'bom dia', 'boa tarde', 'boa noite')) return { text: 'Olá! Posso ver seus descontos, faturas, lojas participantes e tirar dúvidas sobre o OffSmart. O que você precisa?', resolved: true };
   if (has('como funciona', 'o que e')) return { text: knowledge().split('\n').slice(0, 4).join('\n'), resolved: true };
-  return { text: 'Não entendi bem. Posso ajudar com saldo, faturas, como usar o saldo, lojas participantes, cancelamento e e-mails. Registrei sua mensagem para melhorar o atendimento.', resolved: false };
+  return { text: 'Não entendi bem. Posso ajudar com seus descontos, faturas, como usar seus descontos, lojas participantes, cancelamento e e-mails. Registrei sua mensagem para melhorar o atendimento.', resolved: false };
 }
 
 // ---------- Entrada principal ----------

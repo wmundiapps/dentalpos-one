@@ -36,7 +36,7 @@ async function offerLine(businessId: string) {
     [businessId],
   );
   if (!r) return null;
-  return r.kind === 'percent' ? `${pct(r.value)} de cashback nas suas compras` : `${brl(r.value)} de cashback por compra`;
+  return r.kind === 'percent' ? `${pct(r.value)} de desconto para as suas compras` : `${brl(r.value)} de desconto por compra`;
 }
 
 export async function localCampaignsThisMonth(businessId: string, now = new Date()) {
@@ -78,7 +78,7 @@ export async function createCampaign(input: CampaignInput, now = new Date()) {
     } else {
       const cr = await one<{ national_emails: number }>('select national_emails from business_email_credits where business_id=$1 for update', [input.businessId], c);
       limit = cr?.national_emails || 0;
-      if (limit <= 0) throw new UserError('Sem saldo de e-mails nacionais. Compre um pacote para enviar.');
+      if (limit <= 0) throw new UserError('Você não tem e-mails nacionais disponíveis. Compre um pacote para enviar.');
       where = input.targetState ? `role='consumer' and email_optin and state=$1` : `role='consumer' and email_optin`;
       params = input.targetState ? [input.targetState] : [];
     }

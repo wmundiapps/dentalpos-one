@@ -10,7 +10,7 @@ export function CancelButton({ purchaseId }: { purchaseId: string }) {
     <form
       action={action}
       onSubmit={(e) => {
-        if (!confirm('Cancelar esta compra? O cashback ainda não usado será estornado do cliente.')) e.preventDefault();
+        if (!confirm('Cancelar esta compra? O desconto ainda não usado será estornado do cliente.')) e.preventDefault();
       }}
     >
       <input type="hidden" name="purchaseId" value={purchaseId} />

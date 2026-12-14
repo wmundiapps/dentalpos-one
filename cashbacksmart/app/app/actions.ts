@@ -394,7 +394,7 @@ export async function addBusinessAction(_: ActionState, f: FormData): Promise<Ac
     const kind = s(f, 'cashbackKind') === 'fixed' ? 'fixed' : 'percent';
     if (s(f, 'businessName').length < 2 || s(f, 'city').length < 2 || s(f, 'state').length !== 2) throw new UserError('Informe nome, cidade e UF da nova loja');
     const val = cashbackValue(kind, s(f, 'cashbackValue'));
-    if (!Number.isInteger(val) || val <= 0) throw new UserError('Informe o valor do cashback');
+    if (!Number.isInteger(val) || val <= 0) throw new UserError('Informe o valor do desconto');
     const id = await tx((c) =>
       createBusinessFor(c, sess.userId, {
         businessName: s(f, 'businessName'), cnpj: onlyDigits(s(f, 'cnpj')), category: s(f, 'category'), address: s(f, 'address'), neighborhood: s(f, 'neighborhood'),

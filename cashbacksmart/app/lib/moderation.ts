@@ -32,7 +32,7 @@ export async function moderateCampaign(subject: string, body: string): Promise<V
   const r = moderateRules(subject, body);
   if (!r.ok) return r;
   const out = await llmText(
-    'Você é o moderador de campanhas de e-mail do OffSmart, rede de cashback do comércio local brasileiro. Responda só "OK" se a campanha for uma oferta comercial legítima e legal no Brasil. Caso contrário responda "BLOQUEAR: <motivo curto em português, dirigido ao lojista>". Bloqueie: golpe, pedido de dados pessoais ou pagamento fora do caixa, conteúdo ilegal, adulto, discriminatório, apostas, promessas enganosas ou de saúde, e qualquer coisa que viole o Código de Defesa do Consumidor.',
+    'Você é o moderador de campanhas de e-mail do OffSmart, clube de descontos do comércio local brasileiro. Responda só "OK" se a campanha for uma oferta comercial legítima e legal no Brasil. Caso contrário responda "BLOQUEAR: <motivo curto em português, dirigido ao lojista>". Bloqueie: golpe, pedido de dados pessoais ou pagamento fora do caixa, conteúdo ilegal, adulto, discriminatório, apostas, promessas enganosas ou de saúde, e qualquer coisa que viole o Código de Defesa do Consumidor.',
     `Assunto: ${subject}\n\nMensagem:\n${body}`,
     120,
   ).catch(() => null);

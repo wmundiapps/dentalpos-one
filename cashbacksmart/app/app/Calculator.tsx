@@ -13,16 +13,16 @@ export function Calculator() {
     <div className="lp-calc">
       <h3>Quanto custa para a sua loja</h3>
       <label htmlFor="calc-sales">
-        Vendas com cashback por mês: <strong>{brl(sales)}</strong>
+        Vendas com desconto por mês: <strong>{brl(sales)}</strong>
       </label>
       <input id="calc-sales" type="range" min={1000} max={200000} step={1000} value={sales} onChange={(e) => setSales(Number(e.target.value))} />
       <label htmlFor="calc-rate">
-        Cashback oferecido: <strong>{rate}%</strong>
+        Desconto oferecido: <strong>{rate}%</strong>
       </label>
       <input id="calc-rate" type="range" min={1} max={20} step={1} value={rate} onChange={(e) => setRate(Number(e.target.value))} />
       <dl>
         <div>
-          <dt>Cashback que você oferece</dt>
+          <dt>Desconto que você oferece</dt>
           <dd>{brl(cashback)}</dd>
         </div>
         <div>
@@ -30,7 +30,7 @@ export function Calculator() {
           <dd>{brl(used)}</dd>
         </div>
         <div>
-          <dt>Taxa sobre o cashback usado</dt>
+          <dt>Taxa sobre o desconto usado</dt>
           <dd>{brl(0)}</dd>
         </div>
         <div className="lp-calc-total">
@@ -38,7 +38,7 @@ export function Calculator() {
           <dd>{brl(49.9)}</dd>
         </div>
       </dl>
-      <small>Nos 30 primeiros dias você não paga nada. O cashback não sai do seu caixa na hora: vira desconto quando o cliente volta.</small>
+      <small>Nos 30 primeiros dias você não paga nada. O desconto não sai do seu caixa na hora: vira desconto quando o cliente volta.</small>
     </div>
   );
 }

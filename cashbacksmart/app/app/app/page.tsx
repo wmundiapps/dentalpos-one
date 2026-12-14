@@ -49,7 +49,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       <section className="card" style={{ marginTop: 24 }}>
         <div className="row between">
-          <h2>Cashback em {user!.city}</h2>
+          <h2>Descontos em {user!.city}</h2>
           <Link href="/app/lojas">Ver todas</Link>
         </div>
         {stores.length ? (

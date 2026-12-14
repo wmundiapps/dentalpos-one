@@ -20,7 +20,7 @@ export default async function Leads() {
     <div className="stack">
       <h1>Captação de clientes</h1>
       <p className="muted">
-        Crie uma página com uma oferta (ex.: “Ganhe R$ 20 de cashback na primeira visita”), divulgue o link no Instagram, WhatsApp, anúncios ou no QR da vitrine. Quem se cadastra cai aqui na hora e
+        Crie uma página com uma oferta (ex.: “Ganhe R$ 20 de desconto na primeira visita”), divulgue o link no Instagram, WhatsApp, anúncios ou no QR da vitrine. Quem se cadastra cai aqui na hora e
         você recebe um e-mail. Também enviamos contatos das páginas do {config.appName} da sua categoria e cidade. Grátis, incluso no plano.
       </p>
 

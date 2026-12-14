@@ -22,9 +22,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const stats = [
     { l: 'Vendas no mês', v: brl(d.sales_month) },
     { l: 'Compras no mês', v: Number(d.purchases_month).toLocaleString('pt-BR') },
-    { l: 'Cashback dado no mês', v: brl(d.cashback_month) },
+    { l: 'Desconto dado no mês', v: brl(d.cashback_month) },
     { l: 'Saldo resgatado no mês', v: brl(d.redeemed_month) },
-    { l: 'Cashback em aberto dos clientes (só desta loja)', v: brl(d.balance_open) },
+    { l: 'Desconto em aberto dos clientes (só desta loja)', v: brl(d.balance_open) },
     { l: 'Clientes', v: Number(d.customers).toLocaleString('pt-BR') },
     { l: 'Clientes que voltaram', v: Number(d.returning_customers).toLocaleString('pt-BR') },
   ];
@@ -86,15 +86,15 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           <div className="card tight stat">
             <div className="v">{brl(d.fee_open)}</div>
             <div className="l">
-              Taxa de {config.cashbackFeeBps / 100}% sobre o cashback usado, a faturar · <Link href="/painel/faturas">faturas</Link>
+              Taxa de {config.cashbackFeeBps / 100}% sobre o desconto usado, a faturar · <Link href="/painel/faturas">faturas</Link>
             </div>
           </div>
         )}
       </section>
 
       <section className="card">
-        <h2>Saldo de cashback por cliente</h2>
-        <p className="muted">Só o cashback dado pela sua loja. Cada loja tem o seu próprio saldo; nada se mistura.</p>
+        <h2>Saldo de desconto por cliente</h2>
+        <p className="muted">Só o desconto dado pela sua loja. Cada loja tem o seu próprio saldo; nada se mistura.</p>
         {balances.length ? (
           <div className="table-wrap">
             <table>
@@ -132,7 +132,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   <th>Cliente</th>
                   <th className="num">Compra</th>
                   <th className="num">Saldo usado</th>
-                  <th className="num">Cashback</th>
+                  <th className="num">Desconto</th>
                   <th></th>
                 </tr>
               </thead>

@@ -1,5 +1,4 @@
 <title>Simulador OffSmart</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -78,7 +77,7 @@ button.reset { font: 600 .85rem var(--body); background: none; border: 1px solid
     <div class="table-wrap" style="margin-top:10px"><table id="table"></table></div>
   </section>
 
-  <p class="note">Como lemos: A cobra R$ 4/mês do cliente (anual) e R$ 50/mês + 20% do cashback concedido da loja. B deixa o cliente grátis e cobra da loja 20% do cashback resgatado, com mínimo de R$ 29/mês a partir do 3º mês. C deixa o cliente grátis e cobra da loja R$ 50/mês + 20% do cashback resgatado. B e C incluem Premium opcional de R$ 4 e destaque pago de R$ 99/mês. Impostos ~15% e tarifas ~4% da receita; custos fixos de R$ 30 mil/mês; sem salário do fundador.</p>
+  <p class="note">Como lemos: A cobra R$ 4/mês do cliente (anual) e R$ 50/mês + 20% do desconto concedido da loja. B deixa o cliente grátis e cobra da loja 20% do desconto resgatado, com mínimo de R$ 29/mês a partir do 3º mês. C deixa o cliente grátis e cobra da loja R$ 50/mês + 20% do desconto resgatado. B e C incluem Premium opcional de R$ 4 e destaque pago de R$ 99/mês. Impostos ~15% e tarifas ~4% da receita; custos fixos de R$ 30 mil/mês; sem salário do fundador.</p>
 </div>
 
 <script>
@@ -88,7 +87,7 @@ button.reset { font: 600 .85rem var(--body); background: none; border: 1px solid
     ['Geral', [
       ['M', 'Verba de anúncios por mês', 200000, 3000000, 50000, (v) => brl0(v)],
       ['cacS', 'Custo para trazer 1 loja', 50, 600, 10, (v) => brl0(v)],
-      ['cb', 'Cashback que uma loja ativa dá por mês', 100, 1500, 50, (v) => brl0(v)],
+      ['cb', 'Desconto que uma loja ativa dá por mês', 100, 1500, 50, (v) => brl0(v)],
       ['churnS', 'Lojas que saem por mês', 1, 8, 0.5, (v) => v + '%'],
     ]],
     ['Cliente pagante (modelo A)', [
@@ -97,8 +96,8 @@ button.reset { font: 600 .85rem var(--body); background: none; border: 1px solid
     ['Cliente grátis (modelos B e C)', [
       ['cacFree', 'Custo para trazer 1 usuário grátis', 2, 40, 1, (v) => brl0(v)],
       ['churnC', 'Usuários que param de usar por mês', 1, 10, 0.5, (v) => v + '%'],
-      ['red', 'Cashback que é resgatado', 30, 100, 5, (v) => v + '%'],
-      ['act', 'Lojas que dão cashback de verdade', 30, 100, 5, (v) => v + '%'],
+      ['red', 'Desconto que é resgatado', 30, 100, 5, (v) => v + '%'],
+      ['act', 'Lojas que dão desconto de verdade', 30, 100, 5, (v) => v + '%'],
       ['minB', 'Mínimo mensal da loja no modelo B', 0, 99, 1, (v) => brl0(v)],
       ['monC', 'Mensalidade da loja no modelo C', 0, 150, 5, (v) => brl0(v)],
       ['prem', 'Usuários que assinam o Premium de R$ 4', 0, 15, 0.5, (v) => v + '%'],
@@ -157,9 +156,9 @@ button.reset { font: 600 .85rem var(--body); background: none; border: 1px solid
 
   // ---------- Desenho ----------
   const MODELS = [
-    { id: 'A', name: 'Modelo A — atual', color: 'var(--a)', how: 'Cliente R$ 4/mês (anual). Loja R$ 50/mês + 20% do cashback concedido.' },
-    { id: 'B', name: 'Modelo B — cliente grátis', color: 'var(--b)', how: 'Cliente grátis. Loja paga 20% do cashback resgatado, mínimo R$ 29/mês do 3º mês.' },
-    { id: 'C', name: 'Modelo C — híbrido', color: 'var(--c)', how: 'Cliente grátis. Loja R$ 50/mês + 20% do cashback resgatado.' },
+    { id: 'A', name: 'Modelo A — atual', color: 'var(--a)', how: 'Cliente R$ 4/mês (anual). Loja R$ 50/mês + 20% do desconto concedido.' },
+    { id: 'B', name: 'Modelo B — cliente grátis', color: 'var(--b)', how: 'Cliente grátis. Loja paga 20% do desconto resgatado, mínimo R$ 29/mês do 3º mês.' },
+    { id: 'C', name: 'Modelo C — híbrido', color: 'var(--c)', how: 'Cliente grátis. Loja R$ 50/mês + 20% do desconto resgatado.' },
   ];
   function summary(rows) {
     const be = rows.find((r) => r.e > 0);

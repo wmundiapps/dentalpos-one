@@ -49,9 +49,9 @@ export function CashbackFields({ kind: kind0 = 'percent', value = '' }: { kind?:
   const [pct, setPct] = useState(value && kind === 'percent' ? String(Number(value) || 5) : '5');
   return (
     <fieldset style={{ border: 0, padding: 0, margin: '0 0 14px' }}>
-      <legend style={{ fontWeight: 600, fontSize: '.92rem', marginBottom: 6 }}>Cashback que você vai oferecer</legend>
+      <legend style={{ fontWeight: 600, fontSize: '.92rem', marginBottom: 6 }}>Desconto que você vai oferecer</legend>
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div className="seg" role="radiogroup" aria-label="Tipo de cashback">
+        <div className="seg" role="radiogroup" aria-label="Tipo de desconto">
           <label>
             <input type="radio" name="cashbackKind" value="percent" checked={kind === 'percent'} onChange={() => setKind('percent')} />
             <span>% da compra</span>
@@ -65,12 +65,12 @@ export function CashbackFields({ kind: kind0 = 'percent', value = '' }: { kind?:
           {kind === 'percent' ? (
             <PercentSelect name="cashbackValue" value={pct} onChange={setPct} label="Percentual do cashback" />
           ) : (
-            <input name="cashbackValue" aria-label="Valor do cashback" inputMode="decimal" placeholder="ex.: 3,00" defaultValue={kind0 === 'fixed' ? value : ''} required />
+            <input name="cashbackValue" aria-label="Valor do desconto" inputMode="decimal" placeholder="ex.: 3,00" defaultValue={kind0 === 'fixed' ? value : ''} required />
           )}
         </div>
       </div>
       <small className="muted" style={{ display: 'block', marginTop: 6 }}>
-        O cashback é sempre um percentual pequeno da compra e nunca passa de 50% do valor pago. Você pode criar outras regras depois: dias da semana, compra mínima, teto e validade.
+        O desconto é sempre um percentual pequeno da compra e nunca passa de 50% do valor pago. Você pode criar outras regras depois: dias da semana, compra mínima, teto e validade.
       </small>
     </fieldset>
   );
@@ -95,7 +95,7 @@ export function WelcomeValueFields() {
         ) : (
           <input id="f-wvalue" name="welcomeValue" inputMode="decimal" defaultValue="5,00" />
         )}
-        <small className="muted">ex.: 30% na primeira compra. O cashback nunca passa de 50% do valor da compra.</small>
+        <small className="muted">ex.: 30% na primeira compra. O desconto nunca passa de 50% do valor da compra.</small>
       </div>
     </div>
   );

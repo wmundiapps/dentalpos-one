@@ -13,7 +13,7 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 ## 2. Objeto
 
-2.1. O Cashbacksmart concede à Loja licença de uso, não exclusiva e intransferível, da plataforma em nuvem que permite criar regras de cashback, lançar compras, receber notas enviadas por clientes, enviar campanhas e captar clientes por páginas de oferta.
+2.1. O Cashbacksmart concede à Loja licença de uso, não exclusiva e intransferível, da plataforma em nuvem que permite criar regras de desconto, lançar compras, receber notas enviadas por clientes, enviar campanhas e captar clientes por páginas de oferta.
 
 2.2. O cashback é um **crédito de desconto concedido pela Loja** ao cliente, utilizável somente nessa Loja. O Cashbacksmart apenas registra os saldos. O valor do cashback **não passa por conta do Cashbacksmart**, não é dinheiro em conta, não rende e não pode ser sacado pelo cliente.
 
@@ -53,7 +53,7 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 6.1. Informar CNPJ válido e dados corretos. O CNPJ é usado para reconhecer as notas fiscais da Loja enviadas pelos clientes.
 
-6.2. Lançar apenas compras reais. É vedado conceder cashback para a própria equipe, sócios e familiares, e simular compras. O Cashbacksmart pode estornar lançamentos suspeitos.
+6.2. Lançar apenas compras reais. É vedado conceder desconto para a própria equipe, sócios e familiares, e simular compras. O Cashbacksmart pode estornar lançamentos suspeitos.
 
 6.3. Confirmar ou recusar, em prazo razoável, as notas enviadas pelos clientes. Notas por QR de até R$ 300 sem resposta em 48 horas são aprovadas automaticamente; notas por foto nunca são aprovadas automaticamente.
 

@@ -55,12 +55,12 @@ export default async function Campanhas() {
             </div>
             <div className="field">
               <label htmlFor="c-subject">Assunto</label>
-              <input id="c-subject" name="subject" maxLength={120} placeholder="ex.: Sexta tem 15% de volta no açaí" required />
+              <input id="c-subject" name="subject" maxLength={120} placeholder="ex.: Sexta tem 15% de desconto no açaí" required />
             </div>
             <div className="field">
               <label htmlFor="c-body">Mensagem</label>
               <textarea id="c-body" name="body" maxLength={4000} required placeholder="Conte a oferta, o prazo e onde fica a loja." />
-              <small className="muted">Sua melhor regra de cashback entra automaticamente no e-mail e a oferta aparece no app dos clientes.</small>
+              <small className="muted">Sua melhor regra de desconto entra automaticamente no e-mail e a oferta aparece no app dos clientes.</small>
             </div>
             <Submit pendingText="Enviando…">Enviar campanha</Submit>
           </ActionForm>

@@ -18,7 +18,7 @@ export default function CadastroEmpresa() {
         <h1>Cadastre sua empresa</h1>
         <LaunchPromo cta={false} />
         <p className="muted">
-          Depois dos 30 dias, R$ 49,90 por mês, numa fatura só, no dia 1º do mês seguinte. Sem taxa sobre o cashback. E-mails para os clientes da sua cidade, kit do caixa com QR e captação de clientes inclusos.
+          Depois dos 30 dias, R$ 49,90 por mês, numa fatura só, no dia 1º do mês seguinte. Sem taxa sobre o desconto. E-mails para os clientes da sua cidade, kit do caixa com QR e captação de clientes inclusos.
         </p>
         <ActionForm action={signupBusinessAction}>
           <h2 style={{ marginTop: 8 }}>Empresa</h2>
@@ -42,7 +42,7 @@ export default function CadastroEmpresa() {
           <CashbackFields />
           <fieldset style={{ border: 0, padding: 0, margin: '0 0 14px' }}>
             <legend style={{ fontWeight: 600, fontSize: '.92rem', marginBottom: 6 }}>Promoção de boas-vindas para clientes novos</legend>
-            <p className="muted" style={{ fontSize: '.88rem' }}>Um cashback maior faz o cliente experimentar sua loja. Você pode mudar depois.</p>
+            <p className="muted" style={{ fontSize: '.88rem' }}>Um desconto maior faz o cliente experimentar sua loja. Você pode mudar depois.</p>
             <div className="field">
               <label htmlFor="f-wmode">Quando vale</label>
               <select id="f-wmode" name="welcomeMode" defaultValue="first">

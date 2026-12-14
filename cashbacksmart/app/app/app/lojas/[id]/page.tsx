@@ -36,12 +36,12 @@ export default async function Loja({ params }: { params: Promise<{ id: string }>
         {Number(w?.pending || 0) > 0 && <p style={{ margin: '6px 0 0' }}>+ {brl(w!.pending)} liberando em breve</p>}
         {w?.next_expiry && <small>Próximo vencimento: {dateBR(w.next_expiry)}</small>}
         <div style={{ marginTop: 14 }}>
-          {available > 0 ? <RedeemBox businessId={id} /> : <p className="muted" style={{ margin: 0 }}>Compre aqui e informe seu código no caixa para ganhar cashback.</p>}
+          {available > 0 ? <RedeemBox businessId={id} /> : <p className="muted" style={{ margin: 0 }}>Compre aqui e informe seu código no caixa para ganhar desconto.</p>}
         </div>
       </section>
 
       <section className="card" style={{ marginTop: 24 }}>
-        <h2>Como ganhar cashback aqui</h2>
+        <h2>Como ganhar desconto aqui</h2>
         {b.rules.length ? (
           <div className="list">
             {b.rules.map((r: any) => (

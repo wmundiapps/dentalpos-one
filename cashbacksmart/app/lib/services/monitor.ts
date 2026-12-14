@@ -39,7 +39,7 @@ export async function monitorTick() {
   const open = await one<{ id: string }>(`select id from system_notices where active and message like $1 limit 1`, [AUTO + '%']);
   const bad = Object.entries(h.checks).filter(([, c]) => !c.ok).map(([k, c]) => `${k}: ${c.detail || 'falhou'}`);
   if (bad.length && !open) {
-    const userFacing = h.checks.payments && !h.checks.payments.ok ? 'Pagamentos com instabilidade. Seu cashback continua sendo registrado normalmente.' : 'Alguns serviços estão lentos. Seu saldo e suas compras estão seguros.';
+    const userFacing = h.checks.payments && !h.checks.payments.ok ? 'Pagamentos com instabilidade. Seus descontos continuam sendo registrados normalmente.' : 'Alguns serviços estão lentos. Seus descontos e suas compras estão seguros.';
     await q(`insert into system_notices (kind, message, audience) values ('incident', $1, 'all')`, [AUTO + userFacing]);
     const admins = await q<{ id: string; email: string }>(`select id, email from users where role='admin'`);
     for (const a of admins) await queueEmail(a.id, a.email, 'Alerta do monitoramento OffSmart', `Problemas detectados:\n${bad.join('\n')}\n\nO aviso de instabilidade foi publicado no app automaticamente e sai sozinho quando normalizar.`, 'monitor');

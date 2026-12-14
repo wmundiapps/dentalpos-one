@@ -14,7 +14,7 @@ export function WelcomeSetup({ feePct }: { feePct: number }) {
   return (
     <section className="card" style={{ borderColor: 'var(--coin)', borderWidth: 2 }}>
       <h2>Atraia clientes novos com uma promoção de boas-vindas</h2>
-      <p className="muted">Um cashback maior na primeira compra ou no primeiro mês faz o cliente experimentar sua loja. Depois vale a sua regra normal.</p>
+      <p className="muted">Um desconto maior na primeira compra ou no primeiro mês faz o cliente experimentar sua loja. Depois vale a sua regra normal.</p>
       <ActionForm action={saveRuleAction}>
         <input type="hidden" name="title" value={mode === 'first' ? 'Boas-vindas: primeira compra' : 'Boas-vindas: primeiro mês'} />
         <input type="hidden" name="audience" value={mode} />
@@ -43,7 +43,7 @@ export function WelcomeSetup({ feePct }: { feePct: number }) {
           </div>
         </div>
         <div className="field">
-          <label htmlFor="w-value">{kind === 'percent' ? 'Cashback (%)' : 'Cashback por compra (R$)'}</label>
+          <label htmlFor="w-value">{kind === 'percent' ? 'Desconto (%)' : 'Desconto por compra (R$)'}</label>
           {kind === 'percent' ? (
             <PercentSelect id="w-value" name="value" value={value} onChange={setValue} />
           ) : (

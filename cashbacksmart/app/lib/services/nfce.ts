@@ -84,9 +84,9 @@ export async function submitClaim(consumerId: string, qrText: string, amountCent
 
     const biz = await one<{ id: string; name: string; owner_id: string; status: string }>('select id, name, owner_id, status from businesses where cnpj=$1', [k.cnpj], c);
     if (!biz) throw new UserError('Esta loja ainda não participa do OffSmart. Indique o OffSmart para ela!');
-    if (biz.status !== 'active') throw new UserError('Esta loja está com o cashback pausado.');
+    if (biz.status !== 'active') throw new UserError('Esta loja está com os descontos pausados.');
     const bSub = await subscriptionState(c, { businessId: biz.id }, now);
-    if (!bSub.ok) throw new UserError('Esta loja está com o cashback pausado.');
+    if (!bSub.ok) throw new UserError('Esta loja está com os descontos pausados.');
 
     // Mesma nota não entra duas vezes
     const dup = await one<{ id: string }>(`select id from purchases where (nfce_key=$1 or (business_id=$2 and nf_number=$3)) and status <> 'rejected'`, [k.key, biz.id, String(Number(k.number))], c);
@@ -211,9 +211,9 @@ export async function submitPhotoClaim(consumerId: string, input: { kitCode: str
     await claimGuards(c, consumerId, now);
     const biz = await one<{ id: string; name: string; owner_id: string; status: string }>('select id, name, owner_id, status from businesses where kit_code=$1', [String(input.kitCode || '').toUpperCase()], c);
     if (!biz) throw new UserError('Loja não encontrada. Aponte a câmera para o QR do OffSmart no caixa.');
-    if (biz.status !== 'active') throw new UserError('Esta loja está com o cashback pausado.');
+    if (biz.status !== 'active') throw new UserError('Esta loja está com os descontos pausados.');
     const bSub = await subscriptionState(c, { businessId: biz.id }, now);
-    if (!bSub.ok) throw new UserError('Esta loja está com o cashback pausado.');
+    if (!bSub.ok) throw new UserError('Esta loja está com os descontos pausados.');
     const dup = await one(`select 1 from purchases where business_id=$1 and nf_number=$2 and status <> 'rejected'`, [biz.id, nf], c);
     if (dup) throw new UserError('Esta nota já foi lançada.');
     const samePhoto = await one(`select 1 from claim_photos where sha256=$1`, [sha], c);

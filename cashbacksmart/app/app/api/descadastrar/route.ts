@@ -21,8 +21,8 @@ function appeal(token: string, name: string, role: string) {
     role === 'consumer'
       ? `<img src="/mascote.png" alt="" width="120" height="120" style="border-radius:24px">
          <p style="font-size:20px;margin:0 0 8px"><strong>${first}, antes de ir embora...</strong></p>
-         <p>A gente se esforça tanto! Só manda o que vale a pena, e as ofertas das lojas do seu bairro <strong>só chegam para quem está na lista</strong>. Sem elas, o cashback em dobro passa e você nem fica sabendo. 😢</p>
-         <p>O seu cashback está aqui, olhando pela janela, esperando você voltar. Vai mesmo deixar ele sozinho?</p>
+         <p>A gente se esforça tanto! Só manda o que vale a pena, e as ofertas das lojas do seu bairro <strong>só chegam para quem está na lista</strong>. Sem elas, o desconto em dobro passa e você nem fica sabendo. 😢</p>
+         <p>Seus descontos estão aqui, olhando pela janela, esperando você voltar. Vai mesmo deixar tudo sozinho?</p>
          <p style="color:#6B7280;font-size:14px">Prometemos não encher. Palavra de OffSmart. 🤞</p>`
       : `<img src="/mascote.png" alt="" width="120" height="120" style="border-radius:24px">
          <p style="font-size:20px;margin:0 0 8px"><strong>${first}, a sua loja e a gente somos um time!</strong></p>

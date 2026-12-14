@@ -4,9 +4,9 @@ import { Calculator } from './Calculator';
 import './landing.css';
 
 export const metadata = {
-  title: 'OffSmart — compra no bairro, dinheiro de volta',
+  title: 'OffSmart — clube de descontos no comércio do seu bairro',
   description: 'Padaria, farmácia, salão, mercado: as lojas da sua cidade devolvem parte do que você gasta. Grátis para você.',
-  openGraph: { title: 'OffSmart — compra no bairro, dinheiro de volta', description: 'Grátis. Cashback em todo o comércio da sua cidade.', images: ['/og.png'] },
+  openGraph: { title: 'OffSmart — clube de descontos no comércio do seu bairro', description: 'Grátis. Descontos exclusivos em todo o comércio da sua cidade.', images: ['/og.png'] },
 };
 
 const lines = [
@@ -36,9 +36,9 @@ export default function Landing() {
           <h1 className="lp-h1">
             Compra no bairro.
             <br />
-            Dinheiro de volta.
+            Descontos exclusivos.
           </h1>
-          <p className="lp-lead">Padaria, farmácia, salão, mercado: as lojas da sua cidade devolvem parte do que você gasta, e o saldo vira desconto na próxima compra.</p>
+          <p className="lp-lead">Padaria, farmácia, salão, mercado: as lojas da sua cidade oferecem descontos para você aproveitar na próxima compra.</p>
           <div className="row">
             <Link href="/cadastro" className="btn">
               Criar conta grátis
@@ -51,7 +51,7 @@ export default function Landing() {
         </div>
 
         <img src="/mascote.png" alt="Mascote do OffSmart" className="lp-mascote" width={320} height={320} />
-        <figure className="lp-ticket" aria-label="Exemplo de cashback em um mês">
+        <figure className="lp-ticket" aria-label="Exemplo de descontos em um mês">
           <div className="lp-ticket-head">
             <strong>CUPOM DO MÊS</strong>
             <span>Maringá · outubro</span>
@@ -88,7 +88,7 @@ export default function Landing() {
             </li>
             <li>
               <h3>Mostre seu código no caixa</h3>
-              <p>A loja digita seu código ou CPF junto com o valor. O cashback cai na hora na sua carteira.</p>
+              <p>A loja digita seu código ou CPF junto com o valor. O desconto cai na hora na sua carteira.</p>
             </li>
             <li>
               <h3>Use o saldo na próxima compra</h3>
@@ -102,7 +102,7 @@ export default function Landing() {
         <div>
           <h2 className="lp-h2">Grátis para você. E cliente novo ganha mais.</h2>
           <p>
-            Muitas lojas dão cashback maior na sua primeira compra, como 30% de volta. Se a loja esquecer de lançar, você envia a nota fiscal pelo app. Quer que o saldo nunca
+            Muitas lojas dão desconto maior na sua primeira compra, como 30% de desconto na próxima compra. Se a loja esquecer de lançar, você envia a nota fiscal pelo app. Quer que o saldo nunca
             vença? O Premium custa R$ 4 por mês.
           </p>
         </div>
@@ -118,11 +118,11 @@ export default function Landing() {
         <div className="wrap lp-split">
           <div>
             <LaunchPromo />
-            <h2 className="lp-h2" style={{ marginTop: 18 }}>Para empresas: 30 dias sem mensalidade, depois R$ 49,90 por mês e nenhuma taxa sobre o cashback.</h2>
-            <p>Sem maquininha nova e sem integração. O caixa lê o QR do cliente pelo celular. Você decide o cashback: valor fixo ou percentual, promoção para clientes novos, por dia da semana, com teto e validade.</p>
+            <h2 className="lp-h2" style={{ marginTop: 18 }}>Para empresas: 30 dias sem mensalidade, depois R$ 49,90 por mês e nenhuma taxa sobre o desconto.</h2>
+            <p>Sem maquininha nova e sem integração. O caixa lê o QR do cliente pelo celular. Você decide o desconto: valor fixo ou percentual, promoção para clientes novos, por dia da semana, com teto e validade.</p>
             <ul className="lp-checks light">
               <li>30 dias sem mensalidade, depois R$ 49,90 por mês</li>
-              <li>Sem taxa sobre o cashback que o cliente usar na sua loja</li>
+              <li>Sem taxa sobre o desconto que o cliente usar na sua loja</li>
               <li>Promoção de boas-vindas para atrair clientes novos</li>
               <li>Kit do caixa com QR: o cliente cadastra a nota sozinho, pelo QR do cupom ou por foto</li>
               <li>Captação de clientes: páginas de oferta que mandam contatos para o seu WhatsApp</li>
@@ -143,16 +143,16 @@ export default function Landing() {
         <h2 className="lp-h2">Perguntas frequentes</h2>
         <div className="lp-faq">
           <details>
-            <summary>O cashback é dinheiro de verdade?</summary>
-            <p>É crédito de desconto na loja que te deu o cashback. Na próxima compra lá, você usa o saldo e paga menos.</p>
+            <summary>O desconto é dinheiro de verdade?</summary>
+            <p>É um desconto para usar na loja que o ofereceu. Na próxima compra lá, você usa o saldo e paga menos.</p>
           </details>
           <details>
             <summary>Posso usar o saldo de uma loja em outra?</summary>
-            <p>Não. Cada loja financia o próprio cashback, então o saldo vale nela. Na carteira você vê o saldo de cada uma.</p>
+            <p>Não. Cada loja financia o próprio desconto, então o saldo vale nela. Na carteira você vê o saldo de cada uma.</p>
           </details>
           <details>
             <summary>A loja esqueceu de lançar minha compra. E agora?</summary>
-            <p>No app, toque em "Enviar nota fiscal" e leia o QR do cupom. A loja confirma e o cashback cai na sua carteira. Cada nota vale uma vez só.</p>
+            <p>No app, toque em "Enviar nota fiscal" e leia o QR do cupom. A loja confirma e o desconto cai na sua carteira. Cada nota vale uma vez só.</p>
           </details>
           <details>
             <summary>A loja precisa de equipamento?</summary>
@@ -160,7 +160,7 @@ export default function Landing() {
           </details>
           <details>
             <summary>Quanto a empresa paga, de verdade?</summary>
-            <p>Nos 30 primeiros dias, nada. Depois, R$ 49,90 por mês, e só. Não cobramos taxa sobre o cashback que seus clientes usarem.</p>
+            <p>Nos 30 primeiros dias, nada. Depois, R$ 49,90 por mês, e só. Não cobramos taxa sobre o desconto que seus clientes usarem.</p>
           </details>
         </div>
       </section>

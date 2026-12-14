@@ -4,7 +4,7 @@ Regra: uma tarefa por vez. Nunca cole senha, chave ou token no chat; digite dire
 
 ## Já feito
 - [x] Site no ar em https://offsmart.com.br (Vercel) e banco Supabase "OffSmart" conectado (`/api/health` ok).
-- [x] Modelo comercial: 30 dias grátis, depois R$ 49,90/mês, **sem taxa sobre o cashback** (12/12/2026).
+- [x] Modelo comercial: 30 dias grátis, depois R$ 49,90/mês, **sem taxa sobre o desconto** (12/12/2026).
 - [x] OffSmart Ads (código pronto): libera com 500 clientes na base; pré-pago por mensagem; revisão automática; o dono aprova; agendamento; 1ª campanha grátis.
 - [x] Termos/privacidade com cláusula de promoções (app, e-mail, SMS, WhatsApp, Telegram) e aceite registrado com data e versão.
 - [x] Aba Ofertas no app do cliente; landing com 30 dias; contrato da loja em minuta.
@@ -28,7 +28,7 @@ Os detalhes de cada item estão nas fases abaixo (textos antigos de 23/10/2026; 
 
 ## Fase 1: decisões (hoje, 10 minutos)
 
-- [x] ~~**1. Taxa de 20%.**~~ Removida em 12/12/2026. Com 20% de taxa, uma loja que dá 20% de cashback paga 4% da venda (não 8%). O de 30% na primeira compra fica em 6%. Se quiser outro percentual, é só trocar `CASHBACK_FEE_BPS` (2000 = 20%). Responda: mantém 20%?
+- [x] ~~**1. Taxa de 20%.**~~ Removida em 12/12/2026. Com 20% de taxa, uma loja que dá 20% de desconto paga 4% da venda (não 8%). O de 30% na primeira compra fica em 6%. Se quiser outro percentual, é só trocar `CASHBACK_FEE_BPS` (2000 = 20%). Responda: mantém 20%?
 - [ ] **2. Abrir o PR.** Peça "abre o PR do OffSmart" e revise. Ele mexe em banco (migração 008) e cobrança, então fica com você decidir.
 - [ ] **3. Dra. Roberta.** Mandar `docs/legal/CONTRATO-LOJA-CASHBACKSMART.md` (os 7 pontos no fim do arquivo) e o texto da página `/termos`.
 
@@ -137,14 +137,14 @@ Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que lig
 
 ### Riscos que continuam abertos
 
-- **Apple e o Premium.** O texto de `mobile/LOJAS.md` e o plano v1 dizem que o app se encaixa na regra 3.1.3(e). O Premium (saldo que nunca vence) é um recurso digital, então a Apple pode exigir o pagamento deles (15% a 30%). O código já esconde a oferta no iPhone; vale decidir com a Dra. Roberta antes de enviar o app.
+- **Apple e o Premium.** O texto de `mobile/LOJAS.md` e o plano v1 dizem que o app se encaixa na regra 3.1.3(e). O Premium (descontos que nunca vencem) é um recurso digital, então a Apple pode exigir o pagamento deles (15% a 30%). O código já esconde a oferta no iPhone; vale decidir com a Dra. Roberta antes de enviar o app.
 - **Saldo de cashback.** Validar com advogado que não vira conta de pagamento regulada pelo Banco Central.
 - **Nada disso foi publicado.** Nenhum recurso pago foi criado e nenhuma chave foi usada.
 
 
-## Trava de cashback e aviso legal (12/12/2026)
-- Cashback nunca passa de 50% da compra (`MAX_CASHBACK_BPS`=5000) nem de R$ 1.000 por compra (`MAX_CASHBACK_PER_PURCHASE_CENTS`, a confirmar). Loja escolhe o percentual em seletor.
-- E-mail a cada cashback: cliente, loja e plataforma (`PLATFORM_NOTICE_EMAIL`, senão os administradores).
+## Trava de desconto e aviso legal (12/12/2026)
+- Desconto nunca passa de 50% da compra (`MAX_CASHBACK_BPS`=5000) nem de R$ 1.000 por compra (`MAX_CASHBACK_PER_PURCHASE_CENTS`, a confirmar). Loja escolhe o percentual em seletor.
+- E-mail a cada desconto concedido: cliente, loja e plataforma (`PLATFORM_NOTICE_EMAIL`, senão os administradores).
 - Aviso legal no cadastro do cliente (termos 3.1, versão v3-2026-12). **[Dra. Roberta]** revisar a renúncia a ações judiciais: não afasta direitos do consumidor (CDC art. 51).
 
 ## Cobrança recorrente no cartão (14/12/2026)

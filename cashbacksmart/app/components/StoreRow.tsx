@@ -24,7 +24,7 @@ export function StoreRow({ b, href }: { b: { id: string; name: string; category:
         <span className="offer">
           {b.best_rule?.restricted ? <small>até</small> : null}
           {offer}
-          <small>de volta</small>
+          <small>de desconto</small>
         </span>
       )}
     </Link>

@@ -50,7 +50,7 @@ export default async function Conta() {
       </section>
 
       <section className="card">
-        <h2>Avisos do seu cashback</h2>
+        <h2>Avisos dos seus descontos</h2>
         <p className="muted">Avisamos por e-mail quando cai cashback, quando a loja confirma sua nota e antes do saldo vencer. Escolha também um canal no celular:</p>
         <form action={notifyChannelAction} className="row">
           <select key={extra?.notify_channel || "whatsapp"} name="channel" defaultValue={extra?.notify_channel || "whatsapp"} aria-label="Canal de aviso" style={{ width: 'auto' }}>
@@ -95,7 +95,7 @@ export default async function Conta() {
       <section className="card">
         <h2>Ofertas por e-mail</h2>
         <p className="muted">As ofertas das lojas sempre aparecem no app. Por e-mail é opcional.</p>
-        {u!.email_optin && <p className="muted"><strong>Vai mesmo nos deixar? 🥺</strong> São as ofertas por e-mail que avisam o dia do cashback em dobro e o saldo que está vencendo. A gente promete não encher, e vai sentir sua falta.</p>}
+        {u!.email_optin && <p className="muted"><strong>Vai mesmo nos deixar? 🥺</strong> São as ofertas por e-mail que avisam o dia do desconto em dobro e o saldo que está vencendo. A gente promete não encher, e vai sentir sua falta.</p>}
         <form action={emailOptinAction}>
           {u!.email_optin ? (
             <button className="btn ghost sm" name="optin" value="0">

@@ -1,6 +1,6 @@
 > Versão 1 do plano (15/10/2026), escrita com o modelo antigo de preços (cliente R$ 4/mês, loja R$ 50/mês + 30 dias grátis). O modelo atual (modelo C) está em HANDOFF.md.
 
-# Plano de Negócios — App de Cashback Universal
+# Plano de Negócios — App de Descontos Universal
 
 Oct 15, 2026 · @Robson Ravel De Oliveira
 
@@ -17,7 +17,7 @@ A meta de 5 milhões de assinantes vira R$ 240 milhões/ano só em assinaturas d
 
 ## Mercado e concorrência
 
-A ideia já existe em partes, mas ninguém domina o formato "qualquer loja, de qualquer tamanho, cria seu próprio cashback numa rede comum". Pesquisa da ABEMF aponta cashback como o benefício de fidelidade preferido de um terço dos brasileiros.
+A ideia já existe em partes, mas ninguém domina o formato "qualquer loja, de qualquer tamanho, cria seu próprio clube de descontos numa rede comum". Pesquisa da ABEMF aponta cashback como o benefício de fidelidade preferido de um terço dos brasileiros.
 
 | Player | Modelo | Escala | Lição para nós |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Escala por anúncio e indicação, sem vendedores: a loja se cadastra sozinha pe
 
 Motores de aquisição, do mais barato ao mais caro:
 
-- **Cartaz "Aqui tem cashback" e QR no caixa**, gerado no painel da loja.
+- **Cartaz "Aqui tem desconto" e QR no caixa**, gerado no painel da loja.
 - **Indicação premiada:** 1 mês grátis para quem indica, 30 dias extras para o indicado.
 - **Lojista que chama os próprios clientes**, com campanha local inclusa.
 - **Meta e TikTok:** roteiros e peças prontos, otimizados por custo por assinante, não por clique.
@@ -87,7 +87,7 @@ O maior risco é o saldo de cashback: guardar dinheiro de milhões de pessoas po
 | Descasamento de caixa (o que derrubou a Beblue) | Cashback só é liberado depois que a empresa pagou; nada de antecipar com caixa próprio |
 | Aceite obrigatório de propaganda (LGPD) | Anúncio dentro do app como parte do serviço; WhatsApp, SMS e e-mail com opt-in separado e revogável |
 | Cobrança anual adiantada (CDC) | Arrependimento em 7 dias com reembolso integral; cancelamento depois com regra clara de devolução proporcional |
-| Fraude (compras falsas para gerar cashback) | Validação por nota fiscal (QR da NFC-e), limites por CPF e análise de padrão |
+| Fraude (compras falsas para gerar desconto) | Validação por nota fiscal (QR da NFC-e), limites por CPF e análise de padrão |
 | Taxas das lojas de apps sobre assinatura | Cobrança preferencial via site (Pix/cartão), onde as regras da Apple e do Google permitirem |
 
 ## Robôs, investimento e KPIs
@@ -98,7 +98,7 @@ Zero funcionários: cada função vira um robô já construído no app.
 | --- | --- |
 | Atendimento | IA no app e no WhatsApp, com acesso a saldo, faturas e lojas; o que ela não resolve fica registrado para melhorar as respostas |
 | Cobrança | Faturas automáticas, link de Pix/boleto/cartão, baixa pelo webhook, lembretes e pausa por atraso |
-| Antifraude | Varredura diária; pausa sozinho a loja que lança cashback para a própria equipe e avisa o dono |
+| Antifraude | Varredura diária; pausa sozinho a loja que lança desconto para a própria equipe e avisa o dono |
 | Moderação | Bloqueia campanha com golpe, aposta, conteúdo proibido ou cara de spam antes do envio |
 | Monitoramento | Verifica o sistema a cada 10 minutos, publica aviso de instabilidade no app e alerta por e-mail |
 | Segurança | 2FA, captcha, bloqueio após 5 senhas erradas, alerta de acesso novo, análise automática de vulnerabilidades |

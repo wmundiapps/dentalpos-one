@@ -2,7 +2,7 @@ import { brl, pct, WEEKDAYS, dateBR } from '@/lib/format';
 
 export function ruleSummary(r: any) {
   const parts: string[] = [];
-  parts.push(r.kind === 'percent' ? `${pct(r.value)} de volta` : `${brl(r.value)} de volta por compra`);
+  parts.push(r.kind === 'percent' ? `${pct(r.value)} de desconto na próxima compra` : `${brl(r.value)} de desconto por compra`);
   if (r.audience === 'new_customer') parts.push(r.new_window_days ? `para clientes novos nos primeiros ${r.new_window_days} dias` : 'para clientes novos, na primeira compra');
   if (Number(r.min_purchase_cents) > 0) parts.push(`em compras a partir de ${brl(r.min_purchase_cents)}`);
   if (r.max_cashback_cents != null) parts.push(`até ${brl(r.max_cashback_cents)} por compra`);

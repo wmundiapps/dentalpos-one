@@ -266,7 +266,7 @@ export async function registerPurchase(input: PurchaseInput, now = new Date()) {
         rule = best.rule;
       }
     } else {
-      warning = 'A assinatura do cliente está vencida: a compra foi registrada sem cashback.';
+      warning = 'A assinatura do cliente está vencida: a compra foi registrada sem desconto.';
     }
     const fee = feeFor(cashback, redeemed, bSub.trial);
 
@@ -442,10 +442,10 @@ export type RuleInput = {
 
 function validateRule(r: RuleInput) {
   if (!r.title || r.title.trim().length < 2) throw new UserError('Dê um nome para a regra');
-  if (!['fixed', 'percent'].includes(r.kind)) throw new UserError('Tipo de cashback inválido');
-  if (!Number.isInteger(r.value) || r.value <= 0) throw new UserError('Informe o valor do cashback');
-  if (r.kind === 'percent' && r.value < config.minCashbackBps) throw new UserError('O cashback mínimo é de 0,5% da compra');
-  if (r.kind === 'percent' && r.value > config.maxCashbackBps) throw new UserError(`O cashback não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
+  if (!['fixed', 'percent'].includes(r.kind)) throw new UserError('Tipo de desconto inválido');
+  if (!Number.isInteger(r.value) || r.value <= 0) throw new UserError('Informe o valor do desconto');
+  if (r.kind === 'percent' && r.value < config.minCashbackBps) throw new UserError('O desconto mínimo é de 0,5% da compra');
+  if (r.kind === 'percent' && r.value > config.maxCashbackBps) throw new UserError(`O desconto não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   if ((r.releaseDays ?? 0) < 0 || (r.releaseDays ?? 0) > 60) throw new UserError('Carência deve ser de 0 a 60 dias');
   if ((r.expiresDays ?? config.defaultExpiresDays) < config.minExpiresDays || (r.expiresDays ?? config.defaultExpiresDays) > 730) throw new UserError(`A validade do saldo deve ser de ${config.minExpiresDays} a 730 dias`);
   if (r.audience && !['all', 'new_customer'].includes(r.audience)) throw new UserError('Público inválido');

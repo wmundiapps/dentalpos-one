@@ -16,7 +16,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
           <img src="/logo.svg" alt="OffSmart" className="logo" />
         </Link>
         <h1>Crie sua conta</h1>
-        <p className="muted">Grátis. Ganhe dinheiro de volta nas lojas da sua cidade.</p>
+        <p className="muted">Grátis. Aproveite descontos exclusivos nas lojas da sua cidade.</p>
         <ActionForm action={signupConsumerAction}>
           {sp.volta && <input type="hidden" name="volta" value={sp.volta} />}
           <Field label="Nome completo" name="name" autoComplete="name" required />
@@ -39,7 +39,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
             <label className="check">
               <input type="checkbox" name="acceptAds" required />
               <span>
-                Aceito receber promoções do OffSmart e das empresas participantes no app e também por e-mail, SMS, WhatsApp e Telegram, além de avisos do meu cashback, e concordo com os <Link href="/termos#privacidade">termos de uso e privacidade</Link>. Posso cancelar quando quiser.
+                Aceito receber promoções do OffSmart e das empresas participantes no app e também por e-mail, SMS, WhatsApp e Telegram, além de avisos dos meus descontos, e concordo com os <Link href="/termos#privacidade">termos de uso e privacidade</Link>. Posso cancelar quando quiser.
               </span>
             </label>
           </div>

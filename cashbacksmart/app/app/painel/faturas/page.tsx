@@ -21,7 +21,7 @@ export default async function Faturas() {
           <strong>{describeSubscription(sub)}</strong>
         </p>
         <p className="muted">
-          {Math.round(config.businessTrialDays / 30)} meses sem mensalidade; depois {brl(config.businessMonthlyCents)} por mês. Taxa de {config.cashbackFeeBps / 100}% só sobre o cashback que o cliente usar na
+          {Math.round(config.businessTrialDays / 30)} meses sem mensalidade; depois {brl(config.businessMonthlyCents)} por mês. Taxa de {config.cashbackFeeBps / 100}% só sobre o desconto que o cliente usar na
           sua loja. Tudo numa fatura só, emitida no dia 1º de cada mês pelo que foi usado no mês anterior (Pix, boleto ou cartão). Campanhas locais por e-mail inclusas ({config.localCampaignsPerMonth} por mês).
         </p>
         <CancelGuarantee />

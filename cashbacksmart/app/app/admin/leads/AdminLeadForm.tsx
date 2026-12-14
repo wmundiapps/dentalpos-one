@@ -9,7 +9,7 @@ export function AdminLeadForm() {
     <ActionForm action={adminLeadPageAction} resetOnOk>
       <div className="field">
         <label htmlFor="al-title">Título</label>
-        <input id="al-title" name="title" maxLength={80} placeholder="ex.: Academias em Maringá com cashback" required />
+        <input id="al-title" name="title" maxLength={80} placeholder="ex.: Academias em Maringá com desconto" required />
       </div>
       <div className="field">
         <label htmlFor="al-offer">Oferta</label>

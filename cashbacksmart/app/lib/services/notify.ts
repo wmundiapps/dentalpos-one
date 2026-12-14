@@ -16,7 +16,7 @@ export function plainHtml(title: string, text: string, cta?: { label: string; ur
   return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#EEF3FF;font-family:Arial,Helvetica,sans-serif;color:#1B2A6B">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#1B2A6B;padding:14px 24px;color:#fff;font-size:20px;font-weight:bold"><img src="${process.env.APP_URL || 'https://offsmart.com.br'}/mascote.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px">cashback<span style="color:#FFB627">smart</span></td></tr>
+<tr><td style="background:#1B2A6B;padding:14px 24px;color:#fff;font-size:20px;font-weight:bold"><img src="${process.env.APP_URL || 'https://offsmart.com.br'}/mascote.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px">Off<span style="color:#FFB627">Smart</span></td></tr>
 <tr><td style="padding:24px"><h1 style="margin:0 0 16px;font-size:22px">${escapeHtml(title)}</h1>${body}
 ${cta ? `<p style="margin:18px 0 0"><a href="${cta.url}" style="display:inline-block;background:#12A150;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">${escapeHtml(cta.label)}</a></p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
@@ -38,12 +38,12 @@ export async function welcome(userId: string, role: 'consumer' | 'business') {
   const first = u.name.split(' ')[0];
   if (role === 'consumer') {
     const { queueMessage } = await import('./messages');
-    await queueMessage(userId, `bem-vindo(a), ${first}! Sua conta é grátis. No caixa, mostre seu código ${u.member_code} ou informe seu CPF e ganhe cashback. Lojas perto de você: ${config.appUrl}/app/lojas`, 'welcome');
+    await queueMessage(userId, `bem-vindo(a), ${first}! Sua conta é grátis. No caixa, mostre seu código ${u.member_code} ou informe seu CPF e aproveite descontos exclusivos. Lojas perto de você: ${config.appUrl}/app/lojas`, 'welcome');
   }
   if (role === 'consumer')
     await queueEmail(userId, u.email, `Bem-vindo ao OffSmart, ${first}!`, `Sua conta é grátis.\n\nNo caixa das lojas participantes, mostre seu código ${u.member_code} ou informe seu CPF. O cashback cai na hora na sua carteira. Se a loja esquecer, envie a nota fiscal pelo app.\n\nQuer que seu saldo nunca vença? Assine o Premium por ${brl(config.premiumMonthlyCents)} por mês.`, 'welcome', { label: 'Ver lojas perto de mim', url: `${config.appUrl}/app/lojas` });
   else
-    await queueEmail(userId, u.email, `Sua loja está no OffSmart, ${first}!`, `Seus ${Math.round(config.businessTrialDays / 30)} meses sem mensalidade começaram.\n\nPara começar:\n1. Crie uma promoção de boas-vindas para clientes novos (ex.: 30% na primeira compra).\n2. Lance as compras em "Lançar compra" com o QR ou CPF do cliente.\n3. Envie uma campanha para os clientes da sua cidade (4 por mês inclusas).\n\nVocê paga ${config.cashbackFeeBps / 100}% só do cashback que o cliente usar. Depois de ${Math.round(config.businessTrialDays / 30)} meses, a mensalidade é ${brl(config.businessMonthlyCents)}.`, 'welcome', { label: 'Abrir meu painel', url: `${config.appUrl}/painel` });
+    await queueEmail(userId, u.email, `Sua loja está no OffSmart, ${first}!`, `Seus ${Math.round(config.businessTrialDays / 30)} meses sem mensalidade começaram.\n\nPara começar:\n1. Crie uma promoção de boas-vindas para clientes novos (ex.: 30% na primeira compra).\n2. Lance as compras em "Lançar compra" com o QR ou CPF do cliente.\n3. Envie uma campanha para os clientes da sua cidade (4 por mês inclusas).\n\nVocê paga ${config.cashbackFeeBps / 100}% só do desconto que o cliente usar. Depois de ${Math.round(config.businessTrialDays / 30)} meses, a mensalidade é ${brl(config.businessMonthlyCents)}.`, 'welcome', { label: 'Abrir meu painel', url: `${config.appUrl}/painel` });
 }
 
 /** Avisa faturas novas (chamado pela rotina de cobrança) */
@@ -71,7 +71,7 @@ export async function dailyReminders(now = new Date()) {
   for (const s of ending) {
     if (!(await once('trial_ending', s.id))) continue;
     if (s.plan !== 'business') continue;
-    const price = `${brl(config.businessMonthlyCents)}/mês + ${config.cashbackFeeBps / 100}% do cashback que o cliente usar`;
+    const price = `${brl(config.businessMonthlyCents)}/mês + ${config.cashbackFeeBps / 100}% do desconto que o cliente usar`;
     await queueEmail(s.uid, s.email, 'Seu período sem mensalidade termina em breve', `Olá, ${s.name.split(' ')[0]}.\n\nSeu período sem mensalidade termina em ${dateBR(s.trial_ends_at)}. Depois, a assinatura fica em ${price}. Se não quiser continuar, cancele pelo painel antes dessa data.`, 'trial');
     sent++;
   }
@@ -83,7 +83,7 @@ export async function dailyReminders(now = new Date()) {
   );
   for (const i of overdue) {
     if (!(await once('overdue', i.id))) continue;
-    await queueEmail(i.uid, i.email, 'Fatura OffSmart em atraso', `Olá, ${i.name.split(' ')[0]}.\n\nSua fatura de ${brl(i.amount_cents)} venceu. Enquanto ela estiver em aberto, o cashback fica pausado. Pague em um minuto pelo link.`, 'overdue', { label: 'Pagar agora', url: i.payment_url || `${config.appUrl}/entrar` });
+    await queueEmail(i.uid, i.email, 'Fatura OffSmart em atraso', `Olá, ${i.name.split(' ')[0]}.\n\nSua fatura de ${brl(i.amount_cents)} venceu. Enquanto ela estiver em aberto, os descontos ficam pausados. Pague em um minuto pelo link.`, 'overdue', { label: 'Pagar agora', url: i.payment_url || `${config.appUrl}/entrar` });
     sent++;
   }
   return sent;

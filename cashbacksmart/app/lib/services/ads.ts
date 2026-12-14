@@ -55,7 +55,7 @@ export async function buyAdsCredit(businessId: string, actorId: string, amountCe
       [businessId, amountCents, iso(new Date(now.getTime() + config.invoiceDueDays * DAY)), now],
       c,
     );
-    await c.query(`insert into invoice_items (invoice_id, kind, description, amount_cents) values ($1,'ads_credit',$2,$3)`, [inv!.id, 'Crédito OffSmart Ads (pré-pago)', amountCents]);
+    await c.query(`insert into invoice_items (invoice_id, kind, description, amount_cents) values ($1,'ads_credit',$2,$3)`, [inv!.id, 'Recarga OffSmart Ads (pré-pago)', amountCents]);
     await c.query('insert into ads_topups (business_id, invoice_id, amount_cents) values ($1,$2,$3)', [businessId, inv!.id, amountCents]);
     return inv!.id;
   });
@@ -113,12 +113,12 @@ export async function approveAdsCampaign(campaignId: string, businessId: string,
     if (cost > 0) {
       const w = await one<{ balance_cents: string }>('select balance_cents from ads_wallets where business_id=$1 for update', [businessId], c);
       const bal = Number(w?.balance_cents || 0);
-      if (bal < cost) throw new UserError(`Saldo insuficiente: o envio custa ${brl(cost)} e você tem ${brl(bal)}. Recarregue o Ads.`);
+      if (bal < cost) throw new UserError(`Recarga insuficiente: o envio custa ${brl(cost)} e você tem ${brl(bal)} disponível. Recarregue o Ads.`);
       await c.query('update ads_wallets set balance_cents = balance_cents - $2 where business_id=$1', [businessId, cost]);
       await c.query(`insert into ads_ledger (business_id, kind, amount_cents, campaign_id) values ($1,'spend',$2,$3)`, [businessId, -cost, campaignId]);
     }
     const offerRow = await one<{ kind: string; value: number }>(`select kind, value from cashback_rules where business_id=$1 and active order by case when kind='percent' then value*100 else value end desc limit 1`, [businessId], c);
-    const offer = offerRow ? (offerRow.kind === 'percent' ? `${offerRow.value / 100}% de cashback nas suas compras` : `${brl(offerRow.value)} de cashback por compra`) : null;
+    const offer = offerRow ? (offerRow.kind === 'percent' ? `${offerRow.value / 100}% de desconto para as suas compras` : `${brl(offerRow.value)} de desconto por compra`) : null;
     const html = campaignHtml({ businessName: biz!.name, city: `${biz!.city}/${biz!.state}`, subject: camp.subject, body: camp.body, offer, unsubscribeUrl: '{{UNSUB}}' });
     const sendAfter = camp.scheduled_at && new Date(camp.scheduled_at) > now ? camp.scheduled_at : now;
     for (const a of audience) {

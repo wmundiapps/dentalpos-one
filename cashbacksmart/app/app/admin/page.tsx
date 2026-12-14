@@ -16,7 +16,7 @@ export default async function Admin() {
     ['Recebido no mês', brl(s.paid_month)],
     ['A receber', brl(s.pending_total)],
     ['Compras registradas', n(s.purchases)],
-    ['Cashback concedido', brl(s.cashback_total)],
+    ['Desconto concedido', brl(s.cashback_total)],
     ['E-mails enviados', n(s.emails_sent)],
   ];
   return (

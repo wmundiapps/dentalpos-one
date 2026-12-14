@@ -1,7 +1,7 @@
 {
   "name": "OffSmart",
   "short_name": "OffSmart",
-  "description": "Cashback no comércio do seu bairro",
+  "description": "Clube de descontos no comércio do seu bairro",
   "start_url": "/app",
   "display": "standalone",
   "theme_color": "#1B2A6B",

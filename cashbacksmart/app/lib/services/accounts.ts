@@ -43,7 +43,7 @@ export const consumerSchema = z.object({
   cpf: z.string().transform(onlyDigits).refine(isValidCPF, 'CPF inválido'),
   referral: z.string().trim().toUpperCase().optional().or(z.literal('')),
   acceptAds: z.literal(true, { message: 'Para participar, é preciso aceitar receber ofertas das empresas participantes' }),
-  acceptCashbackTerms: z.literal(true, { message: 'Para participar, é preciso aceitar o aviso legal sobre o cashback' }),
+  acceptCashbackTerms: z.literal(true, { message: 'Para participar, é preciso aceitar o aviso legal sobre os descontos' }),
 });
 
 export const businessSchema = z.object({
@@ -54,7 +54,7 @@ export const businessSchema = z.object({
   address: z.string().trim().optional().default(''),
   neighborhood: z.string().trim().optional().default(''),
   cashbackKind: z.enum(['fixed', 'percent']),
-  cashbackValue: z.number().int().positive('Informe o valor do cashback'),
+  cashbackValue: z.number().int().positive('Informe o valor do desconto'),
   welcome: z
     .object({ kind: z.enum(['fixed', 'percent']), value: z.number().int().positive('Informe o valor da promoção de boas-vindas'), windowDays: z.number().int().min(1).max(365).nullable() })
     .nullable()
@@ -152,8 +152,8 @@ export async function createBusinessFor(c: PoolClient, ownerId: string, d: { bus
   if (!d.cnpj || !isValidCNPJ(d.cnpj)) throw new UserError('Informe um CNPJ válido (usado para reconhecer as notas fiscais da loja)');
   const dup = await one('select 1 from businesses where cnpj = $1', [d.cnpj], c);
   if (dup) throw new UserError('Já existe uma empresa com este CNPJ');
-  if (d.cashbackKind === 'percent' && d.cashbackValue < config.minCashbackBps) throw new UserError('O cashback mínimo é de 0,5% da compra');
-  if (d.cashbackKind === 'percent' && d.cashbackValue > config.maxCashbackBps) throw new UserError(`O cashback não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
+  if (d.cashbackKind === 'percent' && d.cashbackValue < config.minCashbackBps) throw new UserError('O desconto mínimo é de 0,5% da compra');
+  if (d.cashbackKind === 'percent' && d.cashbackValue > config.maxCashbackBps) throw new UserError(`O desconto não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   if (d.welcome && d.welcome.kind === 'percent' && d.welcome.value > config.maxCashbackBps) throw new UserError(`A promoção não pode passar de ${config.maxCashbackBps / 100}% do valor da compra`);
   const b = await one<{ id: string }>(
     `insert into businesses (owner_id, name, cnpj, category, address, neighborhood, city, state, phone)
@@ -165,7 +165,7 @@ export async function createBusinessFor(c: PoolClient, ownerId: string, d: { bus
   await c.query(`insert into business_members (business_id, user_id, role) values ($1,$2,'owner')`, [businessId, ownerId]);
   await c.query(
     `insert into cashback_rules (business_id, title, kind, value) values ($1,$2,$3,$4)`,
-    [businessId, d.cashbackKind === 'percent' ? 'Cashback em todas as compras' : 'Cashback fixo por compra', d.cashbackKind, d.cashbackValue],
+    [businessId, d.cashbackKind === 'percent' ? 'Desconto em todas as compras' : 'Desconto fixo por compra', d.cashbackKind, d.cashbackValue],
   );
   if (d.welcome) {
     const title = d.welcome.windowDays ? `Boas-vindas: primeiros ${d.welcome.windowDays} dias` : 'Boas-vindas: primeira compra';

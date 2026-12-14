@@ -44,7 +44,7 @@ export default async function Ads() {
             <ActionForm action={adsCreateAction} resetOnOk>
               <div className="field">
                 <label htmlFor="a-subject">Assunto</label>
-                <input id="a-subject" name="subject" maxLength={120} placeholder="ex.: Sexta tem 15% de volta no açaí" required />
+                <input id="a-subject" name="subject" maxLength={120} placeholder="ex.: Sexta tem 15% de desconto no açaí" required />
               </div>
               <div className="field">
                 <label htmlFor="a-body">Mensagem</label>

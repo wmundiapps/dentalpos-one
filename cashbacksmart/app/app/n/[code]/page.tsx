@@ -8,7 +8,7 @@ import { ClaimForm } from '@/app/app/nota/ClaimForm';
 import { PhotoClaimForm } from './PhotoClaimForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Ganhe cashback nesta compra' };
+export const metadata = { title: 'Ganhe desconto nesta compra' };
 
 /** Página do QR impresso no caixa: o cliente cadastra a nota desta loja */
 export default async function Caixa({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ modo?: string }> }) {
@@ -22,7 +22,7 @@ export default async function Caixa({ params, searchParams }: { params: Promise<
     `select kind, value from cashback_rules where business_id=$1 and active and audience='all' and weekdays is null and (ends_at is null or ends_at >= current_date) order by (kind='percent') desc, value desc limit 1`,
     [biz.id],
   );
-  const offer = best ? (best.kind === 'percent' ? `${(best.value / 100).toLocaleString('pt-BR')}% de volta` : `R$ ${(best.value / 100).toFixed(2).replace('.', ',')} de volta`) : 'cashback';
+  const offer = best ? (best.kind === 'percent' ? `${(best.value / 100).toLocaleString('pt-BR')}% de desconto na próxima compra` : `R$ ${(best.value / 100).toFixed(2).replace('.', ',')} de desconto na próxima compra`) : 'desconto';
   let blocked = false;
   if (sess?.role === 'consumer' && config.requirePhoneVerification) {
     const u = await one<{ phone_verified_at: Date | null }>('select phone_verified_at from users where id=$1', [sess.userId]);
@@ -45,7 +45,7 @@ export default async function Caixa({ params, searchParams }: { params: Promise<
 
         {!sess ? (
           <div className="stack" style={{ marginTop: 16 }}>
-            <p>Cadastre sua nota fiscal e receba cashback para usar na próxima compra aqui. A conta é grátis.</p>
+            <p>Cadastre sua nota fiscal e receba desconto para usar na próxima compra aqui. A conta é grátis.</p>
             <Link className="btn block" href={`/cadastro?volta=${encodeURIComponent(back)}`}>
               Criar conta grátis
             </Link>

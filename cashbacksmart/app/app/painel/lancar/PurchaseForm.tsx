@@ -28,7 +28,7 @@ export function PurchaseForm() {
         <section className="receipt" role="status" aria-live="polite" data-testid="purchase-result">
           <p className="muted" style={{ margin: 0 }}>Compra registrada para {r.customerName}</p>
           <div className="amount green">+{brl(r.cashbackCents)}</div>
-          <p style={{ margin: '4px 0 0' }}>de cashback{r.ruleTitle ? ` (${r.ruleTitle})` : ''}</p>
+          <p style={{ margin: '4px 0 0' }}>de desconto{r.ruleTitle ? ` (${r.ruleTitle})` : ''}</p>
           <ul style={{ margin: '10px 0 0', paddingLeft: 18 }}>
             <li>Valor da compra: {brl(r.amountCents)}</li>
             {r.redeemedCents > 0 && <li>Saldo usado pelo cliente: −{brl(r.redeemedCents)}</li>}

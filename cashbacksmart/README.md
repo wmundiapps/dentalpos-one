@@ -4,11 +4,11 @@ Para continuar o projeto em outra conversa, comece por `HANDOFF.md` (tudo o que 
 
 Este produto vive na pasta `cashbacksmart/` do repositório `wmundiapps/dentalpos-one`, ao lado dos demais produtos da WMundi.
 
-Cashback multiempresa para o comércio local. Domínio: offsmart.com.br.
+Clube de descontos multiempresa para o comércio local. Domínio: offsmart.com.br.
 
-- Cliente: grátis. Premium opcional de R$ 4/mês (R$ 48/ano) para o saldo nunca vencer.
-- Loja: 30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o cashback. Com 500 clientes na base, libera o OffSmart Ads (campanhas pré-pagas por mensagem, com revisão e aprovação do dono). Fatura automática no dia 1º do mês seguinte (Asaas ou Stripe). Cancelamento sem multa: paga só até o mês em uso.
-- Lançamento do cashback pela loja (QR/CPF do cliente) ou pelo cliente: QR da NFC-e, ou foto da nota + valor + número no QR do kit do caixa. A mesma nota nunca entra duas vezes.
+- Cliente: grátis. Premium opcional de R$ 4/mês (R$ 48/ano) para os descontos nunca vencerem.
+- Loja: 30 dias de mensalidade grátis; depois R$ 49,90/mês, sem taxa sobre o desconto. Com 500 clientes na base, libera o OffSmart Ads (campanhas pré-pagas por mensagem, com revisão e aprovação do dono). Fatura automática no dia 1º do mês seguinte (Asaas ou Stripe). Cancelamento sem multa: paga só até o mês em uso.
+- Lançamento do desconto pela loja (QR/CPF do cliente) ou pelo cliente: QR da NFC-e, ou foto da nota + valor + número no QR do kit do caixa. A mesma nota nunca entra duas vezes.
 - Avisos automáticos ao cliente: e-mail + WhatsApp ou SMS (o cliente escolhe).
 - Captação de leads: páginas de oferta da loja (/l/...) e da plataforma por categoria/cidade, com rodízio entre até 3 lojas.
 - Kit do caixa para imprimir (cartaz A4, display de balcão e adesivos) em Painel > Empresa > Kit do caixa. Exemplo: `preview/kit-do-caixa-exemplo.pdf`.

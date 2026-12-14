@@ -14,7 +14,7 @@ export function ClaimRow({ c }: { c: { id: string; customer: string; amount_cent
         <span>
           <strong>{c.customer}</strong> enviou {c.receipt || 'uma nota'} de <strong>{brl(Number(c.amount_cents))}</strong>
           <small style={{ display: 'block' }}>
-            Cashback a creditar: {brl(Number(c.cashback_cents))} · enviada em {new Date(c.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+            Desconto a creditar: {brl(Number(c.cashback_cents))} · enviada em {new Date(c.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
           </small>
           {c.has_photo && (
             <a href={`/api/nota-foto/${c.id}`} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6 }}>

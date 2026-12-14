@@ -23,7 +23,7 @@ export default async function Lancar() {
             ))}
           </ul>
         ) : (
-          <p className="muted" style={{ margin: 0 }}>Nenhuma regra ativa: as compras serão registradas sem cashback.</p>
+          <p className="muted" style={{ margin: 0 }}>Nenhuma regra ativa: as compras serão registradas sem desconto.</p>
         )}
         <small className="muted">Se mais de uma regra valer, o cliente ganha a maior.</small>
       </section>
