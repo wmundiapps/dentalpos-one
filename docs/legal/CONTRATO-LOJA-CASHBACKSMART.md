@@ -1,21 +1,21 @@
-# Contrato de adesão da loja ao Cashbacksmart
+# Contrato de adesão da loja ao OffSmart
 
 Versão: 2026-10-23 — **MINUTA, para revisão jurídica (Dra. Roberta) e aprovação do Robson antes de uso.**
-Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a partir de `CLAUSULAS-PADRAO-WMUNDI.md` (C1 a C8), com as regras do modelo C do Cashbacksmart. Nada aqui foi publicado no site: a página `/termos` continua com o texto de lançamento.
+Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a partir de `CLAUSULAS-PADRAO-WMUNDI.md` (C1 a C8), com as regras do modelo C do OffSmart. Nada aqui foi publicado no site: a página `/termos` continua com o texto de lançamento.
 
 ---
 
 ## 1. Partes
 
-**CONTRATADA:** [RAZÃO SOCIAL DA WMUNDI], CNPJ [CNPJ], com sede em [ENDEREÇO], Maringá/PR, titular do sistema Cashbacksmart, doravante "Cashbacksmart".
+**CONTRATADA:** [RAZÃO SOCIAL DA WMUNDI], CNPJ [CNPJ], com sede em [ENDEREÇO], Maringá/PR, titular do sistema OffSmart, doravante "OffSmart".
 
 **CONTRATANTE:** a empresa identificada no cadastro (CNPJ informado), doravante "Loja".
 
 ## 2. Objeto
 
-2.1. O Cashbacksmart concede à Loja licença de uso, não exclusiva e intransferível, da plataforma em nuvem que permite criar regras de desconto, lançar compras, receber notas enviadas por clientes, enviar campanhas e captar clientes por páginas de oferta.
+2.1. O OffSmart concede à Loja licença de uso, não exclusiva e intransferível, da plataforma em nuvem que permite criar regras de desconto, lançar compras, receber notas enviadas por clientes, enviar campanhas e captar clientes por páginas de oferta.
 
-2.2. O cashback é um **crédito de desconto concedido pela Loja** ao cliente, utilizável somente nessa Loja. O Cashbacksmart apenas registra os saldos. O valor do cashback **não passa por conta do Cashbacksmart**, não é dinheiro em conta, não rende e não pode ser sacado pelo cliente.
+2.2. O cashback é um **crédito de desconto concedido pela Loja** ao cliente, utilizável somente nessa Loja. O OffSmart apenas registra os saldos. O valor do cashback **não passa por conta do OffSmart**, não é dinheiro em conta, não rende e não pode ser sacado pelo cliente.
 
 2.3. A Loja é responsável por **honrar o desconto** correspondente ao saldo do cliente no momento do resgate, nas regras que ela mesma configurou.
 
@@ -27,7 +27,7 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 3.3. **Não há taxa sobre o cashback** concedido ou utilizado. A única cobrança fixa é a mensalidade (decisão de 12/12/2026).
 
-3.5. **Cashbacksmart Ads (opcional, a partir de 500 clientes na base da Loja).** A Loja contrata campanhas de divulgação aos clientes que já compraram nela, pagando **por mensagem enviada**, com saldo **pré-pago**. A Loja programa a campanha, ela passa por revisão (automática) e só é enviada depois da aprovação final do dono. A Loja é responsável pelo conteúdo, que deve respeitar o Código de Defesa do Consumidor e a LGPD; o Cashbacksmart faz o envio e a Loja não recebe e-mail nem telefone dos clientes. Preço por mensagem: [CONFIRMAR: R$ 0,10]. A primeira campanha de cada Loja é gratuita. Saldo não utilizado: [CONFIRMAR com a Dra. Roberta: reembolso ou validade].
+3.5. **OffSmart Ads (opcional, a partir de 500 clientes na base da Loja).** A Loja contrata campanhas de divulgação aos clientes que já compraram nela, pagando **por mensagem enviada**, com saldo **pré-pago**. A Loja programa a campanha, ela passa por revisão (automática) e só é enviada depois da aprovação final do dono. A Loja é responsável pelo conteúdo, que deve respeitar o Código de Defesa do Consumidor e a LGPD; o OffSmart faz o envio e a Loja não recebe e-mail nem telefone dos clientes. Preço por mensagem: [CONFIRMAR: R$ 0,10]. A primeira campanha de cada Loja é gratuita. Saldo não utilizado: [CONFIRMAR com a Dra. Roberta: reembolso ou validade].
 
 3.4. Campanhas locais por e-mail (clientes da mesma cidade): 4 por mês incluídas. Pacotes nacionais são vendidos à parte, pelos preços vigentes no painel.
 
@@ -47,13 +47,13 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 5.2. A Loja continua funcionando até o fim do mês em curso e paga apenas até o mês em uso, com a última fatura emitida no dia 1º seguinte.
 
-5.3. O Cashbacksmart pode rescindir o contrato de imediato em caso de fraude, uso ilícito ou violação grave, e pausar a Loja que o robô antifraude identificar com comportamento suspeito, comunicando a Loja por e-mail.
+5.3. O OffSmart pode rescindir o contrato de imediato em caso de fraude, uso ilícito ou violação grave, e pausar a Loja que o robô antifraude identificar com comportamento suspeito, comunicando a Loja por e-mail.
 
 ## 6. Obrigações da Loja
 
 6.1. Informar CNPJ válido e dados corretos. O CNPJ é usado para reconhecer as notas fiscais da Loja enviadas pelos clientes.
 
-6.2. Lançar apenas compras reais. É vedado conceder desconto para a própria equipe, sócios e familiares, e simular compras. O Cashbacksmart pode estornar lançamentos suspeitos.
+6.2. Lançar apenas compras reais. É vedado conceder desconto para a própria equipe, sócios e familiares, e simular compras. O OffSmart pode estornar lançamentos suspeitos.
 
 6.3. Confirmar ou recusar, em prazo razoável, as notas enviadas pelos clientes. Notas por QR de até R$ 300 sem resposta em 48 horas são aprovadas automaticamente; notas por foto nunca são aprovadas automaticamente.
 
@@ -69,15 +69,15 @@ Os trechos entre [colchetes] precisam ser confirmados ou preenchidos. Montada a 
 
 ## 8. Dados pessoais (LGPD)
 
-8.1. Sobre os dados dos clientes que a Loja recebe (nome, histórico de compras na Loja e contatos de ofertas), a Loja é controladora e responde pela base legal e pelo uso adequado. [CONFIRMAR COM A DRA. ROBERTA: papel do Cashbacksmart (controlador dos dados da plataforma; operador em relação aos dados da Loja) e eventual controladoria conjunta]
+8.1. Sobre os dados dos clientes que a Loja recebe (nome, histórico de compras na Loja e contatos de ofertas), a Loja é controladora e responde pela base legal e pelo uso adequado. [CONFIRMAR COM A DRA. ROBERTA: papel do OffSmart (controlador dos dados da plataforma; operador em relação aos dados da Loja) e eventual controladoria conjunta]
 
-8.2. O Cashbacksmart adota medidas técnicas e administrativas de segurança, informa a Loja sobre incidentes que a afetem e usa provedores de infraestrutura (hospedagem, banco de dados, e-mail, mensagens e cobrança) como suboperadores.
+8.2. O OffSmart adota medidas técnicas e administrativas de segurança, informa a Loja sobre incidentes que a afetem e usa provedores de infraestrutura (hospedagem, banco de dados, e-mail, mensagens e cobrança) como suboperadores.
 
 8.3. Ao término do contrato, a Loja pode solicitar a exportação dos seus dados em até [30] dias; depois disso, os dados poderão ser eliminados, ressalvadas as obrigações legais de guarda (inclusive fiscais).
 
 ## 9. Disponibilidade e atualizações  (cláusula C1, aprovada pelo Robson em 15/10/2026)
 
-9.1. O Cashbacksmart é atualizado semanalmente, com melhorias e correções. Durante as atualizações, o sistema poderá ficar temporariamente indisponível.
+9.1. O OffSmart é atualizado semanalmente, com melhorias e correções. Durante as atualizações, o sistema poderá ficar temporariamente indisponível.
 
 9.2. Outras causas de indisponibilidade que não sejam de responsabilidade da [EMPRESA], como falhas dos servidores e provedores de hospedagem, do banco de dados, da internet, de energia e de serviços de terceiros, serão tratadas junto aos servidores e às empresas responsáveis.
 
@@ -93,7 +93,7 @@ Recursos que dependem de terceiros (cobrança, WhatsApp, SMS e e-mail) estão su
 
 ## 12. Limitação de responsabilidade  (cláusula C7)
 
-O Cashbacksmart não responde por lucros cessantes nem por danos indiretos. Em qualquer hipótese, a responsabilidade total limita-se ao valor pago pela Loja nos [12] meses anteriores ao fato, salvo nos casos em que a lei não permita limitação.
+O OffSmart não responde por lucros cessantes nem por danos indiretos. Em qualquer hipótese, a responsabilidade total limita-se ao valor pago pela Loja nos [12] meses anteriores ao fato, salvo nos casos em que a lei não permita limitação.
 
 ## 13. Comunicações, assinatura eletrônica e foro  (cláusula C8)
 
@@ -111,4 +111,4 @@ O Cashbacksmart não responde por lucros cessantes nem por danos indiretos. Em q
 4. **Premium do cliente** (R$ 48/ano, arrependimento em 7 dias): texto de consumo e política de reembolso.
 5. **Apple e Google**: o Premium é um recurso digital. Na versão iPhone, a oferta fica escondida dentro do app (o código já faz isso). Confirmar a estratégia de cobrança para Android e iPhone.
 6. **Exclusão de conta**: o app já tem "Excluir minha conta" para clientes. Falta o texto da `/termos` descrever isso e a retenção de dados fiscais da loja.
-7. Marca **Cashbacksmart** no INPI (classes 35, 36 e 42).
+7. Marca **OffSmart** no INPI (classes 35, 36 e 42).
