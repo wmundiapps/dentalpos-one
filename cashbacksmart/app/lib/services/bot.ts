@@ -115,7 +115,7 @@ async function ruleBased(ctx: Ctx, text: string): Promise<BotReply> {
   if (ctx.role === 'business') {
     if (has('fatura', 'boleto', 'pagar', 'pagamento', 'assinatura', 'mensalidade', 'taxa')) return { text: await runTool(ctx, 'ver_assinatura_e_faturas', {}), resolved: true };
     if (has('venda', 'resumo', 'relatorio', 'quanto vendi', 'clientes')) return { text: await runTool(ctx, 'resumo_loja', {}), resolved: true };
-    if (has('regra', 'percentual', 'porcentagem', 'valor fixo')) return { text: (await runTool(ctx, 'regras_cashback', {})) + '\nPara criar ou pausar regras, vá em Cashback no menu.', resolved: true };
+    if (has('regra', 'percentual', 'porcentagem', 'valor fixo')) return { text: (await runTool(ctx, 'regras_cashback', {})) + '\nPara criar ou pausar regras, vá em Descontos no menu.', resolved: true };
     if (has('campanha', 'email', 'e-mail', 'disparo', 'pacote')) return { text: (await runTool(ctx, 'campanhas_disponiveis', {})) + '\nPara enviar, vá em Campanhas.', resolved: true };
     if (has('lancar', 'registrar', 'compra')) return { text: 'Em "Lançar compra", digite o código, CPF, celular ou e-mail do cliente e o valor. Se ele quiser usar saldo, marque "Cliente quer usar o saldo" e digite o código de 6 números que aparece no app dele.', resolved: true };
     if (has('cancelar compra', 'estornar', 'estorno')) return { text: `No Painel, na lista de últimas compras, toque em "Cancelar" (vale para compras dos últimos ${config.cancelWindowDays} dias). O cashback não usado é estornado do cliente.`, resolved: true };

@@ -36,22 +36,22 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
 
   test('landing page carrega com chamadas e calculadora', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Dinheiro de volta');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Descontos exclusivos');
     await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
     await expect(page.getByText('APROVEITE: 30 dias de mensalidade grátis. Cadastre sua loja!')).toBeVisible();
     await expect(page.getByText(/cancele quando quiser, sem multa e sem perguntas/).first()).toBeVisible();
-    await expect(page.locator('.lp-calc-total dd')).toHaveText(/R\$\s?49,90/); // só a mensalidade, sem taxa sobre o cashback
+    await expect(page.locator('.lp-calc-total dd')).toHaveText(/R\$\s?49,90/); // só a mensalidade, sem taxa sobre o desconto
     await page.screenshot({ path: `${SHOTS}/landing-desktop.png`, fullPage: true });
   });
 
-  test('empresa se cadastra com cashback percentual', async () => {
+  test('empresa se cadastra com desconto percentual', async () => {
     await bizPage.goto('/cadastro/empresa');
     await bizPage.getByLabel('Nome da empresa', { exact: true }).fill('Açaí do Teste');
     await bizPage.getByLabel('Ramo', { exact: true }).selectOption('Alimentação');
     await bizPage.getByLabel('CNPJ', { exact: true }).fill('19.131.243/0001-97');
     await bizPage.getByLabel('Bairro', { exact: true }).fill('Zona 7');
     await bizPage.getByLabel('Cidade', { exact: true }).fill('Maringá');
-    await bizPage.getByLabel('Percentual do cashback', { exact: true }).selectOption('10');
+    await bizPage.getByLabel('Percentual do desconto', { exact: true }).selectOption('10');
     await bizPage.getByLabel('Seu nome', { exact: true }).fill('Dona Teste');
     await bizPage.getByLabel('E-mail', { exact: true }).fill(bizEmail);
     await bizPage.getByLabel('Celular com DDD', { exact: true }).fill('44999998888');
@@ -71,7 +71,7 @@ test.describe.serial('fluxo completo empresa + cliente', () => {
     await bizPage.getByLabel('Compra mínima (R$, opcional)', { exact: true }).fill('80,00');
     await bizPage.getByRole('button', { name: 'Salvar regra' }).click();
     await expect(bizPage.getByText('Regra salva')).toBeVisible();
-    await expect(bizPage.getByText('R$ 5,00 de volta por compra · em compras a partir de R$ 80,00')).toBeVisible();
+    await expect(bizPage.getByText('R$ 5,00 de desconto por compra · em compras a partir de R$ 80,00')).toBeVisible();
   });
 
   test('validação de formulário mostra erro claro', async () => {
@@ -386,7 +386,7 @@ test('segurança: rotas protegidas e agendador exigem autenticação', async ({ 
 test('QR do caixa sem login leva ao cadastro e volta para a loja', async ({ page }) => {
   await page.goto('/n/PADARIA1');
   await expect(page.getByRole('heading', { name: 'Padaria Trigo Bom' })).toBeVisible();
-  await expect(page.getByText('Ganhe 10% de volta nesta compra')).toBeVisible();
+  await expect(page.getByText('Ganhe 10% de desconto na próxima compra')).toBeVisible();
   await page.getByRole('link', { name: 'Criar conta grátis' }).click();
   await expect(page).toHaveURL(/\/cadastro\?volta=%2Fn%2FPADARIA1/);
   await page.getByLabel('Nome completo', { exact: true }).fill('Lia Caixa');
@@ -404,7 +404,7 @@ test('QR do caixa sem login leva ao cadastro e volta para a loja', async ({ page
 
 test('captação de leads: contato chega no painel da loja', async ({ page, browser }) => {
   await page.goto('/l/cafe-da-manha-gratis');
-  await expect(page.getByRole('heading', { name: 'Café da manhã com 30% de volta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Café da manhã com descontos exclusivos' })).toBeVisible();
   await page.getByLabel('Seu nome', { exact: true }).fill('Marina Lead');
   await page.getByLabel('WhatsApp com DDD', { exact: true }).fill('(44) 98888-1234');
   await page.getByRole('button', { name: 'Quero a oferta' }).click();

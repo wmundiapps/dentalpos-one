@@ -63,7 +63,7 @@ export function CashbackFields({ kind: kind0 = 'percent', value = '' }: { kind?:
         </div>
         <div style={{ flex: '1 1 140px' }}>
           {kind === 'percent' ? (
-            <PercentSelect name="cashbackValue" value={pct} onChange={setPct} label="Percentual do cashback" />
+            <PercentSelect name="cashbackValue" value={pct} onChange={setPct} label="Percentual do desconto" />
           ) : (
             <input name="cashbackValue" aria-label="Valor do desconto" inputMode="decimal" placeholder="ex.: 3,00" defaultValue={kind0 === 'fixed' ? value : ''} required />
           )}

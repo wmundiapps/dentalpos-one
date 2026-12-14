@@ -68,7 +68,7 @@ describe('OffSmart Ads', () => {
     const second = await createAdsCampaign({ businessId: biz.businessId, actorId: biz.id, subject: 'Segunda campanha', body: 'Mensagem agendada para o fim de semana.', scheduledAt: new Date(T0.getTime() + 3 * 86400000) }, T0);
     expect(second.free).toBe(false);
     expect(second.costCents).toBe(3 * config.adsPricePerMessageCents);
-    await expect(approveAdsCampaign(second.campaignId, biz.businessId, biz.id, T0)).rejects.toThrow('Saldo insuficiente');
+    await expect(approveAdsCampaign(second.campaignId, biz.businessId, biz.id, T0)).rejects.toThrow('Recarga insuficiente');
 
     await expect(buyAdsCredit(biz.businessId, biz.id, 100, T0)).rejects.toThrow('mínima');
     const inv = await buyAdsCredit(biz.businessId, biz.id, 5000, T0);

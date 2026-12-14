@@ -156,3 +156,14 @@ Em **Variables**, crie `CASHBACKSMART_ATIVO` com o valor `true`. É isso que lig
 ## Textos legais (14/12/2026)
 - Robson aprovou os textos (termos 3.1, 5.1, 6 e contrato da loja). Removido o aviso interno da página pública.
 - Continua recomendado, quando possível, a revisão da Dra. Roberta, principalmente: renúncia a ações judiciais (não afasta direitos do consumidor, CDC art. 51) e limite de responsabilidade da loja.
+
+## Renomeação para OffSmart (14/12/2026) — onde paramos
+Branch: `claude/offsmart-rename` (NÃO publicado; o site no ar continua como Cashbacksmart). Testes: 80/80, e2e 24/24, build ok.
+
+**Já trocado no branch:** marca (OffSmart), domínio nos textos (offsmart.com.br), nome do app (iOS/Android/manifest), e-mails, notificações, SEO, anúncios, fichas das lojas, README e contrato da loja. Linguagem de "cashback" para "desconto" onde era marketing.
+
+**Decisões do Robson (com o advogado) — funcionalidades que guardam/movimentam valores:** saldo de desconto por loja (carteira), vencimento do saldo, Premium que faz o saldo nunca vencer, resgate por código no caixa, desconto por nota fiscal, estorno ao cancelar compra, indicação que dá Premium, recarga pré-paga do Ads. Nada foi removido; os textos que descrevem esse mecanismo (carteira, saldo, resgate, termos de uso, e-mails de vencimento) ficaram como estavam.
+
+**Não alterado (nomes internos; perguntar antes):** tabelas e colunas do banco (cashback_rules, cashback_cents...), variáveis de ambiente (CASHBACKSMART_*, CASHBACK_FEE_BPS, MAX_CASHBACK_*), repositório e pastas, projeto Vercel `cashbacksmart`, projeto Supabase, bundle id `br.com.cashbacksmart.app`, user-agent `CashbacksmartApp`, rotas (/app/carteira), nomes dos workflows e do .sql, `acceptCashbackTerms`.
+
+**Para colocar no ar (nesta ordem):** 1) registrar/apontar offsmart.com.br na Vercel; 2) Resend: verificar o domínio offsmart.com.br; 3) trocar APP_URL e MAIL_FROM na Vercel; 4) Asaas: URL do webhook para https://offsmart.com.br/api/webhooks/asaas; 5) captcha, e-mails ofertas@/privacidade@/alertas@ no novo domínio; 6) revisar com o advogado os termos e o contrato; 7) só então "publica" e mesclar o branch.

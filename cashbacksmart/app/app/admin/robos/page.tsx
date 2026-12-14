@@ -13,7 +13,7 @@ export default async function Robos() {
     <div className="stack">
       <h1>Robôs</h1>
       <p className="alert info">
-        Atendimento: {llmEnabled() ? 'IA ativa (com acesso aos dados da conta)' : 'modo regras (configure ANTHROPIC_API_KEY para ativar a IA)'}. Antifraude, cobrança, avisos e moderação rodam sozinhos.
+        Atendimento: {llmEnabled() ? 'IA ativa (com acesso aos dados da conta)' : 'modo regras (ative a chave da IA nas variáveis de ambiente)'}. Antifraude, cobrança, avisos e moderação rodam sozinhos.
       </p>
       <section className="card">
         <h2>Avisos no app (manutenção, atualização, instabilidade)</h2>

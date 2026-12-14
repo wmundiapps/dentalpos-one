@@ -40,7 +40,7 @@ export default async function Caixa({ params, searchParams }: { params: Promise<
         </p>
         <h1 style={{ marginTop: 0 }}>{biz.name}</h1>
         <p className="tag green" style={{ display: 'inline-block' }}>
-          Ganhe {offer} nesta compra
+          Ganhe {offer}
         </p>
 
         {!sess ? (
