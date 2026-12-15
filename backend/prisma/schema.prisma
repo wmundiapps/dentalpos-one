@@ -3670,3 +3670,28 @@ model PatientReceptionAlert {
 
   @@index([clinicId, patientId, active])
 }
+
+// Offsmart: cupom de desconto enviado ao paciente (até R$ 100, validade de 6 meses).
+model OffsmartVoucher {
+  id               String    @id
+  clinicId         String
+  tenantId         String
+  patientId        String
+  code             String
+  amount           Decimal   @db.Decimal(12, 2)
+  reason           String    @default("MANUAL")
+  status           String    @default("ACTIVE")
+  issuedAt         DateTime  @default(now()) @db.Timestamp(3)
+  expiresAt        DateTime  @db.Timestamp(3)
+  emailedAt        DateTime? @db.Timestamp(3)
+  emailTo          String?
+  whatsappSentAt   DateTime? @db.Timestamp(3)
+  whatsappSentById String?
+  usedAt           DateTime? @db.Timestamp(3)
+  usedAmount       Decimal?  @db.Decimal(12, 2)
+  usedById         String?
+
+  @@unique([clinicId, code])
+  @@index([clinicId, patientId])
+  @@index([clinicId, status])
+}

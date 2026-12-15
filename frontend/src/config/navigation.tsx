@@ -84,6 +84,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Equipe","/equipe",<GroupsIcon/>),
       item("Avaliação do Atendimento","/avaliacoes-atendimento",<RateReviewIcon/>),
       item("Clube da clínica","/clube",<MonetizationOnIcon/>),
+      item("Offsmart (descontos)","/offsmart",<MonetizationOnIcon/>),
       item("Painel de Atendimentos","/painel-atendimentos",<GroupsIcon/>),
       item("Pacientes","/pacientes",<PeopleAltIcon/>),
       item("Jornada do Paciente","/jornada-paciente",<HubIcon/>),
