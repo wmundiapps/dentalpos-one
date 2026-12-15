@@ -47,6 +47,7 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as offsmartController from '../controllers/offsmartController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
 import * as managerResetController from '../controllers/managerResetController'
@@ -244,6 +245,16 @@ router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlert
 router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
 router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
+router.get('/offsmart', requirePermission('agenda.view'), offsmartController.overview)
+router.put('/offsmart/settings', requirePermission('settings.edit'), offsmartController.updateSettings)
+router.post('/offsmart/blast', requirePermission('settings.edit'), offsmartController.blast)
+router.get('/offsmart/vouchers', requirePermission('agenda.view'), offsmartController.vouchers)
+router.get('/offsmart/whatsapp', requirePermission('agenda.view'), offsmartController.whatsappList)
+router.get('/offsmart/whatsapp.xlsx', requirePermission('agenda.view'), offsmartController.whatsappXlsx)
+router.post('/offsmart/vouchers/:id/whatsapp-sent', requirePermission('agenda.edit'), offsmartController.markWhatsappSent)
+router.post('/offsmart/vouchers/:id/redeem', requirePermission('agenda.edit'), offsmartController.redeem)
+router.post('/offsmart/opt-out/:patientId', requirePermission('agenda.edit'), offsmartController.optOut)
+router.get('/patients/:id/offsmart', requirePermission('agenda.view'), offsmartController.forPatient)
 router.get('/operations/summary', requirePermission('dashboard.view'), operationsController.summary)
 router.get('/due-reminders/settings', requirePermission('settings.view'), dueRemindersController.settings)
 router.put('/due-reminders/settings', requirePermission('settings.edit'), dueRemindersController.saveSettingsHandler)

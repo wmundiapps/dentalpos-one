@@ -67,6 +67,7 @@ import {
 } from "../services/OperationsHubService";
 
 import ReceptionAlertBanner from "../components/patient/ReceptionAlertBanner";
+import OffsmartBanner from "../components/patient/OffsmartBanner";
 import { createBackendPatient, loadBackendPatients, type BackendPatient } from "../services/PatientApi";
 import { getTreatmentPlan } from "../services/TreatmentPlanApi";
 import { loadFinancialEntries } from "../services/FinancialApi";
@@ -1583,7 +1584,7 @@ export default function Agenda() {
                 Paciente novo: o cadastro (nome e telefone) é criado junto com este agendamento. Os demais dados podem ser completados depois na ficha.
               </Alert>
             ) : (
-              <><ReceptionAlertBanner patientId={selectedPatient?.id} /><SmartSchedulingAssistant
+              <><ReceptionAlertBanner patientId={selectedPatient?.id} /><OffsmartBanner patientId={selectedPatient?.id} /><SmartSchedulingAssistant
                 patientId={selectedPatient?.id}
                 patientName={form.patientName}
                 procedure={form.procedure}
