@@ -4,3 +4,7 @@ backups/
 .env*
 
 HANDOFF*.md
+
+# Uningá: listas reais de contatos (LGPD)
+.claude/skills/uningamarketing/listas/dados/*
+!.claude/skills/uningamarketing/listas/dados/.gitkeep
