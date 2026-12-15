@@ -45,3 +45,6 @@ Cada agente lê só a lista de que precisa. Se o arquivo real não existir, pedi
 - WhatsApp: só pela API oficial e com modelo aprovado para contato ativo; sem disparo em massa por número comum.
 - Nunca pedir nem mostrar senha, chave de API ou token. Nunca enviar, publicar ou gastar verba sem aprovação explícita do Robson. Campanhas no Meta nascem **pausadas**.
 - Desistentes e inscritos faltantes: abordagem acolhedora, sem cobrança nem constrangimento; nunca expor motivo da desistência a terceiros.
+
+## E-mail de envio
+O envio sai pelo e-mail do próprio polo (formato EAD.NOMEDOPOLO@UNINGA.EDU.BR), **só com autorização escrita da TI/Uningá** para usar o domínio em envio em lote (SPF, DKIM e DMARC). Sem isso, não disparar em lote por esse domínio: usar a caixa do polo em lotes pequenos e personalizados, ou um domínio próprio do polo. Todo e-mail leva a identificação do polo e o link/palavra para sair da lista.
