@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, CircularProgress, Paper, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
 import { describeFace, loadFaceApi, snapshot, useCamera, warmUpFace } from "../utils/faceCamera";
 import { COARSE_HELP, COARSE_LIMIT, GEO_HELP, useBestLocation } from "../hooks/useBestLocation";
 import { clinicPunchApi, type FacePunchResult, type PunchApi } from "../services/HrFaceApi";
+
+declare const __BUILD_ID__: string;
 import { Button as MuiButton, Checkbox, FormControlLabel } from "@mui/material";
 
 type Geo = { latitude?: number; longitude?: number; accuracy?: number };
@@ -26,8 +28,27 @@ export default function FacePunchKiosk({ api = clinicPunchApi, title = "Ponto po
   // Local do aparelho: melhor leitura (rápida + GPS preciso), sempre a mais recente quando alguém lê geo.current.
   const loc = useBestLocation();
   const geo = useMemo(() => ({ get current(): Geo { const b = loc.best.current; return b ? { latitude: b.latitude, longitude: b.longitude, accuracy: b.accuracy } : {}; } }) as unknown as React.MutableRefObject<Geo>, [loc.best]);
+  // O celular do ponto fica ligado e aberto por dias: sem isso ele continua rodando uma versão antiga mesmo depois de correções publicadas.
+  // De tempos em tempos confere se saiu versão nova e recarrega sozinho, só quando a tela está parada (sem CPF digitado e sem conferência em andamento).
+  const idle = useRef(true);
   const [, setTick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 2000); return () => window.clearInterval(t); }, []);
+
+  useEffect(() => {
+    const check = async () => {
+      if (!idle.current) return;
+      try {
+        const r = await fetch(`/build-id.txt?t=${Date.now()}`, { cache: "no-store" });
+        const t = (await r.text()).trim();
+        if (r.ok && /^\d{10,}$/.test(t) && t !== __BUILD_ID__ && idle.current) window.location.reload();
+      } catch { /* sem internet agora: tenta de novo depois */ }
+    };
+    const timer = window.setInterval(() => void check(), 3 * 60 * 1000);
+    const onVis = () => { if (document.visibilityState === "visible") void check(); };
+    document.addEventListener("visibilitychange", onVis);
+    void check();
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
 
   // Atalho na tela inicial: troca o manifesto do app só nesta tela, para abrir direto no ponto.
   useEffect(() => {
@@ -56,6 +77,7 @@ export default function FacePunchKiosk({ api = clinicPunchApi, title = "Ponto po
   }, [result, reset]);
 
   const cpfDigits = cpf.replace(/\D/g, "");
+  idle.current = step === "cpf" && cpfDigits.length === 0 && !checking && !result;
   // Já na digitação do CPF: se não há rosto cadastrado, vai direto para o primeiro acesso; senão abre a câmera para conferir.
   const proceed = async () => {
     if (checking || cpfDigits.length !== 11) return;
