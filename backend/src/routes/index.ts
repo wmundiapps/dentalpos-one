@@ -46,6 +46,7 @@ import * as subscriptionController from '../controllers/subscriptionController'
 import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
+import * as receptionAlertController from '../controllers/receptionAlertController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
 import * as managerResetController from '../controllers/managerResetController'
@@ -239,6 +240,10 @@ router.post('/club/evaluation', requirePermission('dashboard.view'), clubControl
 router.get('/club/evaluation/results', requirePermission('settings.edit'), clubController.evaluations)
 router.get('/club/surveys', requirePermission('settings.edit'), clubController.surveys)
 router.get('/due-reminders', requirePermission('dashboard.view'), dueRemindersController.overview)
+router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlertController.list)
+router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
+router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
+router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
 router.get('/operations/summary', requirePermission('dashboard.view'), operationsController.summary)
 router.get('/due-reminders/settings', requirePermission('settings.view'), dueRemindersController.settings)
 router.put('/due-reminders/settings', requirePermission('settings.edit'), dueRemindersController.saveSettingsHandler)

@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import PageHeader from "../components/PageHeader";
 import PatientHeader, { type ClinicalAlerts } from "../components/patient/PatientHeader";
 import PatientAlertBanner from "../components/patient/PatientAlertBanner";
+import ReceptionAlertBanner from "../components/patient/ReceptionAlertBanner";
 import TreatmentStageSwitch from "../components/patient/TreatmentStageSwitch";
 import ScanFolderView from "../components/ScanFolderView";
 import { isScanFile, listClinicalFiles } from "../services/ClinicalFileService";
@@ -231,6 +232,7 @@ export default function PatientFile() {
 
   return (
     <Box>
+      <ReceptionAlertBanner patientId={patient.id} manage />
       <PatientAlertBanner patientId={patient.id} />
       <PatientHeader patient={patient} alerts={alerts} />
       <PatientOriginCard patientId={patient.id} />

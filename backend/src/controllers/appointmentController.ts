@@ -1,4 +1,5 @@
 import { getHold, holdMessage } from '../services/financialHoldService'
+import { activeAlerts, blockingMessage } from '../services/receptionAlertService'
 import { notifyHoldScheduled } from '../services/holdScheduleNotice'
 import { Response } from 'express'
 import { prisma } from '../lib/prisma'
@@ -268,6 +269,11 @@ export async function store(req: AuthRequest, res: Response) {
     if (when.getTime() < Date.now()) {
       return res.status(400).json({ error: 'Não é permitido criar agendamento em data ou horário retroativo.' })
     }
+
+    // Alerta da recepção (devedor, sumiu, confusão): bloqueia novo horário até a gestão encerrar o alerta na ficha.
+    const recAlerts = await activeAlerts(req.user.clinicId, patient.id)
+    const recMsg = blockingMessage(recAlerts)
+    if (recMsg) return res.status(409).json({ code: 'RECEPTION_ALERT', error: recMsg })
 
     // Pendência financeira: 1 horário é permitido com aviso; o seguinte pede regularizar ou "Agendar mesmo assim"
     // (qualquer usuário da agenda; fica na auditoria e o gestor é avisado por e-mail).
