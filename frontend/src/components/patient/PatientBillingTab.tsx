@@ -28,6 +28,10 @@ function situation(r: Row): { label: string; color: "success" | "error" | "warni
   return new Date(r.dueDate).getTime() < Date.now() - 86400000 ? { label: "Atrasado", color: "error" } : { label: "A vencer", color: "warning" };
 }
 
+// Para o relatório de débitos (cartório): parcela não paga com vencimento passado conta como em atraso, inclusive as importadas do Clinicorp.
+// O envio ao cartório é sempre manual; isto só libera o botão e a lista do relatório.
+const overdueForReport = (r: Row) => r.type !== "EXPENSE" && r.status !== "PAID" && r.status !== "CANCELLED" && new Date(r.dueDate).getTime() < Date.now() - 86400000;
+
 // Aba de cobrança do paciente: histórico de contas a receber e a pagar + gerar cobrança (boleto, Pix, cartão, cheque pré-datado, dinheiro).
 export default function PatientBillingTab({ patient, startMethod }: { patient: BackendPatient; startMethod?: ChargeMethod }) {
   const navigate = useNavigate();
@@ -136,7 +140,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
 
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Typography variant="h6" sx={{ fontWeight: 800 }}>Histórico financeiro (contas a receber e a pagar)</Typography>
-        {(rows || []).some((r) => r.type !== "EXPENSE" && situation(r).label === "Atrasado") && <Button size="small" variant="outlined" color="error" onClick={() => setDebtOpen(true)}>Relatório de débitos (cartório)</Button>}
+        {(rows || []).some(overdueForReport) && <Button size="small" variant="outlined" color="error" onClick={() => setDebtOpen(true)}>Relatório de débitos (cartório)</Button>}
         {filter && <Chip color="primary" label={`Filtrando: ${filter} (${rows.filter(matches).length}) — limpar`} onClick={() => setFilter("")} onDelete={() => setFilter("")} />}
         {openBudgets.map((b) => <Button key={b.id} size="small" variant="contained" disabled={Boolean(bolBusy)} onClick={() => void emitAll(b.id)}>{bolBusy === b.id ? "Emitindo…" : `Gerar todos os boletos (PDF) • ${b.description.slice(0, 28)} • ${b.open} parc.`}</Button>)}
         <Button size="small" variant="outlined" onClick={() => navigate(`/financeiro?paciente=${encodeURIComponent(patient.fullName)}`)}>Abrir financeiro completo</Button>
@@ -194,7 +198,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
       </Dialog>
       <NewChargeDialog patient={patient} open={Boolean(newMethod)} initialMethod={newMethod || undefined} onClose={() => setNewMethod(null)} onDone={load} />
       <SettlementRequestDialog open={!!baixaRow} entry={baixaRow} onClose={() => setBaixaRow(null)} onDone={() => { toast.success("Baixa enviada para autorização."); load(); }} />
-      <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter((r) => r.type !== "EXPENSE" && situation(r).label === "Atrasado")} onClose={() => setDebtOpen(false)} />
+      <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter(overdueForReport)} onClose={() => setDebtOpen(false)} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
         <Typography sx={{ fontWeight: 900, mb: 1 }}>Comprovantes fiscais do paciente (notas e recibos)</Typography>
         <FiscalProofs patientId={patient.id} embedded />
