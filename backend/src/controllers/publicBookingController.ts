@@ -1,5 +1,6 @@
 import { formatPersonName } from '../lib/personName'
 import { getHold } from '../services/financialHoldService'
+import { activeAlerts } from '../services/receptionAlertService'
 import { nextRecordNumber } from './patientController'
 import type { Request, Response } from 'express'
 import { prisma } from '../lib/prisma'
@@ -448,6 +449,12 @@ export async function store(req: Request, res: Response) {
     // Familiares dividem o telefone: só reaproveita o cadastro se o nome também for o mesmo.
     const normName = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
     let patient = patients.find(row => row.phone.replace(/\D/g, '') === incomingDigits && normName(row.fullName) === normName(patientName))
+
+    // Alerta da recepção: paciente bloqueado não marca online (mensagem neutra, sem revelar o motivo).
+    if (patient) {
+      const blocked = (await activeAlerts(clinicId, patient.id)).some(a => a.blockBooking)
+      if (blocked) return res.status(409).json({ code: 'RECEPTION_ALERT', error: 'Não foi possível concluir este agendamento online. Entre em contato com a clínica pelo telefone ou WhatsApp.' })
+    }
 
     if (!patient) {
       for (let attempt = 0; !patient; attempt++) {
