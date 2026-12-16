@@ -3,6 +3,11 @@ import { prisma } from '../lib/prisma'
 
 type StorageContext = { clinicId: string; tenantId: string; storageKey: string }
 
+// Codificação RFC 3986 exigida pela assinatura do S3: espaço vira %20 (URLSearchParams usa '+', o que invalida a assinatura) e !'()* também são codificados.
+function rfc3986(value: string) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
 function encodePath(value: string) {
   return value.split('/').map(part => encodeURIComponent(part)).join('/')
 }
@@ -64,7 +69,7 @@ export function buildClinicalStorageKey(input: {
   ].join('/')
 }
 
-function presign(input: {
+export function presign(input: {
   method: 'GET' | 'PUT'
   endpoint: string
   bucket: string
@@ -73,6 +78,7 @@ function presign(input: {
   expiresSeconds: number
   contentType?: string
   downloadName?: string
+  inline?: boolean
   accessKeyId: string
   secretAccessKey: string
   sessionToken?: string
@@ -85,22 +91,22 @@ function presign(input: {
   const endpoint = new URL(input.endpoint)
   const basePath = endpoint.pathname.replace(/\/+$/, '')
   const canonicalUri = `${basePath}/${encodeURIComponent(input.bucket)}/${encodePath(input.key)}`
-  const query = new URLSearchParams({
+  const params: Record<string, string> = {
     'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
     'X-Amz-Credential': `${input.accessKeyId}/${scope}`,
     'X-Amz-Date': amzDate,
     'X-Amz-Expires': String(input.expiresSeconds),
     'X-Amz-SignedHeaders': 'host'
-  })
-  if (input.sessionToken) query.set('X-Amz-Security-Token', input.sessionToken)
-  if (input.downloadName && input.method === 'GET') {
-    query.set('response-content-disposition', `attachment; filename="${safeName(input.downloadName)}"`)
   }
-  query.sort()
+  if (input.sessionToken) params['X-Amz-Security-Token'] = input.sessionToken
+  if (input.downloadName && input.method === 'GET') {
+    params['response-content-disposition'] = `${input.inline ? 'inline' : 'attachment'}; filename="${safeName(input.downloadName)}"`
+  }
+  const sortedQuery = () => Object.keys(params).sort().map((k) => `${rfc3986(k)}=${rfc3986(params[k])}`).join('&')
 
   const canonicalHeaders = `host:${endpoint.host}\n`
   const canonicalRequest = [
-    input.method, canonicalUri, query.toString(), canonicalHeaders, 'host', 'UNSIGNED-PAYLOAD'
+    input.method, canonicalUri, sortedQuery(), canonicalHeaders, 'host', 'UNSIGNED-PAYLOAD'
   ].join('\n')
   const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\n')
   const kDate = hmac(`AWS4${input.secretAccessKey}`, dateStamp)
@@ -108,9 +114,9 @@ function presign(input: {
   const kService = hmac(kRegion, service)
   const kSigning = hmac(kService, 'aws4_request')
   const signature = crypto.createHmac('sha256', kSigning).update(stringToSign).digest('hex')
-  query.set('X-Amz-Signature', signature)
+  params['X-Amz-Signature'] = signature
 
-  return `${endpoint.origin}${canonicalUri}?${query.toString()}`
+  return `${endpoint.origin}${canonicalUri}?${sortedQuery()}`
 }
 
 async function accessBase(ctx: StorageContext) {
@@ -155,7 +161,7 @@ export async function createUploadAccess(ctx: StorageContext & { contentType: st
   }
 }
 
-export async function createDownloadAccess(ctx: StorageContext & { fileName: string }) {
+export async function createDownloadAccess(ctx: StorageContext & { fileName: string; inline?: boolean }) {
   const base = await accessBase(ctx)
   if (!base.configured) return { ...base, url: null, expiresAt: null }
   const expiresSeconds = 600
@@ -164,7 +170,7 @@ export async function createDownloadAccess(ctx: StorageContext & { fileName: str
     provider: base.provider,
     url: presign({
       method: 'GET', endpoint: base.endpoint, bucket: base.bucket, region: base.region, key: base.key,
-      expiresSeconds, downloadName: ctx.fileName, accessKeyId: base.accessKeyId,
+      expiresSeconds, downloadName: ctx.fileName, inline: ctx.inline, accessKeyId: base.accessKeyId,
       secretAccessKey: base.secretAccessKey, sessionToken: base.sessionToken
     }),
     expiresAt: new Date(Date.now() + expiresSeconds * 1000).toISOString()
