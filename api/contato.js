@@ -23,6 +23,32 @@ function temPalavraFeia(texto) {
   return false
 }
 
+const TECLADO = ['asdf','asdasd','qwer','qwerty','zxcv','teste','test','aaaa','xxxx','abcd','fulano','nome']
+
+function nomeSuspeito(nome) {
+  const t = String(nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const palavras = t.split(/[^a-z]+/).filter(Boolean)
+  if (palavras.length < 2) return true
+  for (const w of palavras) {
+    if (w.length >= 3 && !/[aeiouy]/.test(w)) return true
+    if (/[^aeiouy]{6,}/.test(w)) return true
+    if (/(.)\1{3,}/.test(w)) return true
+    if (TECLADO.some(function (k) { return w.indexOf(k) === 0 && w.length <= k.length + 3 })) return true
+  }
+  return false
+}
+
+const DOMINIOS_ERRADOS = ['hormail.com', 'hotmial.com', 'hotmai.com', 'gmial.com', 'gmai.com', 'gmaill.com', 'gmail.con', 'gmail.co', 'outlok.com', 'yaho.com', 'hotmail.con', 'uol.com']
+
+function emailSuspeito(email) {
+  const e = String(email || '').toLowerCase()
+  const dom = e.split('@')[1] || ''
+  if (!/\.[a-z]{2,24}$/.test(dom)) return true
+  const rotulo = dom.split('.')[0]
+  if (rotulo.length >= 3 && !/[aeiouy]/.test(rotulo)) return true
+  return DOMINIOS_ERRADOS.indexOf(dom) >= 0
+}
+
 function emailValido(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 }
@@ -74,7 +100,9 @@ export default async function handler(req, res) {
 
   if ([nome, clinica, cidade, cro, faculdade, mensagem].some(temPalavraFeia)) return res.status(400).json({ erro: 'Use apenas linguagem respeitosa nos campos do cadastro.' })
   if (!nome) return res.status(400).json({ erro: 'Informe seu nome.' })
+  if (nomeSuspeito(nome)) return res.status(400).json({ erro: 'Informe seu nome completo (nome e sobrenome).' })
   if (!emailValido(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' })
+  if (emailSuspeito(email)) return res.status(400).json({ erro: 'Confira seu e-mail: parece ter um erro de digitação.' })
   if (canal === 'whatsapp' && zap.replace(/\D/g, '').length < 10) return res.status(400).json({ erro: 'Informe seu WhatsApp com DDD para receber o acesso por lá.' })
 
   // guarda o lead no banco (nunca bloqueia o envio dos e-mails)
