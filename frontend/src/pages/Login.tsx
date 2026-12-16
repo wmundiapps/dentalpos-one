@@ -12,7 +12,18 @@ import {
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
+// Convite do teste grátis: só para quem ainda não usa o sistema neste aparelho (nunca entrou e não está com o app instalado).
+const USED_KEY = "completodonto.jaUsou";
+function alreadyUsesSystem() {
+  try {
+    if (localStorage.getItem(USED_KEY) === "1") return true;
+    if (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone) return true;
+  } catch { /* sem acesso ao armazenamento: mostra o convite */ }
+  return false;
+}
+
 export default function Login() {
+  const showTrialInvite = !alreadyUsesSystem();
   const [clinicId, setClinicId] = useState(localStorage.getItem("dentalpos.clinicId") || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +45,7 @@ export default function Login() {
     if (!token) throw new Error("Token não retornado");
     clearClientSession();
     localStorage.setItem("dentalpos.token", token);
+    try { localStorage.setItem(USED_KEY, "1"); } catch { /* ignora */ }
     localStorage.setItem("dentalpos.clinicId", data.user?.clinicId || clinicId.trim());
     writeSessionUser(data.user as never);
     writeDemoAccess(data.demo as never);
@@ -229,9 +241,10 @@ export default function Login() {
           </Button>
         ) : null}
 
+        {showTrialInvite && (
         <Box sx={{ mt: 3, pt: 2.5, borderTop: "1px solid", borderColor: "divider" }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Ainda não usa o DentalPos? Teste grátis por 30 dias, sem cartão de crédito. Sem fidelidade,
+            Ainda não usa o CompletoDonto? Teste grátis por 30 dias, sem cartão de crédito. Sem fidelidade,
             cancele quando quiser.
           </Typography>
           <Button
@@ -244,6 +257,7 @@ export default function Login() {
             Começar 30 dias grátis
           </Button>
         </Box>
+        )}
 
         <Button
           fullWidth
