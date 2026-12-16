@@ -1,4 +1,5 @@
 import { useLabPendingCount } from "./LabReceiptNotices";
+import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
 import {
   AppBar,
   Avatar,
@@ -69,6 +70,9 @@ export default function Header() {
   const alertTotal = criticalAlerts.length + pendingCount;
   const [searchFocused, setSearchFocused] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  // Pacientes para a busca: carregados uma vez, na primeira vez que a pessoa digita (sem custo se ela só usa a busca de módulos).
+  const [patients, setPatients] = useState<BackendPatient[] | null>(null);
+  const patientsLoading = useRef(false);
 
   const labPending = useLabPendingCount();
   const unreadCount = notifications.filter((notification) => !notification.lida).length + labPending;
@@ -91,6 +95,27 @@ export default function Header() {
       return true;
     });
   }, [demo?.isDemo, demo?.modules.join("|"), menuAccess]);
+
+  useEffect(() => {
+    if (!search.trim() || patients || patientsLoading.current || demo?.isDemo) return;
+    patientsLoading.current = true;
+    loadBackendPatients().then(setPatients).catch(() => setPatients([])).finally(() => { patientsLoading.current = false; });
+  }, [search, patients, demo?.isDemo]);
+
+  const patientResults = useMemo(() => {
+    const raw = search.trim();
+    if (raw.length < 2 || !patients) return [];
+    const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const q = norm(raw);
+    const digits = raw.replace(/\D/g, "");
+    const words = q.split(/\s+/).filter(Boolean);
+    return patients.filter((pt) => {
+      const name = norm(pt.fullName || "");
+      if (words.every((w) => name.includes(w))) return true;
+      if (digits.length >= 3 && (String(pt.cpf || "").replace(/\D/g, "").includes(digits) || String(pt.phone || "").replace(/\D/g, "").includes(digits) || String(pt.recordNumber ?? "") === digits)) return true;
+      return false;
+    }).slice(0, 6);
+  }, [search, patients]);
 
   const results = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");
@@ -170,14 +195,14 @@ export default function Header() {
           <TextField
             fullWidth
             size="small"
-            placeholder="Pesquisar módulos...  /"
+            placeholder="Pesquisar módulos ou pacientes...  /"
             value={search}
             inputRef={searchRef}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => window.setTimeout(() => setSearchFocused(false), 120)}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && results[0]) goTo(results[0].path);
+              if (event.key === "Enter") { if (results[0]) goTo(results[0].path); else if (patientResults[0]) goTo(`/ficha-paciente?patientId=${encodeURIComponent(patientResults[0].id)}`); }
               if (event.key === "Escape") {
                 setSearch("");
                 searchRef.current?.blur();
@@ -208,8 +233,8 @@ export default function Header() {
                 borderColor: "divider",
               }}
             >
-              {results.length ? (
-                results.map((entry) => (
+              {results.length || patientResults.length ? (<>
+                {results.map((entry) => (
                   <ButtonBase
                     key={`${entry.group}-${entry.label}-${entry.path}`}
                     onMouseDown={(event) => event.preventDefault()}
@@ -219,10 +244,21 @@ export default function Header() {
                     <Typography sx={{ fontWeight: 800 }}>{entry.label}</Typography>
                     <Typography variant="caption" color="text.secondary">{entry.group}</Typography>
                   </ButtonBase>
-                ))
-              ) : (
+                ))}
+                {patientResults.map((pt) => (
+                  <ButtonBase
+                    key={`pac-${pt.id}`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => goTo(`/ficha-paciente?patientId=${encodeURIComponent(pt.id)}`)}
+                    sx={{ width: "100%", display: "block", textAlign: "left", px: 2, py: 1.25, borderBottom: "1px solid", borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}
+                  >
+                    <Typography sx={{ fontWeight: 800 }}>{pt.fullName}</Typography>
+                    <Typography variant="caption" color="text.secondary">Paciente{pt.recordNumber ? ` • prontuário ${pt.recordNumber}` : ""}{pt.phone ? ` • ${pt.phone}` : ""}</Typography>
+                  </ButtonBase>
+                ))}
+              </>) : (
                 <Box sx={{ px: 2, py: 2 }}>
-                  <Typography variant="body2" color="text.secondary">Nenhum módulo encontrado.</Typography>
+                  <Typography variant="body2" color="text.secondary">{patients === null && search.trim().length >= 2 && !demo?.isDemo ? "Buscando pacientes…" : "Nenhum módulo ou paciente encontrado."}</Typography>
                 </Box>
               )}
             </Paper>
