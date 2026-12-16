@@ -80,9 +80,12 @@ export async function printRenegotiationContract(patient: BackendPatient, debts:
   const nParc = plan.lines.filter((l) => l.label !== "Entrada").length;
   const temEntrada = plan.lines.some((l) => l.label === "Entrada");
   const place = clinicCity || "______________";
+  const hasFuture = debts.some((d) => dayOf(d.dueDate) >= hoje);
+  const hasPast = debts.some((d) => dayOf(d.dueDate) < hoje);
+  const which = hasFuture && hasPast ? "em aberto (vencidas e vincendas)" : hasFuture ? "vincendas e ainda não pagas" : "vencidas e não pagas";
 
   const clauses: string[] = [];
-  clauses.push(`<b>CLÁUSULA 1ª – DA CONFISSÃO DA DÍVIDA.</b> O(A) DEVEDOR(A) reconhece e confessa dever à CREDORA a importância principal de <b>${brl(plan.principal)}</b>, referente aos serviços odontológicos prestados e às parcelas vencidas e não pagas relacionadas na tabela acima, cuja origem, existência e liquidez reconhece sem qualquer ressalva.`);
+  clauses.push(`<b>CLÁUSULA 1ª – DA CONFISSÃO DA DÍVIDA.</b> O(A) DEVEDOR(A) reconhece e confessa dever à CREDORA a importância principal de <b>${brl(plan.principal)}</b>, referente aos serviços odontológicos prestados e às parcelas ${which} relacionadas na tabela acima, cuja origem, existência e liquidez reconhece sem qualquer ressalva.`);
   clauses.push(`<b>CLÁUSULA 2ª – DO VALOR RENEGOCIADO.</b> ${t.withCharges ? `Sobre o valor principal foram apurados encargos moratórios de <b>${brl(plan.charges)}</b> (multa de ${t.finePercent}% e juros de ${t.monthlyInterestPercent}% ao mês, calculados até ${dmy(hoje)}). ` : "Não foram acrescidos encargos moratórios ao valor principal. "}${plan.discount > 0 ? `A CREDORA concede, a título de liberalidade e condicionado ao pontual cumprimento deste acordo, desconto de <b>${brl(plan.discount)}</b>. ` : ""}O valor total renegociado é de <b>${brl(plan.total)}</b>.`);
   clauses.push(`<b>CLÁUSULA 3ª – DA FORMA DE PAGAMENTO.</b> O valor renegociado será pago por meio de <b>${esc(t.paymentMethod)}</b>, ${temEntrada ? `com entrada de <b>${brl(plan.lines[0].amount)}</b> em <b>${dmy(t.entryDate)}</b> e ` : ""}${nParc > 0 ? `<b>${nParc}</b> parcela${nParc > 1 ? "s" : ""} mensais e consecutivas, com a primeira vencendo em <b>${dmy(t.firstDue)}</b>, conforme o cronograma abaixo` : "conforme o cronograma abaixo"}.`);
   clauses.push(`<b>CLÁUSULA 4ª – DO ATRASO.</b> O atraso no pagamento de qualquer parcela sujeitará o(a) DEVEDOR(A) a multa moratória de ${t.lateFinePercent}% sobre o valor em atraso e juros de mora de ${t.lateInterestPercent}% ao mês, calculados <i>pro rata die</i> até o efetivo pagamento.`);

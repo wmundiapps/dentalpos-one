@@ -20,7 +20,7 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
   const [contractDone, setContractDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (open) { setSel(Object.fromEntries(debts.map((d) => [d.id, d.overdue]))); setContractDone(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setSel(Object.fromEntries(debts.map((d) => [d.id, true]))); setContractDone(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chosen = useMemo(() => debts.filter((d) => sel[d.id]), [debts, sel]);
   const terms: Terms = useMemo(() => ({
@@ -28,6 +28,8 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
     installments: Math.min(30, Math.max(1, Math.round(num(f.installments)))), firstDue: f.firstDue, paymentMethod: f.method, lateFinePercent: num(f.lateFine), lateInterestPercent: num(f.lateInterest), accelerateDays: Math.max(1, Math.round(num(f.accelerate))),
   }), [f]);
   const plan = useMemo(() => buildPlan(chosen, terms), [chosen, terms]);
+  const totalOpen = useMemo(() => debts.reduce((a, d) => a + d.amount, 0), [debts]);
+  const totalOverdue = useMemo(() => debts.filter((d) => d.overdue).reduce((a, d) => a + d.amount, 0), [debts]);
   const valid = chosen.length > 0 && plan.total > 0 && Boolean(f.firstDue) && (num(f.entry) <= 0 || Boolean(f.entryDate));
 
   const generate = async () => {
@@ -66,6 +68,13 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
       <DialogContent sx={{ display: "grid", gap: 2, pt: "12px!important" }}>
         <Alert severity="info" icon={false}>Modelo de contrato de confissão e reparcelamento. Recomenda-se revisão do seu advogado antes de usar. Nada é lançado no financeiro até você confirmar, depois do contrato assinado.</Alert>
         <Typography sx={{ fontWeight: 800 }}>1. Débitos a renegociar</Typography>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+          <Typography variant="body2">Dívida total em aberto: <b>{brl(totalOpen)}</b> (vencidas <b style={{ color: "#d32f2f" }}>{brl(totalOverdue)}</b> + a vencer <b>{brl(totalOpen - totalOverdue)}</b>) • selecionado: <b>{brl(plan.principal)}</b></Typography>
+          <Box sx={{ flex: 1 }} />
+          <Button size="small" onClick={() => setSel(Object.fromEntries(debts.map((d) => [d.id, true])))}>Selecionar tudo</Button>
+          <Button size="small" onClick={() => setSel(Object.fromEntries(debts.map((d) => [d.id, d.overdue])))}>Só vencidas</Button>
+          <Button size="small" onClick={() => setSel({})}>Limpar</Button>
+        </Box>
         <Box sx={{ display: "grid", gap: 0.3, maxHeight: 220, overflow: "auto", border: "1px solid", borderColor: "divider", borderRadius: 2, p: 1 }}>
           {debts.length === 0 ? <Typography color="text.secondary">Este paciente não tem parcelas em aberto.</Typography> : debts.map((d) => (
             <FormControlLabel key={d.id} control={<Checkbox checked={Boolean(sel[d.id])} onChange={(e) => setSel((s) => ({ ...s, [d.id]: e.target.checked }))} />}
@@ -84,7 +93,7 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
           <TextField type="date" label="Data da entrada" value={f.entryDate} onChange={set("entryDate")} slotProps={{ inputLabel: { shrink: true } }} disabled={num(f.entry) <= 0} />
           <TextField select label="Parcelas" value={f.installments} onChange={set("installments")}>{Array.from({ length: 30 }, (_, k) => String(k + 1)).map((n) => <MenuItem key={n} value={n}>{`${n}x`}</MenuItem>)}</TextField>
           <TextField type="date" label="Vencimento da 1ª parcela" value={f.firstDue} onChange={set("firstDue")} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField select label="Forma de pagamento" value={f.method} onChange={set("method")}>{["Boleto", "PIX", "Cartão", "Transferência", "Dinheiro"].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}</TextField>
+          <TextField select label="Forma de pagamento" value={f.method} onChange={set("method")}>{["PIX", "Cartão", "Boleto", "Transferência", "Dinheiro"].map((m) => <MenuItem key={m} value={m}>{m === "Cartão" ? "Cartão de crédito" : m}</MenuItem>)}</TextField>
           <TextField label="Multa por atraso do acordo (%)" value={f.lateFine} onChange={set("lateFine")} />
           <TextField label="Juros por atraso do acordo (% ao mês)" value={f.lateInterest} onChange={set("lateInterest")} />
           <TextField label="Vencimento antecipado após (dias)" value={f.accelerate} onChange={set("accelerate")} />
@@ -104,7 +113,7 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>Fechar</Button>
-        <Button variant="contained" disabled={!valid || busy} onClick={() => void generate()}>Gerar contrato</Button>
+        <Button variant="contained" disabled={!valid || busy} onClick={() => void generate()}>Confirmar e gerar contrato</Button>
         {contractDone && <Button variant="contained" color="success" disabled={!valid || busy} onClick={() => void apply()}>{busy ? "Lançando…" : "Lançar no financeiro (contrato assinado)"}</Button>}
       </DialogActions>
     </Dialog>
