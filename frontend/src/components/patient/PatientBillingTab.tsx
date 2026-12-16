@@ -8,6 +8,7 @@ import NewChargeDialog, { type ChargeMethod } from "./NewChargeDialog";
 import { cancelFinancialEntry, loadFinancialEntries, type FinancialEntry } from "../../services/FinancialApi";
 import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
+import RenegotiationDialog from "./RenegotiationDialog";
 import SettlementRequestDialog from "../SettlementRequestDialog";
 import PatientDunningPanel from "./PatientDunningPanel";
 import FiscalProofs from "../../pages/FiscalProofs";
@@ -44,6 +45,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
   const [cancelReason, setCancelReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
   const [debtOpen, setDebtOpen] = useState(false);
+  const [renegOpen, setRenegOpen] = useState(false);
   const [openBudgets, setOpenBudgets] = useState<Array<{ id: string; description: string; open: number }>>([]);
   const [bolBusy, setBolBusy] = useState("");
   useEffect(() => {
@@ -141,6 +143,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Typography variant="h6" sx={{ fontWeight: 800 }}>Histórico financeiro (contas a receber e a pagar)</Typography>
         {(rows || []).some(overdueForReport) && <Button size="small" variant="outlined" color="error" onClick={() => setDebtOpen(true)}>Relatório de débitos (cartório)</Button>}
+        {(rows || []).some((r) => r.type !== "EXPENSE" && r.status === "PENDING") && <Button size="small" variant="outlined" color="primary" onClick={() => setRenegOpen(true)}>Renegociar / reparcelar (contrato)</Button>}
         {filter && <Chip color="primary" label={`Filtrando: ${filter} (${rows.filter(matches).length}) — limpar`} onClick={() => setFilter("")} onDelete={() => setFilter("")} />}
         {openBudgets.map((b) => <Button key={b.id} size="small" variant="contained" disabled={Boolean(bolBusy)} onClick={() => void emitAll(b.id)}>{bolBusy === b.id ? "Emitindo…" : `Gerar todos os boletos (PDF) • ${b.description.slice(0, 28)} • ${b.open} parc.`}</Button>)}
         <Button size="small" variant="outlined" onClick={() => navigate(`/financeiro?paciente=${encodeURIComponent(patient.fullName)}`)}>Abrir financeiro completo</Button>
@@ -198,6 +201,8 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
       </Dialog>
       <NewChargeDialog patient={patient} open={Boolean(newMethod)} initialMethod={newMethod || undefined} onClose={() => setNewMethod(null)} onDone={load} />
       <SettlementRequestDialog open={!!baixaRow} entry={baixaRow} onClose={() => setBaixaRow(null)} onDone={() => { toast.success("Baixa enviada para autorização."); load(); }} />
+      <RenegotiationDialog open={renegOpen} patient={patient} onClose={() => setRenegOpen(false)} onDone={load}
+        debts={(rows || []).filter((r) => r.type !== "EXPENSE" && r.status === "PENDING").sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((r) => ({ id: r.id, description: r.description, installment: r.installment, installments: r.installments, amount: r.amount, dueDate: r.dueDate, overdue: overdueForReport(r) }))} />
       <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter(overdueForReport)} onClose={() => setDebtOpen(false)} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
         <Typography sx={{ fontWeight: 900, mb: 1 }}>Comprovantes fiscais do paciente (notas e recibos)</Typography>
