@@ -9,6 +9,20 @@ function limpo(v, max) {
   return String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, max || 200)
 }
 
+const PALAVRAS_PROIBIDAS = ['porra','caralho','merda','puta','puto','putaria','foda','fodase','foder','fodido','buceta','bucetao','cuzao','cu','arrombado','arrombada','viado','desgraca','desgracado','otario','otaria','babaca','idiota','imbecil','vagabundo','vagabunda','bosta','cacete','piranha','retardado','corno','fdp','vsf','vtnc','pqp','tnc','krl','fuck','fucker','shit','bitch','dick','pussy','asshole','cunt']
+
+function temPalavraFeia(texto) {
+  const t = String(texto || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/@/g, 'a').replace(/\$/g, 's')
+  const tokens = t.split(/[^a-z]+/).filter(Boolean)
+  for (const tk of tokens) {
+    const base = tk.replace(/(.)\1+/g, '$1')
+    if (PALAVRAS_PROIBIDAS.indexOf(tk) >= 0 || PALAVRAS_PROIBIDAS.indexOf(base) >= 0) return true
+  }
+  return false
+}
+
 function emailValido(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 }
@@ -58,6 +72,7 @@ export default async function handler(req, res) {
   const canalBruto = limpo(corpo.canal, 20).toLowerCase()
   const canal = ['whatsapp', 'email', 'agora'].indexOf(canalBruto) >= 0 ? canalBruto : ''
 
+  if ([nome, clinica, cidade, cro, faculdade, mensagem].some(temPalavraFeia)) return res.status(400).json({ erro: 'Use apenas linguagem respeitosa nos campos do cadastro.' })
   if (!nome) return res.status(400).json({ erro: 'Informe seu nome.' })
   if (!emailValido(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' })
   if (canal === 'whatsapp' && zap.replace(/\D/g, '').length < 10) return res.status(400).json({ erro: 'Informe seu WhatsApp com DDD para receber o acesso por lá.' })
