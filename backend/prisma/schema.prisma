@@ -3695,3 +3695,30 @@ model OffsmartVoucher {
   @@index([clinicId, patientId])
   @@index([clinicId, status])
 }
+
+// Renegociação / reparcelamento de débitos do paciente: guarda as condições e os valores congelados no dia do contrato
+// (reabrir o contrato depois sai com os mesmos números), as parcelas novas/antigas e o contrato assinado anexado.
+model DebtRenegotiation {
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  patientId    String
+  contractDate DateTime @db.Date
+  status       String   @default("ACTIVE")
+  principal    Decimal  @db.Decimal(12, 2)
+  charges      Decimal  @db.Decimal(12, 2) @default(0)
+  discount     Decimal  @db.Decimal(12, 2) @default(0)
+  total        Decimal  @db.Decimal(12, 2)
+  paymentMethod String
+  snapshot     Json
+  oldEntryIds  String[] @default([])
+  newEntryIds  String[] @default([])
+  signedName   String?
+  signedMime   String?
+  signedData   String?
+  signedAt     DateTime?
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([clinicId, patientId])
+}

@@ -9,6 +9,7 @@ import { cancelFinancialEntry, loadFinancialEntries, type FinancialEntry } from 
 import type { BackendPatient } from "../../services/PatientApi";
 import DebtReportDialog from "./DebtReportDialog";
 import RenegotiationDialog from "./RenegotiationDialog";
+import PatientRenegotiations from "./PatientRenegotiations";
 import SettlementRequestDialog from "../SettlementRequestDialog";
 import PatientDunningPanel from "./PatientDunningPanel";
 import FiscalProofs from "../../pages/FiscalProofs";
@@ -46,6 +47,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
   const [cancelBusy, setCancelBusy] = useState(false);
   const [debtOpen, setDebtOpen] = useState(false);
   const [renegOpen, setRenegOpen] = useState(false);
+  const [renegTick, setRenegTick] = useState(0);
   const [openBudgets, setOpenBudgets] = useState<Array<{ id: string; description: string; open: number }>>([]);
   const [bolBusy, setBolBusy] = useState("");
   useEffect(() => {
@@ -121,6 +123,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
         <Alert severity="warning">Conferir cobrança: {unbilled.length === 1 ? "o atendimento" : "os atendimentos"} de {unbilled.map((u) => `${u.date} (${u.procedure})`).join(", ")} {unbilled.length === 1 ? "foi finalizado" : "foram finalizados"} sem financeiro lançado para este paciente. Use “Gerar financeiro” abaixo se houver cobrança.</Alert>
       )}
       <PatientDunningPanel patientId={patient.id} />
+      <PatientRenegotiations patient={patient} reloadKey={renegTick} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, borderColor: "primary.main" }}>
         <Typography sx={{ fontWeight: 900, mb: 1 }}>Gerar financeiro para {patient.fullName}</Typography>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
@@ -201,7 +204,7 @@ export default function PatientBillingTab({ patient, startMethod }: { patient: B
       </Dialog>
       <NewChargeDialog patient={patient} open={Boolean(newMethod)} initialMethod={newMethod || undefined} onClose={() => setNewMethod(null)} onDone={load} />
       <SettlementRequestDialog open={!!baixaRow} entry={baixaRow} onClose={() => setBaixaRow(null)} onDone={() => { toast.success("Baixa enviada para autorização."); load(); }} />
-      <RenegotiationDialog open={renegOpen} patient={patient} onClose={() => setRenegOpen(false)} onDone={load}
+      <RenegotiationDialog open={renegOpen} patient={patient} onClose={() => setRenegOpen(false)} onDone={() => { load(); setRenegTick((n) => n + 1); }}
         debts={(rows || []).filter((r) => r.type !== "EXPENSE" && r.status === "PENDING").sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((r) => ({ id: r.id, description: r.description, installment: r.installment, installments: r.installments, amount: r.amount, dueDate: r.dueDate, overdue: overdueForReport(r) }))} />
       <DebtReportDialog open={debtOpen} patient={patient} overdue={(rows || []).filter(overdueForReport)} onClose={() => setDebtOpen(false)} />
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
