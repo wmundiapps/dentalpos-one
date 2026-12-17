@@ -14,6 +14,7 @@ import * as membershipController from '../controllers/membershipController'
 import * as asaasSetupController from '../controllers/asaasSetupController'
 import * as dashboardNumbersController from '../controllers/dashboardNumbersController'
 import * as absenceRecallController from '../controllers/absenceRecallController'
+import * as financeCheckController from '../controllers/financeCheckController'
 import * as financialHoldController from '../controllers/financialHoldController'
 import * as dunningController from '../controllers/dunningController'
 import * as payoutController from '../controllers/payoutController'
@@ -241,6 +242,7 @@ router.post('/club/evaluation', requirePermission('dashboard.view'), clubControl
 router.get('/club/evaluation/results', requirePermission('settings.edit'), clubController.evaluations)
 router.get('/club/surveys', requirePermission('settings.edit'), clubController.surveys)
 router.get('/due-reminders', requirePermission('dashboard.view'), dueRemindersController.overview)
+router.get('/agenda/finance-checks', requirePermission('agenda.view'), financeCheckController.index)
 router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlertController.list)
 router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
