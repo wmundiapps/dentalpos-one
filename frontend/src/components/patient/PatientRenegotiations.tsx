@@ -31,6 +31,18 @@ export default function PatientRenegotiations({ patient, reloadKey }: { patient:
     try { openPdfBase64((await RenegotiationApi.boletos(id)).pdfBase64, win); }
     catch (e) { win?.close(); toast.error(errorMessage(e, "Não foi possível abrir os boletos.")); } finally { setBusy(""); }
   };
+  const retry = async (id: string) => {
+    if (!window.confirm("Emitir os boletos que faltam desta renegociação? Boletos que já existem não são duplicados.")) return;
+    const win = window.open("", "_blank");
+    win?.document.write('<p style="font-family:Arial;padding:40px">Emitindo os boletos que faltam…</p>');
+    setBusy(`r${id}`);
+    try {
+      const r = await RenegotiationApi.retryBoletos(id);
+      if (r.pdfBase64) openPdfBase64(r.pdfBase64, win); else win?.close();
+      if (r.errors.length) toast.error(`Alguns boletos não foram emitidos: ${r.errors.join(" | ")}`);
+      else toast.success(`Boletos prontos (${r.issued} emitido(s), ${r.recovered} recuperado(s)).`);
+    } catch (e) { win?.close(); toast.error(errorMessage(e, "Não foi possível emitir os boletos.")); } finally { setBusy(""); }
+  };
   const viewSigned = async (id: string) => {
     const win = window.open("", "_blank");
     try {
@@ -65,6 +77,7 @@ export default function PatientRenegotiations({ patient, reloadKey }: { patient:
             <Box sx={{ flex: 1 }} />
             <Button size="small" disabled={busy === `c${r.id}`} onClick={() => void openContract(r.id)}>Abrir contrato</Button>
             {/boleto/i.test(r.paymentMethod) && <Button size="small" disabled={busy === `b${r.id}`} onClick={() => void openBoletos(r.id)}>Boletos (PDF)</Button>}
+            {/boleto/i.test(r.paymentMethod) && <Button size="small" color="warning" disabled={busy === `r${r.id}`} onClick={() => void retry(r.id)}>{busy === `r${r.id}` ? "Emitindo…" : "Emitir boletos que faltam"}</Button>}
             {r.signed ? <>
               <Button size="small" onClick={() => void viewSigned(r.id)}>Ver assinado</Button>
               <Button size="small" color="error" onClick={() => void removeSigned(r.id)}>Remover</Button>

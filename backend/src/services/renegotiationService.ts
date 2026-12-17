@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma'
 import { cleanDataUrl, UploadRejected } from '../lib/uploadSafety'
-import { AsaasError, cancelAsaasPayment, createAsaasPayment, ensureAsaasCustomer, loadAsaasConn } from './asaasService'
+import { AsaasError, asaasCall, cancelAsaasPayment, createAsaasPayment, ensureAsaasCustomer, loadAsaasConn } from './asaasService'
 import { buildBoletoSheet, fetchBeneficiary, fetchBoletoData, type BoletoFetched } from './boletoSheetService'
 
 type Ctx = { clinicId: string; tenantId: string; actorId: string }
@@ -40,18 +40,12 @@ export async function createRenegotiation(c: Ctx, patientId: string, b: any) {
 
   // 1) novas parcelas (primeiro cria, depois cancela as antigas: se algo falhar no meio, sobra parcela a mais, nunca dívida perdida)
   const stamp = contractDate.split('-').reverse().join('/')
-  const created = await prisma.$transaction(async (tx) => {
-    const rows: Array<Awaited<ReturnType<typeof tx.financialEntry.create>>> = []
-    for (const l of lines) {
-      rows.push(await tx.financialEntry.create({ data: {
-        clinicId: c.clinicId, tenantId: c.tenantId, patientId, type: 'INCOME', description: `Renegociação de débitos — ${l.label}`, category: 'Renegociação',
-        personName: patient.fullName, amount: l.amount, dueDate: new Date(`${l.dueDate}T12:00:00Z`), status: 'PENDING', paymentMethod: method, provider: isBoleto ? 'Asaas' : 'Manual',
-        origin: 'RENEGOCIACAO', notes: `Contrato de renegociação de ${stamp}. Origem: ${debts.length} parcela(s) antiga(s) (R$ ${principal.toFixed(2)}).`,
-        installment: l.label === 'Entrada' ? 0 : Number(/^Parcela (\d+)\//.exec(l.label)?.[1] || 0) || null, installments: lines.filter((x) => x.label !== 'Entrada').length || null,
-      } }))
-    }
-    return rows
-  })
+  const created = await prisma.$transaction(lines.map((l) => prisma.financialEntry.create({ data: {
+    clinicId: c.clinicId, tenantId: c.tenantId, patientId, type: 'INCOME', description: `Renegociação de débitos — ${l.label}`, category: 'Renegociação',
+    personName: patient.fullName, amount: l.amount, dueDate: new Date(`${l.dueDate}T12:00:00Z`), status: 'PENDING', paymentMethod: method, provider: isBoleto ? 'Asaas' : 'Manual',
+    origin: 'RENEGOCIACAO', notes: `Contrato de renegociação de ${stamp}. Origem: ${debts.length} parcela(s) antiga(s) (R$ ${principal.toFixed(2)}).`,
+    installment: l.label === 'Entrada' ? 0 : Number(/^Parcela (\d+)\//.exec(l.label)?.[1] || 0) || null, installments: lines.filter((x) => x.label !== 'Entrada').length || null,
+  } })))
 
   // 2) parcelas antigas viram "renegociadas" (cancela também boleto/Pix em aberto no Asaas)
   const notCancelled: Array<{ id: string; description: string; reason: string }> = []
@@ -74,34 +68,13 @@ export async function createRenegotiation(c: Ctx, patientId: string, b: any) {
     }
   }
 
-  // 3) boletos das parcelas novas (só quando a forma é boleto); falha aqui não desfaz a renegociação: dá para emitir depois
-  const boletoErrors: string[] = []
+  // 3) boletos das parcelas novas (só quando a forma é boleto); falha aqui não desfaz a renegociação: dá para emitir o que faltou depois
+  let boletoErrors: string[] = []
   let pdfBase64: string | null = null
   if (isBoleto) {
-    try {
-      const doc = String(patient.cpf || '').replace(/\D/g, '')
-      if (doc.length !== 11 && doc.length !== 14) throw new Error('O paciente precisa ter CPF ou CNPJ válido no cadastro para emitir boletos.')
-      const conn = await loadAsaasConn(c.clinicId)
-      if (!conn) throw new Error('Conecte a conta Asaas da clínica em Financeiro → Recebimentos online para emitir boletos.')
-      const customerId = await ensureAsaasCustomer(conn, { externalReference: patient.id, name: patient.fullName, email: patient.email, phone: patient.phone, cpfCnpj: doc })
-      const items: Array<{ data: BoletoFetched }> = []
-      for (const e of created) {
-        try {
-          const due = ymd(e.dueDate) < todayBr() ? todayBr() : ymd(e.dueDate)
-          const ch = await createAsaasPayment(conn, { customerId, billingType: 'BOLETO', value: money(e.amount), dueDate: due, description: e.description.slice(0, 500), externalReference: e.id })
-          await prisma.$transaction(async (tx) => {
-            await tx.receivableCharge.create({ data: { clinicId: c.clinicId, tenantId: c.tenantId, financialEntryId: e.id, provider: 'ASAAS', externalId: ch.externalId, installmentId: ch.installmentId, billingType: 'BOLETO', installmentCount: 1, value: money(e.amount), dueDate: new Date(`${due}T12:00:00Z`), status: 'PENDENTE', invoiceUrl: ch.invoiceUrl, pixCopyPaste: ch.pixCopyPaste, barcode: ch.barcode, digitableLine: ch.digitableLine, createdById: c.actorId } })
-            await tx.financialEntry.update({ where: { id: e.id }, data: { externalId: ch.externalId, provider: 'Asaas', documentUrl: ch.invoiceUrl || undefined, barcode: ch.barcode || undefined, digitableLine: ch.digitableLine || undefined } })
-          })
-          items.push({ data: await fetchBoletoData(conn, ch.externalId) })
-        } catch (err) { boletoErrors.push(`${e.description}: ${err instanceof Error ? err.message : 'falha ao emitir'}`) }
-      }
-      if (items.length) {
-        const benef = (await fetchBeneficiary(conn)) || { name: 'Instituto Ravel de Ensino Superior', doc: null }
-        const sheet = await buildBoletoSheet(items, benef, { name: patient.fullName, doc: patient.cpf })
-        pdfBase64 = Buffer.from(sheet.bytes).toString('base64')
-      }
-    } catch (err) { boletoErrors.push(err instanceof Error ? err.message : 'Falha ao emitir boletos.') }
+    const r = await issueBoletos(c, patient, created)
+    boletoErrors = r.errors
+    pdfBase64 = r.pdfBase64
   }
 
   const row = await prisma.debtRenegotiation.create({ data: {
@@ -110,6 +83,71 @@ export async function createRenegotiation(c: Ctx, patientId: string, b: any) {
     oldEntryIds: cancelled, newEntryIds: created.map((e) => e.id), createdById: c.actorId,
   } })
   return { id: row.id, pdfBase64, boletoErrors, notCancelled, createdCount: created.length, patientName: patient.fullName, total }
+}
+
+type EntryRow = { id: string; description: string; amount: unknown; dueDate: Date }
+
+// Emite (ou recupera) o boleto de cada parcela e monta a folha compacta. É seguro repetir: antes de criar, procura no Asaas
+// uma cobrança já existente para a parcela (referência = id do lançamento), para nunca duplicar boleto.
+async function issueBoletos(c: Ctx, patient: { id: string; fullName: string; email: string | null; phone: string | null; cpf: string | null }, entries: EntryRow[]) {
+  const errors: string[] = []
+  let recovered = 0
+  let issued = 0
+  const items: Array<{ data: BoletoFetched }> = []
+  try {
+    const doc = String(patient.cpf || '').replace(/\D/g, '')
+    if (doc.length !== 11 && doc.length !== 14) throw new Error('O paciente precisa ter CPF ou CNPJ válido no cadastro para emitir boletos.')
+    const conn = await loadAsaasConn(c.clinicId)
+    if (!conn) throw new Error('Conecte a conta Asaas da clínica em Financeiro → Recebimentos online para emitir boletos.')
+    const customerId = await ensureAsaasCustomer(conn, { externalReference: patient.id, name: patient.fullName, email: patient.email, phone: patient.phone, cpfCnpj: doc })
+    for (const e of entries) {
+      try {
+        const have = await prisma.receivableCharge.findFirst({ where: { clinicId: c.clinicId, financialEntryId: e.id, billingType: 'BOLETO', status: { notIn: ['CANCELADO'] } } })
+        let externalId = have?.externalId || ''
+        if (!externalId) {
+          let found: { id?: string; invoiceUrl?: string; status?: string } | undefined
+          try { found = (await asaasCall(conn, `/payments?externalReference=${encodeURIComponent(e.id)}&limit=10`))?.data?.find((p: { status?: string }) => !['DELETED', 'REFUNDED'].includes(String(p.status))) } catch { /* sem busca: cria */ }
+          const due = ymd(e.dueDate) < todayBr() ? todayBr() : ymd(e.dueDate)
+          let invoiceUrl: string | undefined
+          let installmentId: string | undefined
+          let pixCopyPaste: string | undefined
+          if (found?.id) { externalId = found.id; invoiceUrl = found.invoiceUrl; recovered++ }
+          else {
+            const ch = await createAsaasPayment(conn, { customerId, billingType: 'BOLETO', value: money(e.amount), dueDate: due, description: e.description.slice(0, 500), externalReference: e.id })
+            externalId = ch.externalId; invoiceUrl = ch.invoiceUrl; installmentId = ch.installmentId; pixCopyPaste = ch.pixCopyPaste
+            issued++
+          }
+          const data = await fetchBoletoData(conn, externalId)
+          await prisma.$transaction([
+            prisma.receivableCharge.create({ data: { clinicId: c.clinicId, tenantId: c.tenantId, financialEntryId: e.id, provider: 'ASAAS', externalId, installmentId, billingType: 'BOLETO', installmentCount: 1, value: money(e.amount), dueDate: new Date(`${due}T12:00:00Z`), status: 'PENDENTE', invoiceUrl, pixCopyPaste, barcode: data.barCode, digitableLine: data.linha, createdById: c.actorId } }),
+            prisma.financialEntry.update({ where: { id: e.id }, data: { externalId, provider: 'Asaas', documentUrl: invoiceUrl || undefined, barcode: data.barCode, digitableLine: data.linha } }),
+          ])
+          items.push({ data })
+        } else {
+          items.push({ data: await fetchBoletoData(conn, externalId) })
+        }
+      } catch (err) { errors.push(`${e.description}: ${err instanceof Error ? err.message : 'falha ao emitir'}`) }
+    }
+    let pdfBase64: string | null = null
+    if (items.length) {
+      const benef = (await fetchBeneficiary(conn)) || { name: 'Instituto Ravel de Ensino Superior', doc: null }
+      const sheet = await buildBoletoSheet(items, benef, { name: patient.fullName, doc: patient.cpf })
+      pdfBase64 = Buffer.from(sheet.bytes).toString('base64')
+    }
+    return { pdfBase64, errors, issued, recovered }
+  } catch (err) { errors.push(err instanceof Error ? err.message : 'Falha ao emitir boletos.') }
+  return { pdfBase64: null as string | null, errors, issued, recovered }
+}
+
+// Emite os boletos que faltaram numa renegociação (sem duplicar os já existentes) e devolve a folha completa.
+export async function retryBoletos(c: Ctx, id: string) {
+  const r = await own(c, id)
+  const patient = await prisma.patient.findFirst({ where: { id: r.patientId, clinicId: c.clinicId, tenantId: c.tenantId } })
+  if (!patient) throw bad('Paciente não encontrado.', 404)
+  const entries = await prisma.financialEntry.findMany({ where: { id: { in: r.newEntryIds }, clinicId: c.clinicId, status: 'PENDING' }, orderBy: { dueDate: 'asc' } })
+  if (!entries.length) throw bad('Esta renegociação não tem parcelas em aberto.', 404)
+  const out = await issueBoletos(c, patient, entries)
+  return out
 }
 
 export async function listRenegotiations(c: Ctx, patientId: string) {
