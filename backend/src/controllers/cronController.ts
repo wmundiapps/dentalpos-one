@@ -8,6 +8,7 @@ import { processDailyLabRisk, processDueLabNotifications } from '../services/lab
 import { processFollowUps } from '../services/followUpService'
 import { processFiscalDaily, processMonthEndNotice } from '../services/fiscalService'
 import { processDueReminders } from '../services/dueRemindersService'
+import { processEmailCampaigns } from '../services/emailMarketingService'
 import { processSubscriptionJobs } from '../services/subscriptionService'
 import { verifyGithubToken } from '../services/githubOidc'
 
@@ -35,6 +36,7 @@ export async function reminders(req: Request, res: Response) {
     await processSubscriptionJobs().catch((e) => console.error('Assinaturas:', e))
     await processMembershipBilling().catch((e) => console.error('Assinatura de pacientes:', e))
     await processFollowUps().catch((e) => console.error('Acompanhamento de pacientes:', e))
+    await processEmailCampaigns().catch((e) => console.error('Disparador de e-mail:', e))
     return res.json({ ok: true, ms: Date.now() - started })
   } catch (error) {
     console.error(error)

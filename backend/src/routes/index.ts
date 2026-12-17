@@ -28,6 +28,7 @@ import * as checkinController from '../controllers/checkinController'
 import * as vault from '../controllers/vaultController'
 import * as tvPanelController from '../controllers/tvPanelController'
 import * as renegotiationController from '../controllers/renegotiationController'
+import * as emailMarketingController from '../controllers/emailMarketingController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
 import * as paymentController from '../controllers/paymentController'
@@ -485,6 +486,22 @@ router.get('/academic/enrollments/:id/docs/:docId', requirePermission('documents
 router.delete('/academic/enrollments/:id/docs/:docId', requirePermission('documents.edit'), academicController.deleteDoc)
 router.post('/academic/enrollments/:id/cancel', requirePermission('documents.edit'), academicController.cancelEnrollment)
 router.post('/academic/enrollments/:id/installments/:instId/settle', requirePermission('finance.approve'), academicController.settleInstallment)
+router.get('/public/email/unsubscribe', emailMarketingController.unsubscribePage)
+router.post('/public/email/unsubscribe', emailMarketingController.unsubscribeConfirm)
+router.get('/email-marketing/campaigns', requirePermission('marketing.view'), emailMarketingController.list)
+router.post('/email-marketing/campaigns', requirePermission('marketing.send'), emailMarketingController.create)
+router.post('/email-marketing/audience', requirePermission('marketing.view'), emailMarketingController.audience)
+router.get('/email-marketing/campaigns/:id', requirePermission('marketing.view'), emailMarketingController.show)
+router.put('/email-marketing/campaigns/:id', requirePermission('marketing.send'), emailMarketingController.update)
+router.delete('/email-marketing/campaigns/:id', requirePermission('marketing.send'), emailMarketingController.remove)
+router.post('/email-marketing/campaigns/:id/test', requirePermission('marketing.send'), emailMarketingController.test)
+router.post('/email-marketing/campaigns/:id/start', requirePermission('marketing.send'), emailMarketingController.start)
+router.post('/email-marketing/campaigns/:id/pause', requirePermission('marketing.send'), emailMarketingController.pause)
+router.post('/email-marketing/campaigns/:id/resume', requirePermission('marketing.send'), emailMarketingController.resume)
+router.post('/email-marketing/campaigns/:id/cancel', requirePermission('marketing.send'), emailMarketingController.cancel)
+router.get('/email-marketing/optouts', requirePermission('marketing.view'), emailMarketingController.optouts)
+router.post('/email-marketing/optouts', requirePermission('marketing.send'), emailMarketingController.addOptout)
+router.delete('/email-marketing/optouts/:id', requirePermission('marketing.send'), emailMarketingController.removeOptout)
 router.post('/patients/:patientId/renegotiations', requirePermission('finance.approve'), renegotiationController.create)
 router.get('/patients/:patientId/renegotiations', requirePermission('finance.view'), renegotiationController.list)
 router.get('/renegotiations/:id', requirePermission('finance.view'), renegotiationController.show)
