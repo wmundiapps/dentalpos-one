@@ -27,6 +27,7 @@ import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
 import * as vault from '../controllers/vaultController'
 import * as tvPanelController from '../controllers/tvPanelController'
+import * as renegotiationController from '../controllers/renegotiationController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
 import * as paymentController from '../controllers/paymentController'
@@ -484,6 +485,13 @@ router.get('/academic/enrollments/:id/docs/:docId', requirePermission('documents
 router.delete('/academic/enrollments/:id/docs/:docId', requirePermission('documents.edit'), academicController.deleteDoc)
 router.post('/academic/enrollments/:id/cancel', requirePermission('documents.edit'), academicController.cancelEnrollment)
 router.post('/academic/enrollments/:id/installments/:instId/settle', requirePermission('finance.approve'), academicController.settleInstallment)
+router.post('/patients/:patientId/renegotiations', requirePermission('finance.approve'), renegotiationController.create)
+router.get('/patients/:patientId/renegotiations', requirePermission('finance.view'), renegotiationController.list)
+router.get('/renegotiations/:id', requirePermission('finance.view'), renegotiationController.show)
+router.post('/renegotiations/:id/signed', requirePermission('finance.approve'), renegotiationController.attachSigned)
+router.get('/renegotiations/:id/signed', requirePermission('finance.view'), renegotiationController.getSigned)
+router.delete('/renegotiations/:id/signed', requirePermission('finance.approve'), renegotiationController.removeSigned)
+router.get('/renegotiations/:id/boletos', requirePermission('finance.approve'), renegotiationController.boletos)
 router.post('/academic/enrollments/:id/boletos', requirePermission('finance.approve'), academicController.boletos)
 router.get('/schedules', requirePermission('agenda.view'), scheduleController.index)
 router.get('/schedule/:id', requirePermission('agenda.view'), scheduleController.show)
