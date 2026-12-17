@@ -24,6 +24,7 @@ export const RenegotiationApi = {
   attachSigned: (id: string, name: string, dataUrl: string) => call<{ ok: boolean }>(`/renegotiations/${encodeURIComponent(id)}/signed`, "POST", { name, dataUrl }),
   getSigned: (id: string) => call<{ name: string; mime: string; dataUrl: string }>(`/renegotiations/${encodeURIComponent(id)}/signed`),
   removeSigned: (id: string) => call<{ ok: boolean }>(`/renegotiations/${encodeURIComponent(id)}/signed`, "DELETE"),
+  retryBoletos: (id: string) => call<{ pdfBase64: string | null; errors: string[]; issued: number; recovered: number }>(`/renegotiations/${encodeURIComponent(id)}/boletos/retry`, "POST", {}),
   boletos: (id: string) => call<{ pdfBase64: string }>(`/renegotiations/${encodeURIComponent(id)}/boletos`),
 };
 

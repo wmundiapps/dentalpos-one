@@ -492,6 +492,7 @@ router.post('/renegotiations/:id/signed', requirePermission('finance.approve'), 
 router.get('/renegotiations/:id/signed', requirePermission('finance.view'), renegotiationController.getSigned)
 router.delete('/renegotiations/:id/signed', requirePermission('finance.approve'), renegotiationController.removeSigned)
 router.get('/renegotiations/:id/boletos', requirePermission('finance.approve'), renegotiationController.boletos)
+router.post('/renegotiations/:id/boletos/retry', requirePermission('finance.approve'), renegotiationController.retryBoletos)
 router.post('/academic/enrollments/:id/boletos', requirePermission('finance.approve'), academicController.boletos)
 router.get('/schedules', requirePermission('agenda.view'), scheduleController.index)
 router.get('/schedule/:id', requirePermission('agenda.view'), scheduleController.show)

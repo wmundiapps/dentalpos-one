@@ -30,3 +30,10 @@ export const attachSigned = async (req: AuthRequest, res: Response) => {
 export const getSigned = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.getSigned(ctx(req), String(req.params.id))) } catch (e) { return fail(res, e, 'Erro ao abrir o contrato assinado.') } }
 export const removeSigned = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.removeSigned(ctx(req), String(req.params.id))) } catch (e) { return fail(res, e, 'Erro ao remover o anexo.') } }
 export const boletos = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.reprintBoletos(ctx(req), String(req.params.id))) } catch (e) { return fail(res, e, 'Erro ao reimprimir os boletos.') } }
+export const retryBoletos = async (req: AuthRequest, res: Response) => {
+  try {
+    const out = await svc.retryBoletos(ctx(req), String(req.params.id))
+    await writeAudit({ ...ctx(req), module: 'finance', action: 'DEBT_RENEGOTIATION_BOLETOS', entityType: 'DebtRenegotiation', entityId: String(req.params.id), summary: `Boletos da renegociação: ${out.issued} emitido(s), ${out.recovered} recuperado(s) do Asaas, ${out.errors.length} erro(s).` } as never)
+    return res.json(out)
+  } catch (e) { return fail(res, e, 'Erro ao emitir os boletos da renegociação.') }
+}

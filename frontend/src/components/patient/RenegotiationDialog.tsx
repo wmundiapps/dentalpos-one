@@ -110,7 +110,7 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
         {done && (
           <Alert severity="success" icon={false}>
             <b>Renegociação fechada.</b> {done.res.createdCount} parcela(s) lançada(s) no financeiro e contrato gerado.
-            {done.res.boletoErrors.length > 0 && <Box sx={{ color: "error.main" }}>Boletos: {done.res.boletoErrors.join(" | ")}. Use "Gerar boleto" na parcela, no histórico do paciente.</Box>}
+            {done.res.boletoErrors.length > 0 && <Box sx={{ color: "error.main" }}>Boletos: {done.res.boletoErrors.join(" | ")}. Não use "Gerar boleto" nas parcelas (pode duplicar): clique em "Emitir boletos que faltam", em "Renegociações deste paciente".</Box>}
             {done.res.notCancelled.length > 0 && <Box sx={{ color: "error.main" }}>Não foi possível cancelar: {done.res.notCancelled.map((n) => `${n.description} (${n.reason})`).join("; ")}. Cancele manualmente no histórico.</Box>}
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1 }}>
               <Button size="small" variant="outlined" onClick={() => void printRenegotiationContract(patient, done.chosen, done.terms, done.plan)}>Abrir contrato de novo</Button>
