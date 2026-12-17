@@ -16,7 +16,7 @@ export interface OpenDebt extends DebtLine { overdue: boolean }
 // e, só depois (com confirmação), lança as novas parcelas no financeiro e marca as antigas como renegociadas.
 export default function RenegotiationDialog({ open, patient, debts, onClose, onDone }: { open: boolean; patient: BackendPatient; debts: OpenDebt[]; onClose: () => void; onDone: () => void }) {
   const [sel, setSel] = useState<Record<string, boolean>>({});
-  const [f, setF] = useState({ contractDate: todayKey(), withCharges: false, fine: "2", interest: "1", discount: "", entry: "", entryDate: todayKey(), installments: "6", firstDue: addMonthsKeepDay(todayKey(), 1), method: "Boleto", lateFine: "2", lateInterest: "1", accelerate: "15", cancelOld: true });
+  const [f, setF] = useState({ contractDate: todayKey(), chargesDate: todayKey(), withCharges: false, fine: "2", interest: "1", discount: "", entry: "", entryDate: todayKey(), installments: "6", firstDue: addMonthsKeepDay(todayKey(), 1), method: "Boleto", lateFine: "2", lateInterest: "1", accelerate: "15", cancelOld: true });
   const [done, setDone] = useState<null | { res: RenegotiationCreated; chosen: DebtLine[]; terms: Terms; plan: Plan }>(null);
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
 
   const chosen = useMemo(() => debts.filter((d) => sel[d.id]), [debts, sel]);
   const terms: Terms = useMemo(() => ({
-    contractDate: f.contractDate || todayKey(), withCharges: f.withCharges, finePercent: num(f.fine), monthlyInterestPercent: num(f.interest), discount: num(f.discount), entry: num(f.entry), entryDate: f.entryDate,
+    contractDate: f.contractDate || todayKey(), chargesDate: f.chargesDate || f.contractDate || todayKey(), withCharges: f.withCharges, finePercent: num(f.fine), monthlyInterestPercent: num(f.interest), discount: num(f.discount), entry: num(f.entry), entryDate: f.entryDate,
     installments: Math.min(30, Math.max(1, Math.round(num(f.installments)))), firstDue: f.firstDue, paymentMethod: f.method, lateFinePercent: num(f.lateFine), lateInterestPercent: num(f.lateInterest), accelerateDays: Math.max(1, Math.round(num(f.accelerate))),
   }), [f]);
   const plan = useMemo(() => buildPlan(chosen, terms), [chosen, terms]);
@@ -83,10 +83,11 @@ export default function RenegotiationDialog({ open, patient, debts, onClose, onD
         </Box>
         <Typography sx={{ fontWeight: 800 }}>2. Condições</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 1.5 }}>
-          <TextField type="date" label="Data do contrato" value={f.contractDate} onChange={set("contractDate")} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayKey() } }} helperText="Os encargos são calculados até esta data" />
+          <TextField type="date" label="Data do contrato" value={f.contractDate} onChange={set("contractDate")} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayKey() } }} />
           <TextField select label="Encargos dos atrasados" value={f.withCharges ? "S" : "N"} onChange={(e) => setF((s) => ({ ...s, withCharges: e.target.value === "S" }))}>
-            <MenuItem value="N">Sem multa e juros</MenuItem><MenuItem value="S">Calcular multa e juros até hoje</MenuItem>
+            <MenuItem value="N">Sem multa e juros</MenuItem><MenuItem value="S">Calcular multa e juros até a data escolhida</MenuItem>
           </TextField>
+          <TextField type="date" label="Calcular multa e juros até" value={f.chargesDate} onChange={set("chargesDate")} slotProps={{ inputLabel: { shrink: true } }} disabled={!f.withCharges} helperText="Escolha a data no calendário" />
           <TextField label="Multa dos atrasados (%)" value={f.fine} onChange={set("fine")} disabled={!f.withCharges} />
           <TextField label="Juros dos atrasados (% ao mês)" value={f.interest} onChange={set("interest")} disabled={!f.withCharges} />
           <TextField label="Desconto (R$)" value={f.discount} onChange={set("discount")} placeholder="0,00" />
