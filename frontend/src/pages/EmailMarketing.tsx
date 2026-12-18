@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, MenuItem, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
-import { EmailMarketingApi, type AudiencePreview, type Campaign, type CampaignInput, type OptOut } from "../services/EmailMarketingApi";
+import { EmailMarketingApi, type AudiencePreview, type Campaign, type CampaignInput, type MarketingSettings, type OptOut } from "../services/EmailMarketingApi";
 import { readSessionUser } from "../services/DemoAccess";
 import { errorMessage, toast } from "../utils/toast";
 
 const STATUS: Record<Campaign["status"], { label: string; color: "default" | "warning" | "info" | "success" | "error" }> = {
-  DRAFT: { label: "Rascunho", color: "default" }, SENDING: { label: "Enviando", color: "info" }, PAUSED: { label: "Pausada", color: "warning" }, DONE: { label: "Concluída", color: "success" }, CANCELLED: { label: "Cancelada", color: "error" },
+  DRAFT: { label: "Rascunho", color: "default" }, SCHEDULED: { label: "Agendada", color: "warning" }, SENDING: { label: "Enviando", color: "info" }, PAUSED: { label: "Pausada", color: "warning" }, DONE: { label: "Concluída", color: "success" }, CANCELLED: { label: "Cancelada", color: "error" },
 };
 const SCOPES = [
   { v: "ALL", l: "Todos os pacientes com e-mail" },
@@ -29,8 +29,12 @@ export default function EmailMarketing() {
   const [agree, setAgree] = useState(false);
   const [detail, setDetail] = useState<Campaign | null>(null);
   const [newOut, setNewOut] = useState("");
+  const [settings, setSettings] = useState<MarketingSettings>({ copyTo: [], links: {} });
+  const [copyText, setCopyText] = useState("");
+  const [schedFor, setSchedFor] = useState<Campaign | null>(null);
+  const [schedAt, setSchedAt] = useState("");
 
-  const load = useCallback(() => { EmailMarketingApi.list().then(setRows).catch((e) => { setRows([]); toast.error(errorMessage(e, "Não foi possível carregar as campanhas.")); }); EmailMarketingApi.optouts().then(setOptouts).catch(() => setOptouts([])); }, []);
+  const load = useCallback(() => { EmailMarketingApi.list().then(setRows).catch((e) => { setRows([]); toast.error(errorMessage(e, "Não foi possível carregar as campanhas.")); }); EmailMarketingApi.optouts().then(setOptouts).catch(() => setOptouts([])); EmailMarketingApi.settings().then((st) => { setSettings(st); setCopyText(st.copyTo.join(", ")); }).catch(() => undefined); }, []);
   useEffect(load, [load]);
   useEffect(() => { if (!rows?.some((r) => r.status === "SENDING")) return; const t = window.setInterval(load, 15000); return () => window.clearInterval(t); }, [rows, load]);
 
@@ -67,7 +71,7 @@ export default function EmailMarketing() {
     <Box>
       <PageHeader title="Disparador de e-mail" description="Propagandas e informativos para os pacientes cadastrados. Sai de contato@dentalpos.com.br, em lotes, e todo e-mail leva o link para o paciente cancelar o recebimento." actionLabel="Nova campanha" onAction={() => setEdit({ id: null, f: { ...BLANK } })} />
       <Alert severity="info" sx={{ mb: 2 }}>Envie só para quem aceitou receber comunicações da clínica (LGPD). Quem clicar em "cancelar o recebimento" nunca mais recebe, em nenhuma campanha. Campanhas grandes saem aos poucos (lotes por hora) para proteger a reputação do e-mail, que também é usado nos avisos do sistema.</Alert>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}><Tab label="Campanhas" /><Tab label={`Descadastrados (${optouts.length})`} /></Tabs>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}><Tab label="Campanhas" /><Tab label={`Descadastrados (${optouts.length})`} /><Tab label="Ajustes" /></Tabs>
       {tab === 0 && (rows === null ? <LinearProgress /> : rows.length === 0 ? <Alert severity="warning">Nenhuma campanha ainda. Clique em "Nova campanha".</Alert> : (
         <Box sx={{ display: "grid", gap: 1.5 }}>
           {rows.map((c) => {
@@ -79,12 +83,13 @@ export default function EmailMarketing() {
                   <Chip size="small" color={st.color} label={st.label} />
                 </Box>
                 <Typography variant="body2" color="text.secondary">Assunto: {c.subject} • Público: {SCOPES.find((s) => s.v === c.audience.scope)?.l}{c.audience.scope === "RECENT" || c.audience.scope === "INACTIVE" ? ` (${c.audience.months} meses)` : ""} • {c.batchSize} por hora</Typography>
-                {c.status !== "DRAFT" && <Box sx={{ mt: 1 }}><LinearProgress variant="determinate" value={c.total ? Math.min(100, (done / c.total) * 100) : 0} /><Typography variant="caption">{c.sent} enviados de {c.total}{c.failed ? ` • ${c.failed} com falha` : ""}{c.skipped ? ` • ${c.skipped} descadastrados` : ""}</Typography></Box>}
+                {c.status !== "DRAFT" && c.status !== "SCHEDULED" && <Box sx={{ mt: 1 }}><LinearProgress variant="determinate" value={c.total ? Math.min(100, (done / c.total) * 100) : 0} /><Typography variant="caption">{c.sent} enviados de {c.total}{c.failed ? ` • ${c.failed} com falha` : ""}{c.skipped ? ` • ${c.skipped} descadastrados` : ""}</Typography></Box>}
                 <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1 }}>
-                  {c.status === "DRAFT" && <><Button size="small" onClick={() => void openEdit(c)}>Editar</Button><Button size="small" onClick={() => void sendTest(c)}>Enviar teste</Button><Button size="small" variant="contained" onClick={() => void openStart(c)}>Iniciar envio</Button><Button size="small" color="error" onClick={() => { if (window.confirm("Excluir este rascunho?")) void act(() => EmailMarketingApi.remove(c.id), "Rascunho excluído."); }}>Excluir</Button></>}
+                  {c.status === "DRAFT" && <><Button size="small" onClick={() => void openEdit(c)}>Editar</Button><Button size="small" onClick={() => void sendTest(c)}>Enviar teste</Button><Button size="small" variant="contained" onClick={() => void openStart(c)}>Iniciar envio</Button><Button size="small" onClick={() => { setSchedFor(c); setSchedAt(""); }}>Agendar</Button><Button size="small" color="error" onClick={() => { if (window.confirm("Excluir este rascunho?")) void act(() => EmailMarketingApi.remove(c.id), "Rascunho excluído."); }}>Excluir</Button></>}
+                  {c.status === "SCHEDULED" && <><Typography variant="body2" sx={{ alignSelf: "center" }}>Sai em {c.scheduledFor ? new Date(c.scheduledFor).toLocaleString("pt-BR") : ""}</Typography><Button size="small" onClick={() => void act(() => EmailMarketingApi.unschedule(c.id), "Agendamento cancelado.")}>Cancelar agendamento</Button></>}
                   {c.status === "SENDING" && <><Button size="small" onClick={() => void act(() => EmailMarketingApi.pause(c.id), "Envio pausado.")}>Pausar</Button><Button size="small" color="error" onClick={() => { if (window.confirm("Cancelar o envio? O que falta não será enviado.")) void act(() => EmailMarketingApi.cancel(c.id), "Campanha cancelada."); }}>Cancelar</Button></>}
                   {c.status === "PAUSED" && <><Button size="small" variant="contained" onClick={() => void act(() => EmailMarketingApi.resume(c.id), "Envio retomado.")}>Retomar</Button><Button size="small" color="error" onClick={() => { if (window.confirm("Cancelar o envio? O que falta não será enviado.")) void act(() => EmailMarketingApi.cancel(c.id), "Campanha cancelada."); }}>Cancelar</Button></>}
-                  {c.status !== "DRAFT" && <Button size="small" onClick={() => void openDetail(c)}>Detalhes</Button>}
+                  {c.status !== "DRAFT" && c.status !== "SCHEDULED" && <Button size="small" onClick={() => void openDetail(c)}>Detalhes</Button>}
                 </Box>
               </Paper>
             );
@@ -102,6 +107,24 @@ export default function EmailMarketing() {
           ))}
         </Paper>
       )}
+
+      {tab === 2 && (
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, display: "grid", gap: 1.5, maxWidth: 720 }}>
+          <Typography sx={{ fontWeight: 900 }}>Cópia de cada campanha</Typography>
+          <TextField label="E-mails que recebem uma cópia de toda campanha" value={copyText} onChange={(e) => setCopyText(e.target.value)} helperText="Separe por vírgula (até 5). Você recebe o mesmo e-mail que os pacientes." />
+          <Typography sx={{ fontWeight: 900, mt: 1 }}>Links das redes sociais (aparecem no rodapé de todo e-mail)</Typography>
+          {([["instagram", "Instagram"], ["facebook", "Facebook"], ["google", "Google Meu Negócio (link de avaliação)"], ["tiktok", "TikTok"], ["whatsapp", "WhatsApp (link wa.me)"], ["site", "Site"]] as const).map(([k, l]) => <TextField key={k} label={l} value={settings.links[k] || ""} onChange={(e) => setSettings({ ...settings, links: { ...settings.links, [k]: e.target.value } })} placeholder="https://" />)}
+          <Box><Button variant="contained" onClick={() => void act(async () => { const st = await EmailMarketingApi.saveSettings({ copyTo: copyText.split(/[,;\s]+/).filter(Boolean), links: settings.links }); setSettings(st); setCopyText(st.copyTo.join(", ")); }, "Ajustes salvos.")}>Salvar ajustes</Button></Box>
+        </Paper>
+      )}
+      <Dialog open={Boolean(schedFor)} onClose={() => setSchedFor(null)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 900 }}>Agendar envio</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px!important" }}>
+          <Typography variant="body2" color="text.secondary">{schedFor?.name}. O envio começa na primeira rodada depois do horário escolhido (as rodadas são de hora em hora, das 8h às 20h) e segue em lotes. Ao agendar, você confirma que estes pacientes aceitaram receber comunicações da clínica.</Typography>
+          <TextField type="datetime-local" label="Enviar em" value={schedAt} onChange={(e) => setSchedAt(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+        </DialogContent>
+        <DialogActions><Button onClick={() => setSchedFor(null)}>Voltar</Button><Button variant="contained" disabled={!schedAt} onClick={() => { if (schedFor) void act(() => EmailMarketingApi.schedule(schedFor.id, new Date(schedAt).toISOString()), "Campanha agendada.").then(() => setSchedFor(null)); }}>Agendar</Button></DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(edit)} onClose={() => !saving && setEdit(null)} fullWidth maxWidth="md">
         <DialogTitle sx={{ fontWeight: 900 }}>{edit?.id ? "Editar campanha" : "Nova campanha"}</DialogTitle>

@@ -3734,6 +3734,7 @@ model EmailCampaign {
   audience    Json
   status      String   @default("DRAFT")
   batchSize   Int      @default(50)
+  scheduledFor DateTime?
   total       Int      @default(0)
   sent        Int      @default(0)
   failed      Int      @default(0)
@@ -3771,4 +3772,13 @@ model EmailOptOut {
   createdAt DateTime @default(now())
 
   @@unique([clinicId, email])
+}
+
+// Ajustes do disparador por clínica: e-mails que recebem cópia de toda campanha e links das redes sociais do rodapé.
+model EmailMarketingSettings {
+  clinicId  String   @id
+  tenantId  String
+  copyTo    String[] @default([])
+  links     Json     @default("{}")
+  updatedAt DateTime @updatedAt
 }
