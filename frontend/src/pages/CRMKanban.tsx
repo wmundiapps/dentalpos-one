@@ -11,6 +11,7 @@ import AddIcon from "@mui/icons-material/Add";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import { useNavigate } from "react-router-dom";
 import PhoneIcon from "@mui/icons-material/Phone";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 
@@ -248,6 +249,7 @@ interface LeadCardProps {
 }
 
 function LeadCard({ lead }: LeadCardProps) {
+  const navigate = useNavigate();
   return (
     <Paper
       elevation={0}
@@ -391,6 +393,7 @@ function LeadCard({ lead }: LeadCardProps) {
           size="small"
           variant="outlined"
           startIcon={<PhoneIcon />}
+          onClick={() => { window.location.href = `tel:${String(lead.telefone).replace(/\D/g, "")}`; }}
         >
           Ligar
         </Button>
@@ -399,6 +402,10 @@ function LeadCard({ lead }: LeadCardProps) {
           size="small"
           variant="contained"
           startIcon={<WhatsAppIcon />}
+          onClick={() => {
+            const d = String(lead.telefone).replace(/\D/g, "");
+            window.open(`https://wa.me/${d.length <= 11 ? `55${d}` : d}`, "_blank", "noopener");
+          }}
         >
           WhatsApp
         </Button>
@@ -409,6 +416,7 @@ function LeadCard({ lead }: LeadCardProps) {
         size="small"
         variant="text"
         startIcon={<CalendarMonthIcon />}
+        onClick={() => navigate("/agenda")}
         sx={{
           mt: 1,
         }}
