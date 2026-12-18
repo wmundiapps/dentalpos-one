@@ -7,7 +7,7 @@ import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { decryptSecret, encryptSecret } from './secretVault'
 
-// Assinatura da clinica com a WMundi (mensalidade do DentalPos).
+// Assinatura da clinica com a WMundi (mensalidade do CompletoDonto).
 // Regra: 30 dias de teste com cartao cadastrado, depois cobranca mensal automatica com 50% de desconto
 // nos 12 primeiros meses e valor cheio a partir do 13o. Sem fidelidade: cancela quando quiser.
 // O cartao vai direto ao Asaas (que guarda o token); aqui ficam so a bandeira e os 4 ultimos digitos.
@@ -118,13 +118,13 @@ async function sendMailWithSubject(to: string, subject: string, body: string) {
   const apiKey = process.env.RESEND_API_KEY || ''
   if (!apiKey) { console.error('RESEND_API_KEY nao configurada - e-mail da assinatura nao enviado.'); return }
   try {
-    await dispatchRevah('EMAIL', to, body, { apiKey, from: 'DentalPos <contato@dentalpos.com.br>', subject })
+    await dispatchRevah('EMAIL', to, body, { apiKey, from: 'CompletoDonto <contato@dentalpos.com.br>', subject })
   } catch (error) {
     console.error('Falha ao enviar e-mail da assinatura:', error instanceof Error ? error.message : error)
   }
 }
 
-const SIGN = ['', 'Equipe DentalPos', 'Dúvidas: contato@dentalpos.com.br'].join('\n')
+const SIGN = ['', 'Equipe CompletoDonto', 'Dúvidas: contato@dentalpos.com.br'].join('\n')
 
 function chargeLine(promoPrice: number, fullPrice: number, promoCycles: number) {
   const pct = fullPrice > 0 ? Math.round((1 - promoPrice / fullPrice) * 100) : 0
@@ -206,7 +206,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (input.acceptTerms !== true) throw new SubscriptionError('É necessário aceitar as condições do teste.')
 
   const duplicateUser = await prisma.user.findFirst({ where: { email, isActive: true }, select: { id: true } })
-  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao DentalPos. Entre com a conta existente.', 409)
+  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao CompletoDonto. Entre com a conta existente.', 409)
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
   const sameDoc = await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
@@ -251,11 +251,11 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!hasCard) {
     await sendMailWithSubject(
       email,
-      `Seu teste grátis de ${trialDays} dias do DentalPos começou`,
+      `Seu teste grátis de ${trialDays} dias do CompletoDonto começou`,
       [
         `Olá ${firstName},`,
         '',
-        `O teste grátis de ${trialDays} dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado, sem precisar de cartão.`,
+        `O teste grátis de ${trialDays} dias do CompletoDonto (plano ${plan.name}) para "${clinicName}" já está liberado, sem precisar de cartão.`,
         '',
         'Acesse: https://app.dentalpos.com.br/',
         `E-mail de login: ${email}`,
@@ -287,7 +287,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
         value: promoPrice,
         nextDueDate: isoBrDate(trialEndsAt),
         cycle: 'MONTHLY',
-        description: `DentalPos - plano ${plan.name}`,
+        description: `CompletoDonto - plano ${plan.name}`,
         externalReference: `sub:${subscriptionId}`,
         creditCard: { holderName, number: cardNumber, expiryMonth, expiryYear, ccv },
         creditCardHolderInfo: { name: holderName, email, cpfCnpj: doc, postalCode, addressNumber, mobilePhone: digits(phone) },
@@ -321,11 +321,11 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
 
   await sendMailWithSubject(
     email,
-    `Seu teste grátis de ${trialDays} dias do DentalPos começou`,
+    `Seu teste grátis de ${trialDays} dias do CompletoDonto começou`,
     [
       `Olá ${firstName},`,
       '',
-      `O teste grátis de ${trialDays} dias do DentalPos (plano ${plan.name}) para "${clinicName}" já está liberado.`,
+      `O teste grátis de ${trialDays} dias do CompletoDonto (plano ${plan.name}) para "${clinicName}" já está liberado.`,
       '',
       'Acesse: https://app.dentalpos.com.br/',
       `E-mail de login: ${email}`,
@@ -426,10 +426,10 @@ export async function cancelSubscription(clinicId: string) {
   const admin = await prisma.user.findFirst({ where: { clinicId, role: 'ADMIN', isActive: true }, orderBy: { createdAt: 'asc' }, select: { email: true, firstName: true } })
   if (admin) {
     const until = sub.accessUntil ? brDate(sub.accessUntil) : brDate(new Date())
-    await sendMailWithSubject(admin.email, 'Assinatura do DentalPos cancelada', [
+    await sendMailWithSubject(admin.email, 'Assinatura do CompletoDonto cancelada', [
       `Olá ${admin.firstName},`,
       '',
-      'Sua assinatura do DentalPos foi cancelada e nenhuma nova cobrança será feita.',
+      'Sua assinatura do CompletoDonto foi cancelada e nenhuma nova cobrança será feita.',
       `Você continua com acesso completo até ${until}. Depois disso, seus dados ficam preservados e a conta passa a ser somente leitura.`,
       SIGN,
     ].join('\n'))
@@ -477,7 +477,7 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
       method: 'POST',
       body: JSON.stringify({
         customer, billingType: 'CREDIT_CARD', value, nextDueDate: isoBrDate(firstDue), cycle: 'MONTHLY',
-        description: `DentalPos - plano ${PLANS[sub.plan]?.name || sub.plan}`, externalReference: `sub:${sub.id}`,
+        description: `CompletoDonto - plano ${PLANS[sub.plan]?.name || sub.plan}`, externalReference: `sub:${sub.id}`,
         creditCard: { holderName, number, expiryMonth, expiryYear, ccv },
         creditCardHolderInfo: { name: holderName, email: admin.email, cpfCnpj: doc, postalCode, addressNumber, mobilePhone: digits(clinic.phone) },
         remoteIp,
@@ -503,7 +503,7 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
     throw new SubscriptionError(msg ? `Não foi possível validar o cartão: ${msg}` : 'Não foi possível validar o cartão. Confira os dados e tente de novo.', 402)
   }
   blockCache.delete(clinicId)
-  await sendMailWithSubject(admin.email, 'Cartão cadastrado no DentalPos', [
+  await sendMailWithSubject(admin.email, 'Cartão cadastrado no CompletoDonto', [
     `Olá ${admin.firstName},`,
     '',
     trialRunning
@@ -578,7 +578,7 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
     } else if (Number(sub.debtAtCancel) > 0) {
       await call('/payments', {
         method: 'POST',
-        body: JSON.stringify({ customer, billingType: 'CREDIT_CARD', value: Number(sub.debtAtCancel), dueDate: today, description: 'DentalPos - mensalidade em atraso', externalReference: `debt:${sub.id}`, creditCardToken: token, remoteIp }),
+        body: JSON.stringify({ customer, billingType: 'CREDIT_CARD', value: Number(sub.debtAtCancel), dueDate: today, description: 'CompletoDonto - mensalidade em atraso', externalReference: `debt:${sub.id}`, creditCardToken: token, remoteIp }),
       })
     }
   } catch (error) {
@@ -593,7 +593,7 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
   try {
     created = await call('/subscriptions', {
       method: 'POST',
-      body: JSON.stringify({ customer, billingType: 'CREDIT_CARD', value, nextDueDate: today, cycle: 'MONTHLY', description: `DentalPos - plano ${PLANS[sub.plan]?.name || sub.plan}`, externalReference: `sub:${sub.id}`, creditCardToken: token, remoteIp }),
+      body: JSON.stringify({ customer, billingType: 'CREDIT_CARD', value, nextDueDate: today, cycle: 'MONTHLY', description: `CompletoDonto - plano ${PLANS[sub.plan]?.name || sub.plan}`, externalReference: `sub:${sub.id}`, creditCardToken: token, remoteIp }),
     })
   } catch (error) {
     console.error('Falha ao criar assinatura na reativacao:', error instanceof Error ? error.message : 'erro')
@@ -612,10 +612,10 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
   blockCache.delete(clinicId)
 
   if (admin) {
-    await sendMailWithSubject(admin.email, 'Assinatura do DentalPos reativada', [
+    await sendMailWithSubject(admin.email, 'Assinatura do CompletoDonto reativada', [
       `Olá ${admin.firstName},`,
       '',
-      `Sua assinatura do DentalPos foi reativada. Cobramos ${brl(value)} no cartão final ${cardLast4 || '----'} e as próximas mensalidades seguem todo mês.`,
+      `Sua assinatura do CompletoDonto foi reativada. Cobramos ${brl(value)} no cartão final ${cardLast4 || '----'} e as próximas mensalidades seguem todo mês.`,
       'Sem fidelidade: você pode cancelar de novo a qualquer momento em Configurações > Minha assinatura.',
       SIGN,
     ].join('\n'))
@@ -701,10 +701,10 @@ export async function handleSubscriptionWebhook(body: any) {
     if (sub.status !== 'CANCELADA') await prisma.platformSubscription.update({ where: { id: sub.id }, data: { status: 'ATRASADA', lastEvent: event, updatedAt: new Date() } })
     const admin = await adminOf(sub.clinicId)
     if (admin) {
-      await sendMailWithSubject(admin.email, 'Não conseguimos cobrar sua mensalidade do DentalPos', [
+      await sendMailWithSubject(admin.email, 'Não conseguimos cobrar sua mensalidade do CompletoDonto', [
         `Olá ${admin.firstName},`,
         '',
-        'Não conseguimos cobrar a mensalidade do DentalPos no seu cartão.',
+        'Não conseguimos cobrar a mensalidade do CompletoDonto no seu cartão.',
         payment.invoiceUrl ? `Para regularizar, use este link: ${payment.invoiceUrl}` : 'Entre no sistema, em Configurações > Minha assinatura, para ver o que fazer.',
         'Seus dados continuam seguros e o acesso segue liberado enquanto você regulariza.',
         SIGN,
@@ -731,7 +731,7 @@ export async function processSubscriptionJobs() {
   for (const sub of reminders) {
     const admin = await adminOf(sub.clinicId)
     if (admin) {
-      await sendMailWithSubject(admin.email, 'Sua primeira cobrança do DentalPos é em breve', [
+      await sendMailWithSubject(admin.email, 'Sua primeira cobrança do CompletoDonto é em breve', [
         `Olá ${admin.firstName},`,
         '',
         `Seu teste grátis termina em ${brDate(sub.trialEndsAt)}. Nessa data cobraremos ${brl(Number(sub.promoCycles > 0 ? sub.promoPrice : sub.fullPrice))} no cartão final ${sub.cardLast4 || '----'}${sub.promoCycles > 0 ? `, com 50% de desconto pelos próximos ${sub.promoCycles} meses (depois ${brl(Number(sub.fullPrice))} por mês)` : ''}.`,
@@ -786,16 +786,16 @@ async function processNoCardTrialNotices() {
       let subject = ''
       let lines: string[] = []
       if (key === 'ENDED') {
-        subject = 'Seu teste grátis do DentalPos terminou: seus dados estão guardados'
+        subject = 'Seu teste grátis do CompletoDonto terminou: seus dados estão guardados'
         lines = ['Seu teste grátis terminou e sua conta está somente para leitura. Seus pacientes, agenda e financeiro continuam guardados.', `Para voltar a usar tudo (plano ${plan}: ${price}), cadastre o cartão.`, cta]
       } else if (key === 'LAST') {
-        subject = 'Hoje é o último dia do seu teste grátis do DentalPos'
+        subject = 'Hoje é o último dia do seu teste grátis do CompletoDonto'
         lines = [`Hoje é o último dia do seu teste grátis (até ${brDate(sub.trialEndsAt)}). Depois dele a conta fica somente para leitura.`, `Cadastre o cartão agora para continuar sem interrupção e aproveitar as condições do plano ${plan}: ${price}.`, cta]
       } else if (key === 'D27') {
-        subject = `Faltam ${daysLeft} dia(s) do seu teste grátis do DentalPos`
+        subject = `Faltam ${daysLeft} dia(s) do seu teste grátis do CompletoDonto`
         lines = [`Seu teste grátis termina em ${brDate(sub.trialEndsAt)} (faltam ${daysLeft} dia(s)).`, `Cadastre o cartão para não perder o acesso e aproveitar as condições do plano ${plan}: ${price}.`, cta]
       } else {
-        subject = key === 'D7' ? 'Como está sendo seu teste do DentalPos?' : 'Metade do seu teste grátis do DentalPos já passou'
+        subject = key === 'D7' ? 'Como está sendo seu teste do CompletoDonto?' : 'Metade do seu teste grátis do CompletoDonto já passou'
         lines = [`Seu teste grátis vai até ${brDate(sub.trialEndsAt)} (faltam ${daysLeft} dia(s)).`, `Se está gostando, já pode cadastrar o cartão e garantir as condições do plano ${plan}: ${price}.`, cta]
       }
       await sendMailWithSubject(admin.email, subject, [`Olá ${admin.firstName},`, '', ...lines, SIGN].join('\n'))
