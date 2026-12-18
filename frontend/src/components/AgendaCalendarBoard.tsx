@@ -40,7 +40,7 @@ interface Props {
   // Altura máxima da área rolável (o cabeçalho dos dias fica fixo no topo enquanto a grade rola).
   maxHeight?: string | number;
   materialAlerts?: Map<string, string>;
-  financialAlerts?: Map<string, { open: number; overdue: number }>;
+  financialAlerts?: Map<string, { open: number; overdue: number; check?: { kind: string; text: string } }>;
 }
 const START_MINUTES = 7 * 60;
 const END_MINUTES = 21 * 60;
@@ -142,13 +142,14 @@ function money(value: number) {
 function operationalBadges(
   appointment: IntegratedAppointment,
   materialAlerts?: Map<string, string>,
-  financialAlerts?: Map<string, { open: number; overdue: number }>,
+  financialAlerts?: Map<string, { open: number; overdue: number; check?: { kind: string; text: string } }>,
 ): Array<{ label: string; color: BadgeTone }> {
   const result: Array<{ label: string; color: BadgeTone }> = [];
   const name = appointment.patientName.trim().toLowerCase();
 
   const finance = financialAlerts?.get(name);
   if (finance && finance.overdue > 0) result.push({ label: `Financeiro atraso ${money(finance.overdue)}`, color: "error" });
+  else if (finance?.check) result.push({ label: finance.check.text, color: finance.check.kind === "PRIMEIRA_CONSULTA" ? "info" : "warning" });
   else if (finance && finance.open > 0) result.push({ label: `Financeiro pendente ${money(finance.open)}`, color: "warning" });
   else result.push({ label: "Financeiro OK", color: "success" });
 
@@ -191,7 +192,7 @@ function AppointmentCard({
   compact?: boolean;
   onClick: () => void;
   materialAlerts?: Map<string, string>;
-  financialAlerts?: Map<string, { open: number; overdue: number }>;
+  financialAlerts?: Map<string, { open: number; overdue: number; check?: { kind: string; text: string } }>;
 }) {
   const badges = operationalBadges(appointment, materialAlerts, financialAlerts);
   return (
@@ -961,7 +962,8 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
     const all = operationalBadges(a, materialAlerts, financialAlerts);
     const fin = all[0];
     const finOk = fin?.label === "Financeiro OK";
-    const finText = finOk ? "Financeiro OK" : fin?.color === "error" ? "Financeiro em atraso" : "Financeiro pendente";
+    const finIsCheck = Boolean(fin) && !fin.label.startsWith("Financeiro");
+    const finText = finOk ? "Financeiro OK" : finIsCheck ? fin.label : fin?.color === "error" ? "Financeiro em atraso" : "Financeiro pendente";
     const others = all.slice(1);
     const open = openId === a.id;
     const endLabel = timeFromMinutes(minuteOfDay(a.time) + Math.max(10, a.durationMinutes || 30));
@@ -976,7 +978,7 @@ function DayListView({ dateISO, items, professionalNames = [], agendaBlocks = []
             {a.patientName}<MarkerDots backendId={a.backendId} />
           </Typography>
           {off ? <Chip size="small" label={a.status === "Desmarcado" ? "Desmarcou" : "Cancelado"} sx={{ mr: 1 }} />
-            : <Chip size="small" color={finOk ? "success" : fin?.color === "error" ? "error" : "warning"} label={finOk ? "✓ Financeiro OK" : `⚠ ${finText.replace("Financeiro ", "")}`} sx={{ mr: 1, fontWeight: 800, flexShrink: 0 }} />}
+            : <Chip size="small" color={finOk ? "success" : finIsCheck ? fin.color : fin?.color === "error" ? "error" : "warning"} label={finOk ? "✓ Financeiro OK" : finIsCheck ? `⚠ ${finText}` : `⚠ ${finText.replace("Financeiro ", "")}`} sx={{ mr: 1, fontWeight: 800, flexShrink: 0 }} />}
         </Box>
         </Tooltip>
         {open && (
