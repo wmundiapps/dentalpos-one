@@ -34,6 +34,22 @@ export async function optOut(clinicId: string, email: string, source = 'LINK') {
   await prisma.emailOptOut.upsert({ where: { clinicId_email: { clinicId, email: norm(email) } }, create: { clinicId, email: norm(email), source }, update: {} })
 }
 
+// ---- ajustes (cópia para o gestor e links das redes) ----
+export type Links = { instagram?: string; facebook?: string; google?: string; tiktok?: string; whatsapp?: string; site?: string }
+const LINK_KEYS = ['instagram', 'facebook', 'google', 'tiktok', 'whatsapp', 'site'] as const
+const cleanUrl = (v: unknown) => { const t = String(v ?? '').trim(); if (!t) return ''; const u = /^https?:\/\//i.test(t) ? t : `https://${t}`; try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? x.toString().slice(0, 300) : '' } catch { return '' } }
+export async function getSettings(c: { clinicId: string }) {
+  const r = await prisma.emailMarketingSettings.findUnique({ where: { clinicId: c.clinicId } })
+  return { copyTo: r?.copyTo || [], links: (r?.links || {}) as Links }
+}
+export async function saveSettings(c: Ctx, b: any) {
+  const copyTo = [...new Set<string>((Array.isArray(b?.copyTo) ? b.copyTo : []).map((e: unknown) => norm(String(e))).filter((e: string) => EMAIL_RE.test(e)))].slice(0, 5)
+  const links: Links = {}
+  for (const k of LINK_KEYS) { const u = cleanUrl(b?.links?.[k]); if (u) links[k] = u }
+  await prisma.emailMarketingSettings.upsert({ where: { clinicId: c.clinicId }, create: { clinicId: c.clinicId, tenantId: c.tenantId, copyTo, links }, update: { copyTo, links } })
+  return { copyTo, links }
+}
+
 // ---- público ----
 export async function buildAudience(c: Ctx, a: Audience) {
   const patients = await prisma.patient.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId, isActive: true, email: { not: null } }, select: { id: true, fullName: true, email: true, birthDate: true } })
@@ -73,10 +89,14 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '
 const firstName = (n: string) => (n.trim().split(/\s+/)[0] || '').replace(/^./, (ch) => ch.toUpperCase())
 const fill = (t: string, v: { nome: string; clinica: string }) => t.replace(/\{nome\}/gi, v.nome).replace(/\{clinica\}/gi, v.clinica)
 
-export function renderEmail(body: string, v: { nome: string; clinica: string }, unsubUrl: string) {
+export function renderEmail(body: string, v: { nome: string; clinica: string }, unsubUrl: string, links: Links = {}) {
   const paragraphs = esc(fill(body, v)).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;line-height:1.6">${p.replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1565C0">$1</a>')}</p>`).join('')
-  const html = `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:600px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:12px;padding:28px"><div style="font-weight:800;font-size:18px;color:#1565C0;margin-bottom:18px">${esc(v.clinica)}</div>${paragraphs}</div><p style="font-size:12px;color:#777;text-align:center;margin:16px 0 0">Você recebe este e-mail porque é paciente de ${esc(v.clinica)}.<br>Não quer mais receber? <a href="${unsubUrl}" style="color:#777">Cancelar o recebimento</a>.</p></div></body></html>`
-  const text = `${fill(body, v)}\n\n--\nVocê recebe este e-mail porque é paciente de ${v.clinica}. Para não receber mais: ${unsubUrl}`
+  const social = ([['instagram', 'Instagram'], ['facebook', 'Facebook'], ['google', 'Avalie-nos no Google'], ['tiktok', 'TikTok'], ['site', 'Site']] as const).filter(([k]) => links[k]).map(([k, l]) => `<a href="${esc(links[k] as string)}" style="color:#1565C0;text-decoration:none;font-weight:700">${l}</a>`)
+  const wa = links.whatsapp ? `<a href="${esc(links.whatsapp)}" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;font-weight:700;border-radius:8px;padding:10px 18px;margin:4px 0 14px">Agendar pelo WhatsApp</a>` : ''
+  const socialBlock = (wa || social.length) ? `<div style="border-top:1px solid #e5e9ee;margin-top:18px;padding-top:16px;text-align:center">${wa ? `<div>${wa}</div>` : ''}${social.length ? `<div style="font-size:13px">Acompanhe a ${esc(v.clinica)}: ${social.join(' &nbsp;•&nbsp; ')}</div>` : ''}</div>` : ''
+  const html = `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:600px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:12px;padding:28px"><div style="font-weight:800;font-size:18px;color:#1565C0;margin-bottom:18px">${esc(v.clinica)}</div>${paragraphs}${socialBlock}</div><p style="font-size:12px;color:#777;text-align:center;margin:16px 0 0">Você recebe este e-mail porque é paciente de ${esc(v.clinica)}.<br>Não quer mais receber? <a href="${unsubUrl}" style="color:#777">Cancelar o recebimento</a>.</p></div></body></html>`
+  const textLinks = [links.whatsapp ? `WhatsApp: ${links.whatsapp}` : '', links.instagram ? `Instagram: ${links.instagram}` : '', links.facebook ? `Facebook: ${links.facebook}` : '', links.google ? `Google: ${links.google}` : ''].filter(Boolean).join('\n')
+  const text = `${fill(body, v)}${textLinks ? `\n\n${textLinks}` : ''}\n\n--\nVocê recebe este e-mail porque é paciente de ${v.clinica}. Para não receber mais: ${unsubUrl}`
   return { html, text }
 }
 
@@ -88,12 +108,13 @@ async function mailer(c: { clinicId: string; tenantId: string }) {
   }
   if (!apiKey) throw bad('O envio de e-mail (Resend) não está configurado.', 409)
   const clinic = await prisma.clinic.findUnique({ where: { id: c.clinicId }, select: { name: true, displayName: true, email: true } })
-  return { apiKey, clinicName: clinic?.displayName || clinic?.name || 'Clínica', replyTo: clinic?.email || undefined }
+  const st = await getSettings({ clinicId: c.clinicId })
+  return { apiKey, clinicName: clinic?.name || clinic?.displayName || 'Clínica', replyTo: clinic?.email || undefined, links: st.links }
 }
 
-async function sendOne(m: { apiKey: string; clinicName: string; replyTo?: string }, p: { clinicId: string; to: string; name: string; subject: string; body: string; idem: string }) {
+async function sendOne(m: { apiKey: string; clinicName: string; replyTo?: string; links?: Links }, p: { clinicId: string; to: string; name: string; subject: string; body: string; idem: string }) {
   const url = unsubscribeUrl(p.clinicId, p.to)
-  const { html, text } = renderEmail(p.body, { nome: firstName(p.name) || 'Paciente', clinica: m.clinicName }, url)
+  const { html, text } = renderEmail(p.body, { nome: firstName(p.name) || 'Paciente', clinica: m.clinicName }, url, m.links || {})
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${m.apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': p.idem },
@@ -117,7 +138,7 @@ const clean = (b: any) => {
 }
 const own = async (c: Ctx, id: string) => { const r = await prisma.emailCampaign.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId } }); if (!r) throw bad('Campanha não encontrada.', 404); return r }
 
-export const listCampaigns = (c: Ctx) => prisma.emailCampaign.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId }, orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, name: true, subject: true, status: true, total: true, sent: true, failed: true, skipped: true, batchSize: true, audience: true, startedAt: true, finishedAt: true, createdAt: true } })
+export const listCampaigns = (c: Ctx) => prisma.emailCampaign.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId }, orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, name: true, subject: true, status: true, scheduledFor: true, total: true, sent: true, failed: true, skipped: true, batchSize: true, audience: true, startedAt: true, finishedAt: true, createdAt: true } })
 export async function createCampaign(c: Ctx, b: any) { const d = clean(b); return prisma.emailCampaign.create({ data: { clinicId: c.clinicId, tenantId: c.tenantId, ...d, createdById: c.actorId } }) }
 export async function updateCampaign(c: Ctx, id: string, b: any) { const r = await own(c, id); if (r.status !== 'DRAFT') throw bad('Só é possível editar campanhas em rascunho.', 409); return prisma.emailCampaign.update({ where: { id }, data: clean(b) }) }
 export async function getCampaign(c: Ctx, id: string) {
@@ -137,22 +158,44 @@ export async function sendTest(c: Ctx, id: string, to: string) {
   return { ok: true }
 }
 
-export async function startCampaign(c: Ctx, id: string) {
+// Monta a fila (público + cópias para o gestor) e põe a campanha em envio. Serve para o botão "Iniciar" e para o agendamento.
+async function activate(c: Ctx, id: string, firstBatch: number) {
   const r = await own(c, id)
-  if (r.status !== 'DRAFT') throw bad('Esta campanha já foi iniciada.', 409)
+  if (!['DRAFT', 'SCHEDULED'].includes(r.status)) throw bad('Esta campanha já foi iniciada.', 409)
   await mailer(c) // falha cedo se o envio não estiver configurado
   const { recipients } = await buildAudience(c, r.audience as unknown as Audience)
   if (!recipients.length) throw bad('Nenhum paciente com e-mail válido neste público.', 422)
-  await prisma.emailCampaignRecipient.createMany({ data: recipients.map((x) => ({ campaignId: id, clinicId: c.clinicId, patientId: x.patientId, email: x.email, name: x.name })), skipDuplicates: true })
-  await prisma.emailCampaign.update({ where: { id }, data: { status: 'SENDING', total: recipients.length, startedAt: new Date() } })
-  await processCampaign(id, Math.min(20, r.batchSize)).catch((e) => console.error('Primeiro lote do disparador:', e))
+  const have = new Set(recipients.map((x) => x.email))
+  const copies = (await getSettings(c)).copyTo.filter((e) => !have.has(e))
+  await prisma.emailCampaignRecipient.createMany({ data: [
+    ...recipients.map((x) => ({ campaignId: id, clinicId: c.clinicId, patientId: x.patientId, email: x.email, name: x.name })),
+    ...copies.map((e) => ({ campaignId: id, clinicId: c.clinicId, patientId: null, email: e, name: 'Gestor (cópia)' })),
+  ], skipDuplicates: true })
+  await prisma.emailCampaign.update({ where: { id }, data: { status: 'SENDING', total: recipients.length + copies.length, startedAt: new Date() } })
+  if (firstBatch > 0) await processCampaign(id, Math.min(firstBatch, r.batchSize)).catch((e) => console.error('Primeiro lote do disparador:', e))
+}
+export async function startCampaign(c: Ctx, id: string) { await activate(c, id, 20); return getCampaign(c, id) }
+
+export async function scheduleCampaign(c: Ctx, id: string, at: string) {
+  const r = await own(c, id)
+  if (!['DRAFT', 'SCHEDULED'].includes(r.status)) throw bad('Só dá para agendar rascunhos.', 409)
+  const when = new Date(String(at || ''))
+  if (Number.isNaN(when.getTime()) || when.getTime() < Date.now() - 60000) throw bad('Escolha uma data e hora futuras.')
+  await prisma.emailCampaign.update({ where: { id }, data: { status: 'SCHEDULED', scheduledFor: when } })
   return getCampaign(c, id)
 }
+export async function unscheduleCampaign(c: Ctx, id: string) {
+  const r = await own(c, id)
+  if (r.status !== 'SCHEDULED') throw bad('A campanha não está agendada.', 409)
+  await prisma.emailCampaign.update({ where: { id }, data: { status: 'DRAFT', scheduledFor: null } })
+  return getCampaign(c, id)
+}
+
 export async function setStatus(c: Ctx, id: string, to: 'PAUSED' | 'SENDING' | 'CANCELLED') {
   const r = await own(c, id)
   if (to === 'PAUSED' && r.status !== 'SENDING') throw bad('A campanha não está em envio.', 409)
   if (to === 'SENDING' && r.status !== 'PAUSED') throw bad('A campanha não está pausada.', 409)
-  if (to === 'CANCELLED' && !['SENDING', 'PAUSED'].includes(r.status)) throw bad('A campanha não pode ser cancelada agora.', 409)
+  if (to === 'CANCELLED' && !['SENDING', 'PAUSED', 'SCHEDULED'].includes(r.status)) throw bad('A campanha não pode ser cancelada agora.', 409)
   await prisma.emailCampaign.update({ where: { id }, data: { status: to, ...(to === 'CANCELLED' ? { finishedAt: new Date() } : {}) } })
   return getCampaign(c, id)
 }
@@ -182,6 +225,11 @@ export async function processCampaign(id: string, limit: number) {
 
 // Rodada do cron (de hora em hora): cada campanha em envio manda o seu lote.
 export async function processEmailCampaigns() {
+  const due = await prisma.emailCampaign.findMany({ where: { status: 'SCHEDULED', scheduledFor: { lte: new Date() } }, select: { id: true, clinicId: true, tenantId: true, createdById: true } })
+  for (const d of due) {
+    try { await activate({ clinicId: d.clinicId, tenantId: d.tenantId, actorId: d.createdById || 'system' }, d.id, 0) }
+    catch (e) { console.error('Campanha agendada não iniciou:', d.id, e instanceof Error ? e.message : e); await prisma.emailCampaign.update({ where: { id: d.id }, data: { status: 'CANCELLED', finishedAt: new Date() } }).catch(() => undefined) }
+  }
   const running = await prisma.emailCampaign.findMany({ where: { status: 'SENDING' }, select: { id: true, batchSize: true } })
   for (const c of running) await processCampaign(c.id, c.batchSize).catch((e) => console.error('Disparador de e-mail:', e))
 }

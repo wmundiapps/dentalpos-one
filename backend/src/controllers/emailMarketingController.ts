@@ -56,3 +56,13 @@ export async function unsubscribeConfirm(req: Request, res: Response) {
   try { await svc.optOut(String(req.query.c), email, 'LINK') } catch (e) { console.error('Descadastro:', e); return res.status(500).send(page('Não foi possível agora', '<p>Tente de novo em alguns minutos.</p>')) }
   return res.send(page('Pronto', '<p>Você não receberá mais e-mails desta clínica.</p>'))
 }
+export const settingsGet = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.getSettings(ctx(req))) } catch (e) { return fail(res, e, 'Erro ao carregar os ajustes.') } }
+export const settingsSave = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.saveSettings(ctx(req), req.body || {})) } catch (e) { return fail(res, e, 'Erro ao salvar os ajustes.') } }
+export const schedule = async (req: AuthRequest, res: Response) => {
+  try {
+    const out = await svc.scheduleCampaign(ctx(req), id(req), String(req.body?.at || ''))
+    await writeAudit({ ...ctx(req), module: 'marketing', action: 'EMAIL_CAMPAIGN_SCHEDULE', entityType: 'EmailCampaign', entityId: id(req), summary: `Campanha de e-mail agendada: ${out.name}.` } as never)
+    return res.json(out)
+  } catch (e) { return fail(res, e, 'Erro ao agendar a campanha.') }
+}
+export const unschedule = async (req: AuthRequest, res: Response) => { try { return res.json(await svc.unscheduleCampaign(ctx(req), id(req))) } catch (e) { return fail(res, e, 'Erro ao desagendar.') } }
