@@ -95,7 +95,7 @@ export default function SignupTrial() {
           <Alert severity="success" sx={{ mb: 2 }}>Seu teste grátis de {result.trialDays ?? 30} dias começou.</Alert>
           <Typography variant="h5" sx={{ fontWeight: 900 }}>Tudo pronto, {form.firstName}!</Typography>
           <Typography sx={{ mt: 1 }}>Você não precisa de cartão agora. Seu teste grátis vai até <b>{brDate(result.trialEndsAt)}</b>. Durante o teste vamos avisar, dentro do sistema e por e-mail, para você cadastrar o cartão em Configurações &gt; Minha assinatura e continuar sem interrupção ({brl(result.firstChargeAmount)} por mês no plano escolhido). Sem fidelidade.</Typography>
-          <Button fullWidth variant="contained" sx={{ mt: 3 }} onClick={() => { window.location.href = appRootUrl(); }}>Entrar no DentalPos</Button>
+          <Button fullWidth variant="contained" sx={{ mt: 3 }} onClick={() => { window.location.href = appRootUrl(); }}>Entrar no CompletoDonto</Button>
         </Paper>
       </Box>
     );
@@ -104,7 +104,7 @@ export default function SignupTrial() {
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", p: 2, bgcolor: "background.default" }}>
       <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 4 }, borderRadius: 4, width: "min(760px,100%)" }}>
-        <Typography variant="h4" sx={{ fontWeight: 950 }}>Teste o DentalPos por {trialDays} dias grátis</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 950 }}>Teste o CompletoDonto por {trialDays} dias grátis</Typography>
         <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
           {offer?.promoActive ? `Depois, ${offer.promoPercent}% de desconto nos ${offer.promoCycles} meses seguintes. ` : ""}Sem cartão para começar. Sem fidelidade, cancele quando quiser.
         </Typography>
