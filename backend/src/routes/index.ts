@@ -12,6 +12,7 @@ import * as appointmentController from '../controllers/appointmentController'
 import * as chargeController from '../controllers/chargeController'
 import * as membershipController from '../controllers/membershipController'
 import * as asaasSetupController from '../controllers/asaasSetupController'
+import * as dashboardResultsController from '../controllers/dashboardResultsController'
 import * as dashboardNumbersController from '../controllers/dashboardNumbersController'
 import * as absenceRecallController from '../controllers/absenceRecallController'
 import * as financeCheckController from '../controllers/financeCheckController'
@@ -567,6 +568,7 @@ router.post('/membership/invoices/:invoiceId/paid', requirePermission('finance.a
 router.get('/asaas/status', requirePermission('finance.approve'), asaasSetupController.status)
 router.post('/asaas/connect', requirePermission('finance.approve'), asaasSetupController.connect)
 router.get('/dashboard/numbers', dashboardNumbersController.numbers)
+router.get('/dashboard/results', dashboardResultsController.results)
 router.get('/payout-accounts', requirePermission('finance.view'), payoutController.accounts)
 router.put('/payout-accounts/:doctorId', requirePermission('finance.approve'), payoutController.saveAccount)
 router.get('/payouts', requirePermission('finance.view'), payoutController.statement)
