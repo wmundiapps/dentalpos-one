@@ -3722,3 +3722,53 @@ model DebtRenegotiation {
 
   @@index([clinicId, patientId])
 }
+
+// Disparador de e-mail para pacientes (propagandas, informativos): campanha, fila de destinatários (um por e-mail) e lista de quem pediu para sair.
+model EmailCampaign {
+  id          String   @id @default(cuid())
+  clinicId    String
+  tenantId    String
+  name        String
+  subject     String
+  body        String
+  audience    Json
+  status      String   @default("DRAFT")
+  batchSize   Int      @default(50)
+  total       Int      @default(0)
+  sent        Int      @default(0)
+  failed      Int      @default(0)
+  skipped     Int      @default(0)
+  createdById String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([clinicId, status])
+}
+
+model EmailCampaignRecipient {
+  id         String    @id @default(cuid())
+  campaignId String
+  clinicId   String
+  patientId  String?
+  email      String
+  name       String
+  status     String    @default("PENDING")
+  error      String?
+  sentAt     DateTime?
+  providerId String?
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+}
+
+model EmailOptOut {
+  id        String   @id @default(cuid())
+  clinicId  String
+  email     String
+  source    String   @default("LINK")
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, email])
+}
