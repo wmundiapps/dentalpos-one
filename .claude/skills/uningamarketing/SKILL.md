@@ -48,3 +48,6 @@ Cada agente lê só a lista de que precisa. Se o arquivo real não existir, pedi
 
 ## E-mail de envio
 O envio sai pelo e-mail do próprio polo (formato EAD.NOMEDOPOLO@UNINGA.EDU.BR), **só com autorização escrita da TI/Uningá** para usar o domínio em envio em lote (SPF, DKIM e DMARC). Sem isso, não disparar em lote por esse domínio: usar a caixa do polo em lotes pequenos e personalizados, ou um domínio próprio do polo. Todo e-mail leva a identificação do polo e o link/palavra para sair da lista.
+
+## Polos
+Lista dos 17 polos e e-mails em `polos.csv` (e-mails a confirmar com a TI; Maringá Centro = ead.xvdenovembro, a confirmar; Jandaia do Sul e demais sem acento no e-mail).
