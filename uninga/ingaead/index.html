@@ -57,6 +57,7 @@ footer{background:#0b2a63;color:#c9d6f2;font-size:.8rem;padding:24px 16px;margin
 <label for="curso">Curso de interesse</label><select id="curso" required><option value="">Selecione</option></select>
 <!-- Texto de autorização aprovado pelo Robson em 20/12/2026 -->
 <label class="chk"><input type="checkbox" id="ok" required><span>Li e concordo com a <a href="https://uninga.br/hotsite/politicas-de-privacidade/" target="_blank" rel="noopener">Política de Privacidade da Uningá</a> e autorizo o polo que eu escolher a usar meu nome, e-mail e WhatsApp para falar comigo sobre o vestibular e o curso que escolhi. Posso pedir para parar a qualquer momento respondendo SAIR.</span></label>
+<p id="erro" hidden style="background:#fdecea;color:#8a1c12;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.92rem"><b>Não conseguimos enviar seu cadastro.</b> Confira sua conexão e tente de novo. Se continuar, fale direto com o polo: <a href="https://wa.me/558003007539" target="_blank" rel="noopener">WhatsApp 0800 300 7539</a>.</p>
 <button class="btn" type="submit">Fazer cadastro e ver tudo</button></form></div></section>
 <div id="conteudo" hidden><section id="bemvindo" class="card" style="border:3px solid #1b8a4b"><h2>Cadastro recebido! ✅</h2><p>Agora você pode ver todos os cursos, valores e polos. Para falar com o polo da sua cidade, toque no botão.</p><a id="wazap" class="btn" href="#" target="_blank" rel="noopener">Falar com o polo no WhatsApp</a></section><section><h2>Fale com o polo da sua cidade</h2><p class="sub">Toque na cidade e abra o WhatsApp do polo.</p><div class="cidades" id="cidades"></div></section>
 <section id="cursos"><h2>Cursos e valores</h2><p class="sub">Mensalidades conforme o site da Uningá em 20/12/2026. Condições de matrícula confirmadas pelo polo.</p>
@@ -87,10 +88,14 @@ $('cidades').innerHTML=CIDADES.map(c=>`<a href="https://wa.me/${c.w}?text=${msg(
 $('cidade').innerHTML='<option value="">Selecione</option>'+CIDADES.map(c=>'<option>'+c.n+'</option>').join('');
 fillCursos();draw();
 $('f').onsubmit=async e=>{e.preventDefault();
- CAD={nome:$('nome').value,mail:$('mail').value,zap:$('zap').value,cidade:$('cidade').value,curso:$('curso').value};
- const bt=e.target.querySelector('button');bt.disabled=true;bt.textContent='Enviando...';
- try{await Promise.race([fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'cadastro',nome:CAD.nome,email:CAD.mail,whatsapp:CAD.zap,cidade:CAD.cidade,curso:CAD.curso,autorizou:'SIM',site:$('site').value}).toString()}),new Promise(r=>setTimeout(r,2500))])}catch(_){}
- try{localStorage.setItem('cad',JSON.stringify(CAD))}catch(_){}
+ const dados={nome:$('nome').value,mail:$('mail').value,zap:$('zap').value,cidade:$('cidade').value,curso:$('curso').value};
+ const bt=e.target.querySelector('button');bt.disabled=true;bt.textContent='Enviando...';$('erro').hidden=true;
+ let ok=false;
+ try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
+  const r=await fetch('/',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'cadastro',nome:dados.nome,email:dados.mail,whatsapp:dados.zap,cidade:dados.cidade,curso:dados.curso,autorizou:'SIM',site:$('site').value}).toString()});
+  clearTimeout(t);ok=r.ok}catch(_){ok=false}
+ if(!ok){bt.disabled=false;bt.textContent='Fazer cadastro e ver tudo';$('erro').hidden=false;return}
+ CAD=dados;try{localStorage.setItem('cad',JSON.stringify(CAD))}catch(_){}
  unlock(true)};
 if(CAD)unlock(false);
 </script></body></html>
