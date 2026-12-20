@@ -55,8 +55,10 @@ footer{background:#0b2a63;color:#c9d6f2;font-size:.8rem;padding:24px 16px;margin
 <label for="zap">WhatsApp (com DDD)</label><input id="zap" required inputmode="tel" autocomplete="tel" placeholder="(44) 9XXXX-XXXX">
 <label for="cidade">Cidade</label><select id="cidade" required><option value="">Selecione</option></select>
 <label for="curso">Curso de interesse</label><select id="curso" required><option value="">Selecione</option></select>
+<label for="conta" id="lconta"></label><input id="conta" inputmode="numeric" required autocomplete="off" placeholder="Resposta">
 <!-- Texto de autorização aprovado pelo Robson em 20/12/2026 -->
 <label class="chk"><input type="checkbox" id="ok" required><span>Li e concordo com a <a href="https://uninga.br/hotsite/politicas-de-privacidade/" target="_blank" rel="noopener">Política de Privacidade da Uningá</a> e autorizo o polo que eu escolher a usar meu nome, e-mail e WhatsApp para falar comigo sobre o vestibular e o curso que escolhi. Posso pedir para parar a qualquer momento respondendo SAIR.</span></label>
+<p id="val" hidden style="background:#fff4e0;color:#7a4a00;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.92rem"></p>
 <p id="erro" hidden style="background:#fdecea;color:#8a1c12;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.92rem"><b>Não conseguimos enviar seu cadastro.</b> Confira sua conexão e tente de novo. Se continuar, fale direto com o polo: <a href="https://wa.me/558003007539" target="_blank" rel="noopener">WhatsApp 0800 300 7539</a>.</p>
 <button class="btn" type="submit">Fazer cadastro e ver tudo</button></form></div></section>
 <div id="conteudo" hidden><section id="bemvindo" class="card" style="border:3px solid #1b8a4b"><h2>Cadastro recebido! ✅</h2><p>Agora você pode ver todos os cursos, valores e polos. Para falar com o polo da sua cidade, toque no botão.</p><a id="wazap" class="btn" href="#" target="_blank" rel="noopener">Falar com o polo no WhatsApp</a></section><section><h2>Fale com o polo da sua cidade</h2><p class="sub">Toque na cidade e abra o WhatsApp do polo.</p><div class="cidades" id="cidades"></div></section>
@@ -78,6 +80,31 @@ function draw(){const q=$('busca').value.toLowerCase().normalize('NFD').replace(
  return `<div class="c"><div class="im" style="background:linear-gradient(135deg,${bg.split(',')[0]},${bg.split(',')[1]})"><span>${e}</span></div><div class="tx"><b>${c.n}</b><small>${c.d}${c.f?' · '+c.f:''}</small><span class="m">${brl(c.v)}<small>/mês</small></span><button data-n="${c.n.replace(/"/g,'&quot;')}">Quero este curso</button></div></div>`}).join('')||'<p>Nenhum curso encontrado.</p>'}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fillCursos();draw()});
 $('busca').oninput=draw;
+
+// ---- Validação básica (barra dados falsos; não substitui o filtro de spam do Netlify)
+const T0=Date.now(), A=1+Math.floor(Math.random()*9), B=1+Math.floor(Math.random()*9);
+$('lconta').textContent='Confirme que você é uma pessoa: quanto é '+A+' + '+B+'?';
+const sem=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const PALAV=new Set('porra caralho carai merda bosta puta puto putaria viado viada bicha buceta xoxota foder foda fodase fodido cuzao cuzinho cu arrombado arrombada babaca idiota imbecil otario otaria desgraca desgracado cacete pqp vsf vtnc fdp tnc krl pau piru piroca punheta vagabundo vagabunda retardado retardada nazista hitler'.split(' '));
+const DESCART='mailinator.com tempmail.com temp-mail.org 10minutemail.com guerrillamail.com yopmail.com trashmail.com throwaway.email sharklasers.com getnada.com maildrop.cc dispostable.com example.com example.org test.com teste.com fake.com email.com.br naotem.com nao.com'.split(' ');
+const LOCAL_RUIM=/^(test|teste|testando|fake|falso|asdf|asd|qwerty|qwe|abc|abcd|xxx|aaa|nome|email|naotem|nao|sem|ninguem|a+|x+|z+)$/;
+const DDDS=new Set('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' '));
+function nomeOk(v){const n=v.trim().replace(/\s+/g,' ');if(!/^[A-Za-zÀ-ÿ' .-]+$/.test(n))return 'Digite seu nome usando só letras.';
+ const ps=n.split(' ').filter(x=>x.replace(/[^A-Za-zÀ-ÿ]/g,'').length>0);if(ps.length<2)return 'Digite nome e sobrenome.';
+ for(const w of ps){const l=sem(w).replace(/[^a-z]/g,'');if(l.length<2)return 'Confira seu nome.';
+  if(!/[aeiouy]/.test(l))return 'Confira seu nome: parece incompleto.';if(/(.)\1\1/.test(l))return 'Confira seu nome.';
+  if(/[^aeiou]{6,}/.test(l))return 'Confira seu nome.';if(PALAV.has(l))return 'Digite seu nome verdadeiro.'}
+ if(new Set(sem(n).replace(/[^a-z]/g,'')).size<4)return 'Confira seu nome.';return ''}
+function mailOk(v){const m=v.trim().toLowerCase();if(!/^[a-z0-9._%+-]{2,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(m)||m.includes('..'))return 'Digite um e-mail válido.';
+ const [l,d]=m.split('@');if(DESCART.includes(d))return 'Use seu e-mail pessoal ou profissional (não e-mail temporário).';
+ if(LOCAL_RUIM.test(l)||!/[aeiou]/.test(l.replace(/[^a-z]/g,'')) && l.replace(/[^a-z]/g,'').length>3)return 'Digite um e-mail válido.';
+ if(/(.)\1\1\1/.test(l))return 'Digite um e-mail válido.';return ''}
+function zapOk(v){let d=v.replace(/\D/g,'');if(d.length===13&&d.startsWith('55'))d=d.slice(2);
+ if(d.length!==11||!DDDS.has(d.slice(0,2))||d[2]!=='9')return 'Digite o WhatsApp com DDD, ex.: (44) 99999-0000.';
+ const n=d.slice(2);if(/^(\d)\1+$/.test(n)||'0123456789'.includes(n.slice(1))||'9876543210'.includes(n.slice(1)))return 'Confira o número do WhatsApp.';return ''}
+function validar(){const e=nomeOk($('nome').value)||mailOk($('mail').value)||zapOk($('zap').value)||
+ (Number($('conta').value.trim())!==A+B?'A conta não está certa. Tente de novo.':'')||(Date.now()-T0<4000?'Aguarde alguns segundos e envie de novo.':'');
+ const v=$('val');v.hidden=!e;v.textContent=e;return !e}
 let CAD=null;try{CAD=JSON.parse(localStorage.getItem('cad')||'null')}catch(_){}
 function wlink(curso){const c=CIDADES.find(x=>x.n===CAD.cidade)||CIDADES[0];return 'https://wa.me/'+c.w+'?text='+msg(c.n,'\nNome: '+CAD.nome+'\nE-mail: '+CAD.mail+'\nWhatsApp: '+CAD.zap+(curso?'\nCurso: '+curso:'\nCurso: '+CAD.curso)+(c.p.length>1?'\nPolos na cidade: '+c.p.join(', '):'')+'\nAutorizou contato: SIM')}
 function unlock(rolar){$('conteudo').hidden=false;$('inscricao').style.display='none';$('wazap').href=wlink();if(rolar)$('bemvindo').scrollIntoView()}
@@ -87,7 +114,7 @@ const msg=(c,extra)=>encodeURIComponent('Olá! Vim pela página dos polos parcei
 $('cidades').innerHTML=CIDADES.map(c=>`<a href="https://wa.me/${c.w}?text=${msg(c.n)}" target="_blank" rel="noopener">${c.n}<small>${c.uf}${c.p.length>1?' · '+c.p.length+' polos':''}</small></a>`).join('');
 $('cidade').innerHTML='<option value="">Selecione</option>'+CIDADES.map(c=>'<option>'+c.n+'</option>').join('');
 fillCursos();draw();
-$('f').onsubmit=async e=>{e.preventDefault();
+$('f').onsubmit=async e=>{e.preventDefault();if(!validar())return;
  const dados={nome:$('nome').value,mail:$('mail').value,zap:$('zap').value,cidade:$('cidade').value,curso:$('curso').value};
  const bt=e.target.querySelector('button');bt.disabled=true;bt.textContent='Enviando...';$('erro').hidden=true;
  let ok=false;
