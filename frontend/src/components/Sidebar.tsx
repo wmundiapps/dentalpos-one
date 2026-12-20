@@ -1,4 +1,5 @@
 import { isWmundiStaff } from "./WmundiStaffOnly";
+import GerenciadorWmundiButton from "./GerenciadorWmundiButton";
 import {
   Avatar, Box, Collapse, Divider, IconButton, List, ListItemButton, ListItemIcon,
   ListItemText, Tooltip, Typography, Drawer, useMediaQuery, Dialog, DialogTitle, DialogContent, DialogActions, Button, Snackbar, Alert
@@ -172,6 +173,7 @@ export default function Sidebar(){
         <Typography sx={{color:"#94A3B8",fontSize:11}}>{roleLabel}</Typography>
       </>}
     </Box>
+    <GerenciadorWmundiButton collapsed={collapsed}/>
     <Divider sx={{borderColor:"#334155"}}/>
 
     {/* Menu em hambúrguer: a lista de grupos só aparece ao tocar. Logo abaixo ficam os alertas críticos. */}
