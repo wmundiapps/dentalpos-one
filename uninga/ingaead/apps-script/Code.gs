@@ -2,7 +2,7 @@
  * Cadastro da landing ingaead: grava na planilha e avisa o polo por e-mail.
  * Como instalar: veja INSTALAR.md (na mesma pasta).
  */
-const COPIA_PARA = ''; // e-mail que recebe cópia de todos os cadastros (opcional)
+const COPIA_PARA = 'robsonravel@uninga.edu.br'; // recebe cópia de todos os cadastros
 const EMAILS_POLOS = {
   "Maringá": [
     "ead.xvdenovembro@uninga.edu.br",
