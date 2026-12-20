@@ -46,6 +46,6 @@ $('cidade').onchange=()=>{const l=polosDe($('cidade').value),s=$('polo');
 $('f').onsubmit=e=>{e.preventDefault();
  const l=polosDe($('cidade').value),email=$('polo').value||(l[0]&&l[0].e);
  const nome=$('polo').selectedOptions[0]?$('polo').selectedOptions[0].textContent:l[0].p;
- const corpo=['Inscrição vestibular EAD','Nome: '+$('nome').value,'WhatsApp: '+$('zap').value,'E-mail: '+$('mail').value,'Nível: '+$('nivel').value,'Curso: '+$('curso').value,'Cidade: '+$('cidade').value,'Polo: '+nome,'Autorizou contato: SIM'].join('\n');
- location.href='mailto:'+email+'?subject='+encodeURIComponent('Vestibular EAD - '+$('curso').value)+'&body='+encodeURIComponent(corpo)};
+ const corpo=['Inscrição vestibular EAD','Nome: '+$('nome').value,'WhatsApp: '+$('zap').value,'E-mail: '+$('mail').value,'Nível: '+$('nivel').value,'Curso: '+$('curso').value,'Cidade: '+$('cidade').value,'Polo de atendimento: '+nome+' ('+email+')','Autorizou contato: SIM'].join('\n');
+ location.href='https://wa.me/558003007539?text='+encodeURIComponent('Olá! Quero me inscrever no vestibular EAD.\n'+corpo)};
 </script></body></html>
