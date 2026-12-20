@@ -12,9 +12,10 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 }
 
 export interface Audience { scope: "ALL" | "RECENT" | "INACTIVE" | "BIRTHDAY_MONTH"; months?: number }
-export interface Campaign { id: string; name: string; subject: string; body?: string; status: "DRAFT" | "SENDING" | "PAUSED" | "DONE" | "CANCELLED"; total: number; sent: number; failed: number; skipped: number; batchSize: number; audience: Audience; startedAt?: string | null; finishedAt?: string | null; createdAt: string; pending?: number; failures?: Array<{ name: string; error: string }> }
+export interface Campaign { id: string; name: string; subject: string; body?: string; status: "DRAFT" | "SCHEDULED" | "SENDING" | "PAUSED" | "DONE" | "CANCELLED"; scheduledFor?: string | null; total: number; sent: number; failed: number; skipped: number; batchSize: number; audience: Audience; startedAt?: string | null; finishedAt?: string | null; createdAt: string; pending?: number; failures?: Array<{ name: string; error: string }> }
 export interface CampaignInput { name: string; subject: string; body: string; audience: Audience; batchSize: number }
 export interface AudiencePreview { count: number; invalid: number; optedOut: number; sample: Array<{ name: string; email: string }> }
+export interface MarketingSettings { copyTo: string[]; links: { instagram?: string; facebook?: string; google?: string; tiktok?: string; whatsapp?: string; site?: string } }
 export interface OptOut { id: string; email: string; source: string; createdAt: string }
 
 export const EmailMarketingApi = {
@@ -29,6 +30,10 @@ export const EmailMarketingApi = {
   pause: (id: string) => call<Campaign>(`/email-marketing/campaigns/${id}/pause`, "POST", {}),
   resume: (id: string) => call<Campaign>(`/email-marketing/campaigns/${id}/resume`, "POST", {}),
   cancel: (id: string) => call<Campaign>(`/email-marketing/campaigns/${id}/cancel`, "POST", {}),
+  settings: () => call<MarketingSettings>("/email-marketing/settings"),
+  saveSettings: (b: MarketingSettings) => call<MarketingSettings>("/email-marketing/settings", "PUT", b),
+  schedule: (id: string, at: string) => call<Campaign>(`/email-marketing/campaigns/${id}/schedule`, "POST", { at }),
+  unschedule: (id: string) => call<Campaign>(`/email-marketing/campaigns/${id}/unschedule`, "POST", {}),
   optouts: () => call<OptOut[]>("/email-marketing/optouts"),
   addOptout: (email: string) => call<{ ok: boolean }>("/email-marketing/optouts", "POST", { email }),
   removeOptout: (id: string) => call<{ ok: boolean }>(`/email-marketing/optouts/${id}`, "DELETE"),
