@@ -51,3 +51,6 @@ O envio sai pelo e-mail do próprio polo (formato EAD.NOMEDOPOLO@UNINGA.EDU.BR),
 
 ## Polos
 Lista dos 17 polos e e-mails em `polos.csv` (e-mails a confirmar com a TI; Maringá Centro = ead.xvdenovembro, a confirmar; Jandaia do Sul e demais sem acento no e-mail).
+
+## Cursos
+Lista de cursos copiada do site da Uningá em 20/12/2026 em `cursos.csv` (graduação 44 e pós 50 colados pelo Robson; o site informa 78 e 88, então a lista está parcial). Mensalidade e formato são os do site: não prometer valor/bolsa sem confirmar com o polo. Formato em branco = não informado no que foi colado.
