@@ -12,8 +12,10 @@ import * as appointmentController from '../controllers/appointmentController'
 import * as chargeController from '../controllers/chargeController'
 import * as membershipController from '../controllers/membershipController'
 import * as asaasSetupController from '../controllers/asaasSetupController'
+import * as dashboardResultsController from '../controllers/dashboardResultsController'
 import * as dashboardNumbersController from '../controllers/dashboardNumbersController'
 import * as absenceRecallController from '../controllers/absenceRecallController'
+import * as financeCheckController from '../controllers/financeCheckController'
 import * as financialHoldController from '../controllers/financialHoldController'
 import * as dunningController from '../controllers/dunningController'
 import * as payoutController from '../controllers/payoutController'
@@ -27,6 +29,8 @@ import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
 import * as vault from '../controllers/vaultController'
 import * as tvPanelController from '../controllers/tvPanelController'
+import * as renegotiationController from '../controllers/renegotiationController'
+import * as emailMarketingController from '../controllers/emailMarketingController'
 import * as academicController from '../controllers/academicController'
 import * as budgetController from '../controllers/budgetController'
 import * as paymentController from '../controllers/paymentController'
@@ -47,6 +51,7 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as offsmartController from '../controllers/offsmartController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
 import * as managerResetController from '../controllers/managerResetController'
@@ -240,10 +245,21 @@ router.post('/club/evaluation', requirePermission('dashboard.view'), clubControl
 router.get('/club/evaluation/results', requirePermission('settings.edit'), clubController.evaluations)
 router.get('/club/surveys', requirePermission('settings.edit'), clubController.surveys)
 router.get('/due-reminders', requirePermission('dashboard.view'), dueRemindersController.overview)
+router.get('/agenda/finance-checks', requirePermission('agenda.view'), financeCheckController.index)
 router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlertController.list)
 router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
 router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
+router.get('/offsmart', requirePermission('agenda.view'), offsmartController.overview)
+router.put('/offsmart/settings', requirePermission('settings.edit'), offsmartController.updateSettings)
+router.post('/offsmart/blast', requirePermission('settings.edit'), offsmartController.blast)
+router.get('/offsmart/vouchers', requirePermission('agenda.view'), offsmartController.vouchers)
+router.get('/offsmart/whatsapp', requirePermission('agenda.view'), offsmartController.whatsappList)
+router.get('/offsmart/whatsapp.xlsx', requirePermission('agenda.view'), offsmartController.whatsappXlsx)
+router.post('/offsmart/vouchers/:id/whatsapp-sent', requirePermission('agenda.edit'), offsmartController.markWhatsappSent)
+router.post('/offsmart/vouchers/:id/redeem', requirePermission('agenda.edit'), offsmartController.redeem)
+router.post('/offsmart/opt-out/:patientId', requirePermission('agenda.edit'), offsmartController.optOut)
+router.get('/patients/:id/offsmart', requirePermission('agenda.view'), offsmartController.forPatient)
 router.get('/operations/summary', requirePermission('dashboard.view'), operationsController.summary)
 router.get('/due-reminders/settings', requirePermission('settings.view'), dueRemindersController.settings)
 router.put('/due-reminders/settings', requirePermission('settings.edit'), dueRemindersController.saveSettingsHandler)
@@ -473,6 +489,30 @@ router.get('/academic/enrollments/:id/docs/:docId', requirePermission('documents
 router.delete('/academic/enrollments/:id/docs/:docId', requirePermission('documents.edit'), academicController.deleteDoc)
 router.post('/academic/enrollments/:id/cancel', requirePermission('documents.edit'), academicController.cancelEnrollment)
 router.post('/academic/enrollments/:id/installments/:instId/settle', requirePermission('finance.approve'), academicController.settleInstallment)
+router.get('/public/email/unsubscribe', emailMarketingController.unsubscribePage)
+router.post('/public/email/unsubscribe', emailMarketingController.unsubscribeConfirm)
+router.get('/email-marketing/campaigns', requirePermission('marketing.view'), emailMarketingController.list)
+router.post('/email-marketing/campaigns', requirePermission('marketing.send'), emailMarketingController.create)
+router.post('/email-marketing/audience', requirePermission('marketing.view'), emailMarketingController.audience)
+router.get('/email-marketing/campaigns/:id', requirePermission('marketing.view'), emailMarketingController.show)
+router.put('/email-marketing/campaigns/:id', requirePermission('marketing.send'), emailMarketingController.update)
+router.delete('/email-marketing/campaigns/:id', requirePermission('marketing.send'), emailMarketingController.remove)
+router.post('/email-marketing/campaigns/:id/test', requirePermission('marketing.send'), emailMarketingController.test)
+router.post('/email-marketing/campaigns/:id/start', requirePermission('marketing.send'), emailMarketingController.start)
+router.post('/email-marketing/campaigns/:id/pause', requirePermission('marketing.send'), emailMarketingController.pause)
+router.post('/email-marketing/campaigns/:id/resume', requirePermission('marketing.send'), emailMarketingController.resume)
+router.post('/email-marketing/campaigns/:id/cancel', requirePermission('marketing.send'), emailMarketingController.cancel)
+router.get('/email-marketing/optouts', requirePermission('marketing.view'), emailMarketingController.optouts)
+router.post('/email-marketing/optouts', requirePermission('marketing.send'), emailMarketingController.addOptout)
+router.delete('/email-marketing/optouts/:id', requirePermission('marketing.send'), emailMarketingController.removeOptout)
+router.post('/patients/:patientId/renegotiations', requirePermission('finance.approve'), renegotiationController.create)
+router.get('/patients/:patientId/renegotiations', requirePermission('finance.view'), renegotiationController.list)
+router.get('/renegotiations/:id', requirePermission('finance.view'), renegotiationController.show)
+router.post('/renegotiations/:id/signed', requirePermission('finance.approve'), renegotiationController.attachSigned)
+router.get('/renegotiations/:id/signed', requirePermission('finance.view'), renegotiationController.getSigned)
+router.delete('/renegotiations/:id/signed', requirePermission('finance.approve'), renegotiationController.removeSigned)
+router.get('/renegotiations/:id/boletos', requirePermission('finance.approve'), renegotiationController.boletos)
+router.post('/renegotiations/:id/boletos/retry', requirePermission('finance.approve'), renegotiationController.retryBoletos)
 router.post('/academic/enrollments/:id/boletos', requirePermission('finance.approve'), academicController.boletos)
 router.get('/schedules', requirePermission('agenda.view'), scheduleController.index)
 router.get('/schedule/:id', requirePermission('agenda.view'), scheduleController.show)
@@ -545,6 +585,7 @@ router.post('/membership/invoices/:invoiceId/paid', requirePermission('finance.a
 router.get('/asaas/status', requirePermission('finance.approve'), asaasSetupController.status)
 router.post('/asaas/connect', requirePermission('finance.approve'), asaasSetupController.connect)
 router.get('/dashboard/numbers', dashboardNumbersController.numbers)
+router.get('/dashboard/results', dashboardResultsController.results)
 router.get('/payout-accounts', requirePermission('finance.view'), payoutController.accounts)
 router.put('/payout-accounts/:doctorId', requirePermission('finance.approve'), payoutController.saveAccount)
 router.get('/payouts', requirePermission('finance.view'), payoutController.statement)

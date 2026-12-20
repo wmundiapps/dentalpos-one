@@ -5,6 +5,7 @@ import CashbacksmartButton from "../components/CashbacksmartButton";
 import StockLowAlert from "../components/StockLowAlert";
 import UnscheduledPatientsCard from "../components/UnscheduledPatientsCard";
 import DueRemindersCard from "../components/DueRemindersCard";
+import DashboardResults from "../components/DashboardResults";
 import DashboardNumbers, { ListDialog, loadNumbers, type Block } from "../components/DashboardNumbers";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -126,6 +127,7 @@ export default function Dashboard() {
 
       </Box>
 
+      <Box sx={{ mt: 3 }}><DashboardResults /></Box>
       <Box sx={{ mt: 3 }}><DashboardNumbers /></Box>
 
       <Accordion disableGutters elevation={0} slotProps={{ transition: { unmountOnExit: true } }} sx={{ mt: 3, border: "1px solid", borderColor: "divider", borderRadius: "12px !important", "&:before": { display: "none" } }}>

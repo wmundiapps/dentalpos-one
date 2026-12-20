@@ -1,3 +1,4 @@
+import { loadFinanceChecks, type FinanceCheck } from "../services/FinanceCheckApi";
 import { PENDING_ALERTS_EVENT } from "../services/PendingAlertsApi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -67,6 +68,7 @@ import {
 } from "../services/OperationsHubService";
 
 import ReceptionAlertBanner from "../components/patient/ReceptionAlertBanner";
+import OffsmartBanner from "../components/patient/OffsmartBanner";
 import { createBackendPatient, loadBackendPatients, type BackendPatient } from "../services/PatientApi";
 import { getTreatmentPlan } from "../services/TreatmentPlanApi";
 import { loadFinancialEntries } from "../services/FinancialApi";
@@ -417,7 +419,8 @@ export default function Agenda() {
   const [onlineSettingsSaving, setOnlineSettingsSaving] = useState(false);
   const [consultationValueInput, setConsultationValueInput] = useState("");
   const [materialAlerts, setMaterialAlerts] = useState<Map<string, string>>(new Map());
-  const [financialAlerts, setFinancialAlerts] = useState<Map<string, { open: number; overdue: number }>>(new Map());
+  const [financeChecks, setFinanceChecks] = useState<Record<string, FinanceCheck>>({});
+  const [financialAlerts, setFinancialAlerts] = useState<Map<string, { open: number; overdue: number; check?: { kind: string; text: string } }>>(new Map());
 
   useEffect(() => subscribeOperations(() => setItems(getAppointments())), []);
   useEffect(() => {
@@ -466,12 +469,15 @@ export default function Agenda() {
     };
   }, [backendPatients]);
   useEffect(() => {
+    loadFinanceChecks().then(setFinanceChecks).catch(() => setFinanceChecks({}));
+  }, []);
+  useEffect(() => {
     let active = true;
     loadFinancialEntries()
       .then((rows) => {
         if (!active) return;
         const today = new Date().toISOString().slice(0, 10);
-        const next = new Map<string, { open: number; overdue: number }>();
+        const next = new Map<string, { open: number; overdue: number; check?: { kind: string; text: string } }>();
         for (const row of rows) {
           if (row.type !== "INCOME" || row.status === "CANCELLED") continue;
           const key = row.personName.trim().toLowerCase();
@@ -491,6 +497,14 @@ export default function Agenda() {
       active = false;
     };
   }, []);
+  const financialWithChecks = useMemo(() => {
+    const merged = new Map(financialAlerts);
+    for (const [name, check] of Object.entries(financeChecks)) {
+      const cur = merged.get(name) || { open: 0, overdue: 0 };
+      merged.set(name, { ...cur, check });
+    }
+    return merged;
+  }, [financialAlerts, financeChecks]);
   useEffect(() => {
     loadBackendDoctors().then(setBackendDoctors).catch(() => setBackendDoctors([]));
     loadTeamMembers().then((rows) => setAssistants(rows.filter((m) => (m.role === "ASB" || m.role === "TSB") && m.showInAgenda))).catch(() => setAssistants([]));
@@ -1297,7 +1311,7 @@ export default function Agenda() {
             agendaBlocks={agendaBlocks}
             recurringBreaks={recurringBreaks}
             materialAlerts={materialAlerts}
-            financialAlerts={financialAlerts}
+            financialAlerts={financialWithChecks}
             onDateChange={setDate}
             onDayOpen={(dayISO) => {
               setDate(dayISO);
@@ -1583,7 +1597,7 @@ export default function Agenda() {
                 Paciente novo: o cadastro (nome e telefone) é criado junto com este agendamento. Os demais dados podem ser completados depois na ficha.
               </Alert>
             ) : (
-              <><ReceptionAlertBanner patientId={selectedPatient?.id} /><SmartSchedulingAssistant
+              <><ReceptionAlertBanner patientId={selectedPatient?.id} /><OffsmartBanner patientId={selectedPatient?.id} /><SmartSchedulingAssistant
                 patientId={selectedPatient?.id}
                 patientName={form.patientName}
                 procedure={form.procedure}

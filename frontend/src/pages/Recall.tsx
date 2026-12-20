@@ -289,6 +289,7 @@ export default function Recall() {
                 size="small"
                 variant="outlined"
                 startIcon={<PhoneIcon />}
+                onClick={() => { window.location.href = `tel:${String(recall.phone).replace(/\D/g, "")}`; }}
               >
                 Ligar
               </Button>
@@ -297,6 +298,10 @@ export default function Recall() {
                 size="small"
                 variant="contained"
                 startIcon={<WhatsAppIcon />}
+                onClick={() => {
+                  const d = String(recall.phone).replace(/\D/g, "");
+                  window.open(`https://wa.me/${d.length <= 11 ? `55${d}` : d}`, "_blank", "noopener");
+                }}
               >
                 WhatsApp
               </Button>

@@ -7,6 +7,7 @@ import { notifyPartners } from './stockPartnerService'
 import { sendCashClose } from './dailyCashService'
 import { sendMissingPunchAlerts } from './hrTimeAlertService'
 import { buildJourney, journeyBody, journeyWindow, patientAlerts } from './patientJourneyService'
+import { processOffsmart } from './offsmartService'
 
 // Acompanhamento de pacientes sem agendar e de pacientes devendo:
 // - lista semanal por e-mail (segunda-feira) e nos painéis da recepção e clínico;
@@ -464,6 +465,7 @@ export async function processFollowUps(now = new Date()) {
       await sendDailyPayables(c, { now }).catch((e) => console.error('Contas a pagar:', e))
       await sendFiscalPending(c, { now }).catch((e) => console.error('Pendências fiscais:', e))
       await sendDailyLab(c, { now }).catch((e) => console.error('Laboratório:', e))
+      await processOffsmart(c, now).catch((e) => console.error('Offsmart:', e))
       await sendDailyJourney(c, { now }).catch((e) => console.error('Jornada dos pacientes:', e))
       await sendDebtorNotices(c, { now }).catch((e) => console.error('Aviso a devedores:', e))
       await sendManagerDigest(c.id, c.tenantId, now).catch((e) => console.error('Resumo de pendências ao gestor:', e))

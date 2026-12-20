@@ -316,8 +316,9 @@ export async function access(req: AuthRequest, res: Response) {
     if (row.externalUrl) return res.json({ configured: true, provider: 'EXTERNAL_REFERENCE', url: row.externalUrl, expiresAt: null })
     if (row.storageStatus !== 'AVAILABLE') return res.status(409).json({ error: 'Arquivo ainda não está disponível.', storageStatus: row.storageStatus })
 
+    // Por padrão abre no navegador (foto/PDF aparecem na tela); ?download=1 força o download.
     const download = await createDownloadAccess({
-      clinicId, tenantId, storageKey: row.storageKey, fileName: row.originalName
+      clinicId, tenantId, storageKey: row.storageKey, fileName: row.originalName, inline: String(req.query.download || '') !== '1'
     })
     if (!download.configured) return res.status(503).json({
       error: 'Storage clínico ainda não possui credenciais/provedor configurados.',

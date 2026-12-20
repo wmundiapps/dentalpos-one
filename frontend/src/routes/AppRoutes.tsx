@@ -8,6 +8,7 @@ const FacialReception = lazy(() => import("../pages/FacialReception"));
 const StockPartners = lazy(() => import("../pages/StockPartners"));
 const DailyCash = lazy(() => import("../pages/DailyCash"));
 const Club = lazy(() => import("../pages/Club"));
+const Offsmart = lazy(() => import("../pages/Offsmart"));
 const CondoSplit = lazy(() => import("../pages/CondoSplit"));
 const Accounting = lazy(() => import("../pages/Accounting"));
 const Agenda = lazy(() => import("../pages/Agenda"));
@@ -64,6 +65,7 @@ const RevahChatbot = lazy(() => import("../pages/RevahChatbot"));
 const Patients = lazy(() => import("../pages/Patients"));
 const ProfitIntelligence = lazy(() => import("../pages/ProfitIntelligence"));
 const Recall = lazy(() => import("../pages/Recall"));
+const EmailMarketing = lazy(() => import("../pages/EmailMarketing"));
 const YearEndCampaign = lazy(() => import("../pages/YearEndCampaign"));
 const Reports = lazy(() => import("../pages/Reports"));
 const ServiceEvaluations = lazy(() => import("../pages/ServiceEvaluations"));
@@ -234,6 +236,7 @@ export default function AppRoutes() {
       <Route path="/chegada-por-rosto" element={<FacialReception />} />
       <Route path="/fechamento-caixa" element={<DailyCash />} />
       <Route path="/clube" element={<Club />} />
+      <Route path="/offsmart" element={<Offsmart />} />
       <Route path="/rateio-condominio" element={<CondoSplit />} />
 
       <Route
@@ -314,6 +317,7 @@ export default function AppRoutes() {
         <Route path="/assistente-ia" element={<AiAssistant />} />
         <Route path="/creditos" element={<Credits />} />
       <Route path="/recall" element={<Recall />} />
+      <Route path="/email-marketing" element={<EmailMarketing />} />
       <Route path="/campanha-final-de-ano" element={<YearEndCampaign />} />
 
       <Route path="/relatorios" element={<Reports />} />

@@ -3670,3 +3670,105 @@ model PatientReceptionAlert {
 
   @@index([clinicId, patientId, active])
 }
+
+// Offsmart: cupom de desconto enviado ao paciente (até R$ 100, validade de 6 meses).
+model OffsmartVoucher {
+  id               String    @id
+  clinicId         String
+  tenantId         String
+  patientId        String
+  code             String
+  amount           Decimal   @db.Decimal(12, 2)
+  reason           String    @default("MANUAL")
+  status           String    @default("ACTIVE")
+  issuedAt         DateTime  @default(now()) @db.Timestamp(3)
+  expiresAt        DateTime  @db.Timestamp(3)
+  emailedAt        DateTime? @db.Timestamp(3)
+  emailTo          String?
+  whatsappSentAt   DateTime? @db.Timestamp(3)
+  whatsappSentById String?
+  usedAt           DateTime? @db.Timestamp(3)
+  usedAmount       Decimal?  @db.Decimal(12, 2)
+  usedById         String?
+
+  @@unique([clinicId, code])
+  @@index([clinicId, patientId])
+  @@index([clinicId, status])
+}
+
+// Renegociação / reparcelamento de débitos do paciente: guarda as condições e os valores congelados no dia do contrato
+// (reabrir o contrato depois sai com os mesmos números), as parcelas novas/antigas e o contrato assinado anexado.
+model DebtRenegotiation {
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  patientId    String
+  contractDate DateTime @db.Date
+  status       String   @default("ACTIVE")
+  principal    Decimal  @db.Decimal(12, 2)
+  charges      Decimal  @db.Decimal(12, 2) @default(0)
+  discount     Decimal  @db.Decimal(12, 2) @default(0)
+  total        Decimal  @db.Decimal(12, 2)
+  paymentMethod String
+  snapshot     Json
+  oldEntryIds  String[] @default([])
+  newEntryIds  String[] @default([])
+  signedName   String?
+  signedMime   String?
+  signedData   String?
+  signedAt     DateTime?
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([clinicId, patientId])
+}
+
+// Disparador de e-mail para pacientes (propagandas, informativos): campanha, fila de destinatários (um por e-mail) e lista de quem pediu para sair.
+model EmailCampaign {
+  id          String   @id @default(cuid())
+  clinicId    String
+  tenantId    String
+  name        String
+  subject     String
+  body        String
+  audience    Json
+  status      String   @default("DRAFT")
+  batchSize   Int      @default(50)
+  total       Int      @default(0)
+  sent        Int      @default(0)
+  failed      Int      @default(0)
+  skipped     Int      @default(0)
+  createdById String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([clinicId, status])
+}
+
+model EmailCampaignRecipient {
+  id         String    @id @default(cuid())
+  campaignId String
+  clinicId   String
+  patientId  String?
+  email      String
+  name       String
+  status     String    @default("PENDING")
+  error      String?
+  sentAt     DateTime?
+  providerId String?
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+}
+
+model EmailOptOut {
+  id        String   @id @default(cuid())
+  clinicId  String
+  email     String
+  source    String   @default("LINK")
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, email])
+}

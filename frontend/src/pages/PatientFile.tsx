@@ -18,10 +18,12 @@ import PageHeader from "../components/PageHeader";
 import PatientHeader, { type ClinicalAlerts } from "../components/patient/PatientHeader";
 import PatientAlertBanner from "../components/patient/PatientAlertBanner";
 import ReceptionAlertBanner from "../components/patient/ReceptionAlertBanner";
+import OffsmartBanner from "../components/patient/OffsmartBanner";
 import TreatmentStageSwitch from "../components/patient/TreatmentStageSwitch";
 import ScanFolderView from "../components/ScanFolderView";
 import { isScanFile, listClinicalFiles } from "../services/ClinicalFileService";
 import FolderIcon from "@mui/icons-material/Folder";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { PATIENT_STAGE_EVENT } from "./TreatmentPlanning";
 import ExecutedProcedures from "../components/patient/ExecutedProcedures";
 import MedicalHistoryTab from "../components/patient/MedicalHistoryTab";
@@ -202,7 +204,8 @@ export default function PatientFile() {
 
   const ir = useCallback((k: string) => {
     // Atalhos antigos levam para a aba certa do caderno.
-    if (["ficha", "plano", "odontograma", "exames", "documentos", "escaneamentos"].includes(k)) { setTab("prontuario"); setClinicalSub(k); return; }
+    if (["ficha", "plano", "odontograma", "exames", "escaneamentos"].includes(k)) { setTab("prontuario"); setClinicalSub(k); return; }
+    if (k === "documentos") { setTab("documentos"); return; }
     if (k === "prontuario") { setTab("prontuario"); setClinicalSub("odontograma"); return; }
     if (k === "financeiro") { setTab("cobranca"); return; }
     setTab(k);
@@ -215,6 +218,7 @@ export default function PatientFile() {
     { key: "cobranca", label: "Financeiro", icon: <PaymentsIcon /> },
     { key: "laboratorio", label: "Laboratório", icon: <BiotechIcon /> },
     { key: "prontuario", label: "Prontuário clínico", icon: <AssignmentIndIcon /> },
+    { key: "documentos", label: "Documentos", icon: <DescriptionIcon /> },
     { key: "executados", label: "Procedimentos executados", icon: <GridOnIcon /> },
     { key: "historico", label: "Histórico Médico", icon: <MonitorHeartIcon /> },
     { key: "atendimentos", label: "Atendimentos", icon: <EventIcon /> },
@@ -233,6 +237,7 @@ export default function PatientFile() {
   return (
     <Box>
       <ReceptionAlertBanner patientId={patient.id} manage />
+      <OffsmartBanner patientId={patient.id} canRedeem />
       <PatientAlertBanner patientId={patient.id} />
       <PatientHeader patient={patient} alerts={alerts} />
       <PatientOriginCard patientId={patient.id} />
@@ -247,7 +252,7 @@ export default function PatientFile() {
         </Typography>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}><Button variant="contained" startIcon={<PaymentsIcon />} onClick={() => setTab("cobranca")}>Gerar financeiro</Button><Button variant="contained" color="success" startIcon={<EventAvailableIcon />} onClick={agendar}>Agendar consulta</Button><Button variant="outlined" startIcon={<FolderIcon />} onClick={() => { setTab("prontuario"); setClinicalSub("escaneamentos"); }}>{`Pasta de escaneamentos${scanCount ? ` (${scanCount})` : ""}`}</Button></Box>
       </Paper>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(4,1fr)", lg: "repeat(8,1fr)" }, gap: 1, mb: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(4,1fr)", lg: "repeat(9,1fr)" }, gap: 1, mb: 2 }}>
         {abas.map((a) => {
           const ativo = tab === a.key;
           return (
@@ -271,17 +276,16 @@ export default function PatientFile() {
               <Tab value="plano" label="Orçamento e procedimentos" />
               <Tab value="odontograma" label="Odontograma" />
               <Tab value="exames" label="Fotos, etiquetas, exames, DICOM e STL" />
-              <Tab value="documentos" label="Documentos" />
               <Tab value="escaneamentos" label={`Escaneamentos${scanCount ? ` (${scanCount})` : ""}`} />
             </Tabs>
             {clinicalSub === "ficha" && <ClinicalRecord embedded />}
             {clinicalSub === "plano" && <TreatmentPlanning initialPatientId={patient.id} />}
             {clinicalSub === "odontograma" && <OdontogramPeriodontogram startFullscreen embedded />}
             {clinicalSub === "exames" && <ClinicalFiles fixedPatientId={patient.id} />}
-            {clinicalSub === "documentos" && <ClinicalDocuments fixedPatientId={patient.id} />}
             {clinicalSub === "escaneamentos" && <ScanFolderView patientId={patient.id} onChanged={loadScanCount} />}
           </Box>
         )}
+        {tab === "documentos" && <ClinicalDocuments fixedPatientId={patient.id} />}
         {tab === "executados" && <ExecutedProcedures patientId={patient.id} />}
         {tab === "historico" && <MedicalHistoryTab patient={patient} data={record} loading={recordLoading} />}
         {tab === "atendimentos" && <Consultas rows={appts} loading={apptsLoading} agendar={agendar} />}

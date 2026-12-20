@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Box,
   Button,
@@ -57,11 +58,13 @@ function getNotificationColor(
 }
 
 export default function Notifications() {
-  const unreadNotifications = notifications.filter(
+  const [readIds, setReadIds] = useState<Set<number | string>>(new Set());
+  const items = notifications.map((n) => (readIds.has(n.id) ? { ...n, lida: true } : n));
+  const unreadNotifications = items.filter(
     (notification) => !notification.lida,
   );
 
-  const readNotifications = notifications.filter(
+  const readNotifications = items.filter(
     (notification) => notification.lida,
   );
 
@@ -132,7 +135,7 @@ export default function Notifications() {
           </Typography>
         </Box>
 
-        {notifications.map((notification) => (
+        {items.map((notification) => (
           <Paper
             key={notification.id}
             elevation={0}
@@ -246,6 +249,7 @@ export default function Notifications() {
                 {!notification.lida && (
                   <Button
                     size="small"
+                    onClick={() => setReadIds((prev) => new Set(prev).add(notification.id))}
                     sx={{
                       mt: 1.5,
                       px: 0,
