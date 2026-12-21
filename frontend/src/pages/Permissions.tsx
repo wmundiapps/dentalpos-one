@@ -11,8 +11,8 @@ const PROFILE_NAMES: Record<string, string> = {
   LABORATORIO: "Laboratório", CONTADOR: "Contabilidade", JURIDICO: "Jurídico", GESTOR: "Gestor", RH: "Recursos Humanos", ADMIN: "Administrador (Master)",
   MARKETING: "Marketing", VENDAS: "Vendas", MARKETPLACE: "Marketplace", COMPRAS: "Compras e estoque", EDUCACIONAL: "Educacional",
 };
-PROFILE_NAMES.PONTO = "Aparelho do ponto (só bate ponto)"; PROFILE_NAMES.DENTISTA = "Clínico (dentistas)"; PROFILE_NAMES.ADMINISTRACAO = "Administração / Escritório";
-const PROFILE_ORDER = ["ADMIN", "GESTOR", "ADMINISTRACAO", "RH", "RECEPCAO", "DENTISTA", "AUXILIAR", "LABORATORIO", "FINANCEIRO", "CONTADOR", "JURIDICO", "MARKETING", "VENDAS", "MARKETPLACE", "COMPRAS", "EDUCACIONAL", "PONTO"];
+PROFILE_NAMES.ESTERILIZACAO = "Esterilização"; PROFILE_NAMES.PONTO = "Aparelho do ponto (só bate ponto)"; PROFILE_NAMES.DENTISTA = "Clínico (dentistas)"; PROFILE_NAMES.ADMINISTRACAO = "Administração / Escritório";
+const PROFILE_ORDER = ["ADMIN", "GESTOR", "ADMINISTRACAO", "RH", "RECEPCAO", "DENTISTA", "AUXILIAR", "ESTERILIZACAO", "LABORATORIO", "FINANCEIRO", "CONTADOR", "JURIDICO", "MARKETING", "VENDAS", "MARKETPLACE", "COMPRAS", "EDUCACIONAL", "PONTO"];
 
 // Itens do menu na mesma ordem do menu lateral (um item que aparece em dois grupos entra só no primeiro).
 const MENU_GROUPS = (() => {
