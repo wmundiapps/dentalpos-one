@@ -512,6 +512,7 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
     'Sem fidelidade: você pode cancelar a qualquer momento em Configurações > Minha assinatura.',
     SIGN,
   ].join('\n'))
+  void notifyOwner(clinicId, 'Cartão cadastrado no CompletoDonto', [trialRunning ? `Ainda no teste. Primeira cobrança: ${brl(value)} em ${brDate(firstDue)}.` : `Primeira cobrança: ${brl(value)} em ${brDate(firstDue)}.`])
   return getSubscriptionView(clinicId)
 }
 
@@ -659,6 +660,14 @@ async function applyFullPrice(sub: { id: string; asaasSubscriptionId: string | n
   }
 }
 
+// Aviso interno para o dono do sistema (sem dados de cartão): cartão cadastrado e mensalidade paga.
+async function notifyOwner(clinicId: string, subject: string, extra: string[]) {
+  try {
+    const c = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true, phone: true } })
+    await sendMailWithSubject('contato@dentalpos.com.br', `${subject} — ${c?.name || 'clínica'}`, [`Clínica: ${c?.name || '-'}`, `Telefone: ${c?.phone || '-'}`, ...extra].join('\n'))
+  } catch (e) { console.error('Falha no aviso ao dono:', e instanceof Error ? e.message : e) }
+}
+
 export async function handleSubscriptionWebhook(body: any) {
   const event = String(body?.event || '')
   const payment = body?.payment || {}
@@ -691,6 +700,7 @@ export async function handleSubscriptionWebhook(body: any) {
       if (res.count === 1) {
         if (!canceled && !current.fullPriceAppliedAt && cyclesPaid >= current.promoCycles) await applyFullPrice(current)
         blockCache.delete(current.clinicId)
+        void notifyOwner(current.clinicId, cyclesPaid === 1 ? 'Primeira mensalidade paga' : `Mensalidade paga (${cyclesPaid}ª)`, [`Valor: ${brl(Number(payment.value || 0))}`, `Vencimento: ${payment.dueDate || '-'}`])
         return { handled: true }
       }
     }
