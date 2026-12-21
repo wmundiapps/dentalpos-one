@@ -1135,6 +1135,7 @@ model HREmployee {
   notes               String?
   createdAt           DateTime               @default(now())
   workplaceId         String?
+  payExtras           Json?
   workStart           String?
   lunchStart          String?
   lunchEnd            String?

@@ -520,13 +520,17 @@ export async function payrollSuggestions(c: { clinicId: string; tenantId: string
   const r2 = (v: number) => Math.round(v * 100) / 100
   for (const e of emps) {
     const base = Number(e.baseSalary)
+    const ex = ((e as any).payExtras || {}) as Record<string, number>
+    const addExtra = (k: string, label: string) => { const v = Number(ex[k] || 0); if (v > 0) out.push({ key: `${e.id}:${k}`, employeeId: e.id, employeeName: e.name, type: 'Provento', description: `${label} — ${ref}`, value: r2(v) }) }
     if (!(base > 0)) continue
     const hourly = base / Math.max(1, e.monthlyWorkload || 220)
     const { totals } = await buildMonth(e, ref, s, c.clinicId)
     if (totals.faltas > 0) out.push({ key: `${e.id}:falta`, employeeId: e.id, employeeName: e.name, type: 'Desconto', description: `Faltas não justificadas (${totals.faltas} dia(s)) — ${ref}`, value: r2((base / 30) * totals.faltas) })
     if (totals.lateMin > 0) out.push({ key: `${e.id}:atraso`, employeeId: e.id, employeeName: e.name, type: 'Desconto', description: `Atrasos (${Math.round(totals.lateMin)} min) — ${ref}`, value: r2(hourly * (totals.lateMin / 60)) })
     if (totals.overtimeMin > 0) out.push({ key: `${e.id}:extra`, employeeId: e.id, employeeName: e.name, type: 'Provento', description: `Horas extras 50% (${(totals.overtimeMin / 60).toFixed(1)} h) — ${ref}`, value: r2(hourly * 1.5 * (totals.overtimeMin / 60)) })
-    if (totals.faltas === 0 && totals.lateMin === 0 && s.assiduityBonus > 0) out.push({ key: `${e.id}:assiduidade`, employeeId: e.id, employeeName: e.name, type: 'Provento', description: `Prêmio de assiduidade — ${ref}`, value: r2(s.assiduityBonus) })
+    addExtra('insalubridade', 'Insalubridade'); addExtra('ajudaCusto', 'Ajuda de custo'); addExtra('bonificacao', 'Bonificação')
+    if (totals.faltas === 0 && totals.lateMin === 0 && Number(ex.assiduidade || 0) > 0) addExtra('assiduidade', 'Assiduidade')
+    else if (totals.faltas === 0 && totals.lateMin === 0 && s.assiduityBonus > 0) out.push({ key: `${e.id}:assiduidade`, employeeId: e.id, employeeName: e.name, type: 'Provento', description: `Prêmio de assiduidade — ${ref}`, value: r2(s.assiduityBonus) })
   }
   return out
 }
