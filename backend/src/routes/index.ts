@@ -51,6 +51,7 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as pricingController from '../controllers/pricingController'
 import * as offsmartController from '../controllers/offsmartController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
@@ -250,6 +251,16 @@ router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlert
 router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
 router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
+router.get('/pricing', requirePermission('finance.view'), pricingController.overview)
+router.post('/pricing/simulate', requirePermission('finance.view'), pricingController.simulate)
+router.post('/pricing/quotes', requirePermission('finance.view'), pricingController.saveQuote)
+router.get('/pricing/quotes', requirePermission('finance.view'), pricingController.listQuotes)
+router.post('/pricing/seed', requirePermission('settings.edit'), pricingController.seed)
+router.post('/pricing/procedures', requirePermission('settings.edit'), pricingController.createProcedure)
+router.put('/pricing/procedures/:id', requirePermission('settings.edit'), pricingController.updateProcedure)
+router.post('/pricing/adjust', requirePermission('settings.edit'), pricingController.adjust)
+router.put('/pricing/settings', requirePermission('settings.edit'), pricingController.saveSettings)
+router.get('/pricing/history', requirePermission('settings.edit'), pricingController.history)
 router.get('/offsmart', requirePermission('agenda.view'), offsmartController.overview)
 router.put('/offsmart/settings', requirePermission('settings.edit'), offsmartController.updateSettings)
 router.post('/offsmart/blast', requirePermission('settings.edit'), offsmartController.blast)

@@ -1,0 +1,35 @@
+const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
+export type PriceSettings = {
+  pixDiscount: number; cashDiscount: number; schoolDiscount: number; cardFreeMax: number; cardMax: number; boletoFreeMax: number; boletoMax: number;
+  cardMonthlyRate: number; boletoMonthlyRate: number; cardRates: Record<string, number>; boletoRates: Record<string, number>;
+  extraDiscountMaxPct: number; validityDays: number; notes: string;
+};
+export type PriceProcedure = { id: string; specialty: string; name: string; unit: string; basePrice: number; active: boolean; sortOrder: number; operationalCost?: number; labCost?: number; minPrice?: number | null };
+export type PriceAccess = { admin: boolean; canEdit: boolean; canDiscount: boolean };
+export type QuoteLine = { procedureId: string; specialty: string; name: string; unit: string; qty: number; basePrice: number; extraDiscountPct: number; unitPrice: number; total: number; belowMin: boolean; cost?: number; margin?: number };
+export type QuoteResult = { clinicType: string; method: string; installments: number; installment: number; totalPaid: number; interest: boolean; ratePct: number; total: number; items: QuoteLine[]; warnings: string[]; cost?: number; marginPct?: number };
+export type PriceLog = { id: string; procedure: string | null; kind: string; field: string | null; oldValue: string | null; newValue: string | null; note: string | null; actorName: string | null; createdAt: string };
+export type SavedQuote = { id: string; patientName: string; clinicType: string; payment: any; items: QuoteLine[]; totals: any; createdByName: string | null; createdAt: string };
+
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const token = localStorage.getItem("dentalpos.token") || "";
+  const clinicId = localStorage.getItem("dentalpos.clinicId") || "";
+  const r = await fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(clinicId ? { "X-Clinic-ID": clinicId } : {}), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d?.error || "Não foi possível concluir.");
+  return d as T;
+}
+
+export const PricingApi = {
+  overview: () => call<{ access: PriceAccess; settings: PriceSettings; procedures: PriceProcedure[] }>("/pricing"),
+  seed: () => call<{ imported: number }>("/pricing/seed", "POST"),
+  createProcedure: (b: Partial<PriceProcedure>) => call<PriceProcedure>("/pricing/procedures", "POST", b),
+  updateProcedure: (id: string, b: Partial<PriceProcedure>) => call<PriceProcedure>(`/pricing/procedures/${id}`, "PUT", b),
+  adjust: (percent: number, specialty?: string) => call<{ updated: number }>("/pricing/adjust", "POST", { percent, specialty }),
+  saveSettings: (b: Partial<PriceSettings>) => call<PriceSettings>("/pricing/settings", "PUT", b),
+  history: () => call<{ rows: PriceLog[] }>("/pricing/history"),
+  simulate: (b: unknown) => call<QuoteResult>("/pricing/simulate", "POST", b),
+  saveQuote: (b: unknown) => call<{ id: string; createdAt: string; quote: QuoteResult }>("/pricing/quotes", "POST", b),
+  quotes: () => call<{ rows: SavedQuote[] }>("/pricing/quotes"),
+};
