@@ -1,10 +1,10 @@
 // Separação das contas por empresa/pessoa. Vale só para as clínicas listadas em ENTITY_SPLIT_CLINIC_IDS
 // (padrão: Clínica Ravel do Robson). Nas demais clínicas continua só Instituto Ravel / Tecnoimplante.
 export const ENTITIES = [
-  { code: 'ROBSON', label: 'Robson' },
-  { code: 'CASSIA', label: 'Cássia' },
+  { code: 'ROBSON', label: 'Robson Ravel de Oliveira' },
+  { code: 'CASSIA', label: 'Cássia Ravel de Oliveira' },
   { code: 'ALUGUEIS', label: 'Aluguéis' },
-  { code: 'INSTITUTO_RAVEL', label: 'DentalPos / Instituto (Clínica Ravel)' },
+  { code: 'INSTITUTO_RAVEL', label: 'Instituto Ravel de Ensino Superior LTDA' },
   { code: 'TECNOIMPLANTE', label: 'Tecnoimplante componentes' },
   { code: 'WMUNDI', label: 'WMundi' },
   { code: 'UNINGA', label: 'Uningá' },

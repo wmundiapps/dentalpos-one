@@ -17,8 +17,8 @@ export type IssuerEntity = "INSTITUTO_RAVEL" | "TECNOIMPLANTE" | "ROBSON" | "CAS
 export const issuerEntityLabels: Record<IssuerEntity, string> = {
   INSTITUTO_RAVEL: "Instituto Ravel de Ensino Superior LTDA",
   TECNOIMPLANTE: "Tecnoimplante",
-  ROBSON: "Robson",
-  CASSIA: "Cássia",
+  ROBSON: "Robson Ravel de Oliveira",
+  CASSIA: "Cássia Ravel de Oliveira",
   ALUGUEIS: "Aluguéis",
   WMUNDI: "WMundi",
   UNINGA: "Uningá",

@@ -6,8 +6,9 @@ const esc = (t: string) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;",
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 // Espelho de ponto mensal, uma folha por colaborador, com declaração e assinatura.
-export async function printTimeMirrors(list: MirrorData[], opts: { cnpjFallback?: string } = {}): Promise<boolean> {
-  const w = window.open("", "_blank");
+export async function printTimeMirrors(list: MirrorData[], opts: { cnpjFallback?: string; win?: Window | null } = {}): Promise<boolean> {
+  // A janela precisa ser aberta no clique (antes de buscar os dados), senão o navegador bloqueia o pop-up.
+  const w = opts.win ?? window.open("", "_blank");
   if (!w) return false;
   w.document.write('<p style="font-family:Arial;padding:40px">Preparando os espelhos de ponto…</p>');
   let clinic = "";

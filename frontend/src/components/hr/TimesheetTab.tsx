@@ -28,12 +28,16 @@ export default function TimesheetTab({ employees, canEdit }: { employees: Employ
   const showPhoto = async (id: string) => { try { setPhoto((await punchPhoto(id)).photo); } catch { setPhoto(null); } };
   const [mirrorBusy, setMirrorBusy] = useState(false);
   const printMirrors = async (ids: string[]) => {
+    // Abre a janela já no clique (antes de buscar os dados): depois de um await o navegador bloquearia o pop-up.
+    const win = window.open("", "_blank");
+    if (!win) { setError("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo."); return; }
+    win.document.write('<p style="font-family:Arial;padding:40px">Preparando o espelho de ponto…</p>');
     setMirrorBusy(true); setError("");
     try {
       const out: Awaited<ReturnType<typeof HrApi.employeeMonth>>[] = [];
       for (let i = 0; i < ids.length; i += 5) out.push(...(await Promise.all(ids.slice(i, i + 5).map((id) => HrApi.employeeMonth(id, ref)))));
-      if (!(await printTimeMirrors(out))) setError("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Erro ao gerar os espelhos."); }
+      if (!(await printTimeMirrors(out, { win }))) setError("Não foi possível abrir o espelho. Permita pop-ups para este site e tente de novo.");
+    } catch (e) { win.close(); setError(e instanceof Error ? e.message : "Erro ao gerar os espelhos."); }
     finally { setMirrorBusy(false); }
   };
   const openDetail = async (id: string) => { try { setDetail(await HrApi.employeeMonth(id, ref)); } catch (e) { setError(e instanceof Error ? e.message : "Erro."); } };
@@ -64,12 +68,12 @@ export default function TimesheetTab({ employees, canEdit }: { employees: Employ
       {sheet && sheet.employees.length === 0 && <Typography color="text.secondary">Cadastre colaboradores na aba Colaboradores.</Typography>}
       {sheet && sheet.employees.length > 0 && (
         <Box sx={{ overflowX: "auto" }}>
-          <Box sx={{ minWidth: 760 }}>
-            <Box sx={{ display: "grid", gridTemplateColumns: "2fr repeat(6,1fr)", gap: 1, py: 1, fontWeight: 800 }}>
-              {["Colaborador", "Trabalhadas", "Esperadas", "Banco de horas", "Horas extras", "Faltas", "Atrasos"].map((h) => <Typography key={h} variant="caption" sx={{ fontWeight: 800 }}>{h}</Typography>)}
+          <Box sx={{ minWidth: 900 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "2fr repeat(6,1fr) auto", gap: 1, py: 1, fontWeight: 800 }}>
+              {["Colaborador", "Trabalhadas", "Esperadas", "Banco de horas", "Horas extras", "Faltas", "Atrasos"].map((h) => <Typography key={h} variant="caption" sx={{ fontWeight: 800 }}>{h}</Typography>)}<span />
             </Box>
             {sheet.employees.map((r) => (
-              <Box key={r.employeeId} onClick={() => void openDetail(r.employeeId)} sx={{ display: "grid", gridTemplateColumns: "2fr repeat(6,1fr)", gap: 1, py: 1.1, borderTop: "1px solid", borderColor: "divider", cursor: "pointer", alignItems: "center", "&:hover": { bgcolor: "action.hover" } }}>
+              <Box key={r.employeeId} onClick={() => void openDetail(r.employeeId)} sx={{ display: "grid", gridTemplateColumns: "2fr repeat(6,1fr) auto", gap: 1, py: 1.1, borderTop: "1px solid", borderColor: "divider", cursor: "pointer", alignItems: "center", "&:hover": { bgcolor: "action.hover" } }}>
                 <Box><Typography sx={{ fontWeight: 700 }}>{r.name}</Typography><Typography variant="caption" color={r.email ? "text.secondary" : "error.main"}>{r.email ? r.position : "Sem e-mail (sem comprovante)"}</Typography></Box>
                 <Typography variant="body2">{fmtMin(r.totals.workedMin)}</Typography>
                 <Typography variant="body2">{fmtMin(r.totals.expectedMin)}</Typography>
@@ -77,6 +81,7 @@ export default function TimesheetTab({ employees, canEdit }: { employees: Employ
                 <Typography variant="body2">{fmtMin(r.totals.overtimeMin)}</Typography>
                 <Typography variant="body2" color={r.totals.faltas ? "error.main" : "text.primary"}>{r.totals.faltas}</Typography>
                 <Typography variant="body2" color={r.totals.atrasos ? "warning.main" : "text.primary"}>{r.totals.atrasos}{r.totals.lateMin ? ` (${r.totals.lateMin} min)` : ""}</Typography>
+                <Button size="small" variant="outlined" disabled={mirrorBusy} onClick={(e) => { e.stopPropagation(); void printMirrors([r.employeeId]); }}>Espelho individual</Button>
               </Box>
             ))}
           </Box>
