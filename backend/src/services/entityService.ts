@@ -8,6 +8,8 @@ export const ENTITIES = [
   { code: 'TECNOIMPLANTE', label: 'Tecnoimplante componentes' },
   { code: 'WMUNDI', label: 'WMundi' },
   { code: 'UNINGA', label: 'Uningá' },
+  { code: 'CLINICA_UNINGA', label: 'Clínica Uningá' },
+  { code: 'ODONTOCOB', label: 'Odontocob' },
 ] as const
 
 export const INTERNAL_ORIGIN = 'REPASSE_INTERNO'

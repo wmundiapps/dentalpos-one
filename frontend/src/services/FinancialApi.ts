@@ -12,7 +12,7 @@ export type PaymentMethod =
   | "Permuta"
   | "Cheque";
 export type PaymentProvider = "Asaas" | "Stripe" | "Banco / Open Finance" | "Manual";
-export type IssuerEntity = "INSTITUTO_RAVEL" | "TECNOIMPLANTE" | "ROBSON" | "CASSIA" | "ALUGUEIS" | "WMUNDI" | "UNINGA";
+export type IssuerEntity = "INSTITUTO_RAVEL" | "TECNOIMPLANTE" | "ROBSON" | "CASSIA" | "ALUGUEIS" | "WMUNDI" | "UNINGA" | "CLINICA_UNINGA" | "ODONTOCOB";
 
 export const issuerEntityLabels: Record<IssuerEntity, string> = {
   INSTITUTO_RAVEL: "Instituto Ravel de Ensino Superior LTDA",
@@ -22,6 +22,8 @@ export const issuerEntityLabels: Record<IssuerEntity, string> = {
   ALUGUEIS: "Aluguéis",
   WMUNDI: "WMundi",
   UNINGA: "Uningá",
+  CLINICA_UNINGA: "Clínica Uningá",
+  ODONTOCOB: "Odontocob",
 };
 
 // Empresas/pessoas liberadas para esta clínica (a separação completa só existe na clínica do Robson).
