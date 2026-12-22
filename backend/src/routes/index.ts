@@ -51,6 +51,7 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as salesEngineController from '../controllers/salesEngineController'
 import * as pricingController from '../controllers/pricingController'
 import * as offsmartController from '../controllers/offsmartController'
 import * as operationsController from '../controllers/operationsController'
@@ -252,6 +253,15 @@ router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), r
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
 router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
 router.get('/pricing', requirePermission('finance.view'), pricingController.overview)
+router.post('/pricing/budgets', requirePermission('finance.create'), pricingController.createBudget)
+router.get('/growth', requirePermission('finance.view'), salesEngineController.growth)
+router.put('/growth/settings', requirePermission('settings.edit'), salesEngineController.saveGrowthSettings)
+router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)
+router.get('/budget-followup/whatsapp', requirePermission('finance.view'), salesEngineController.whatsappList)
+router.post('/budget-followup/whatsapp-sent', requirePermission('finance.view'), salesEngineController.whatsappDone)
+router.post('/budget-followup/stop', requirePermission('finance.view'), salesEngineController.followStop)
+router.get('/daily-routine', requirePermission('agenda.view'), salesEngineController.routine)
+router.post('/daily-routine/send', requirePermission('settings.edit'), salesEngineController.routineSend)
 router.post('/pricing/simulate', requirePermission('finance.view'), pricingController.simulate)
 router.post('/pricing/quotes', requirePermission('finance.view'), pricingController.saveQuote)
 router.get('/pricing/quotes', requirePermission('finance.view'), pricingController.listQuotes)

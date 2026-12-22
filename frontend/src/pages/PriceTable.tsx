@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
+import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
+import { useNavigate } from "react-router-dom";
 import { PricingApi, type PriceAccess, type PriceLog, type PriceProcedure, type PriceSettings, type QuoteResult, type SavedQuote } from "../services/PricingApi";
 import { buildQuotePdf } from "../utils/pricingPdf";
 
@@ -51,8 +53,12 @@ function QuoteTab({ procs, settings, access, onSaved }: { procs: PriceProcedure[
   const [n, setN] = useState(1);
   const [lines, setLines] = useState<Line[]>([]);
   const [pick, setPick] = useState<PriceProcedure | null>(null);
+  const navigate = useNavigate();
+  const [patients, setPatients] = useState<BackendPatient[]>([]);
+  const [patientObj, setPatientObj] = useState<BackendPatient | null>(null);
   const [patient, setPatient] = useState("");
   const [notes, setNotes] = useState("");
+  useEffect(() => { loadBackendPatients().then(setPatients).catch(() => undefined); }, []);
   const [q, setQ] = useState<QuoteResult | null>(null);
   const [err, setErr] = useState("");
   const max = method === "CARTAO" ? settings.cardMax : method === "BOLETO" ? settings.boletoMax : 1;
@@ -69,6 +75,11 @@ function QuoteTab({ procs, settings, access, onSaved }: { procs: PriceProcedure[
     try { const r = await PricingApi.saveQuote({ ...body, patientName: patient, notes }); onSaved(); setQ(r.quote); }
     catch (e) { setErr(e instanceof Error ? e.message : "Erro ao salvar."); }
   };
+  const createBudget = async () => {
+    if (!patientObj) return;
+    try { await PricingApi.createBudget({ ...body, patientId: patientObj.id, notes }); navigate("/orcamentos-salvos"); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Erro ao criar o orçamento."); }
+  };
   const pdf = async () => { if (q) await buildQuotePdf(q, { patientName: patient || "Paciente", clinicName: localStorage.getItem("dentalpos.clinicName") || "Clínica Ravel", settings, notes }); };
 
   return (
@@ -79,7 +90,7 @@ function QuoteTab({ procs, settings, access, onSaved }: { procs: PriceProcedure[
         </TextField>
         <TextField select label="Forma de pagamento" value={method} onChange={(e) => { setMethod(e.target.value); setN(1); }}>{METHODS.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
         {max > 1 ? <TextField select label="Parcelas" value={Math.min(n, max)} onChange={(e) => setN(Number(e.target.value))} helperText={`Sem juros até ${free}x`}>{Array.from({ length: max }, (_, i) => i + 1).map((k) => <MenuItem key={k} value={k}>{k}x{k > free ? " (com juros)" : ""}</MenuItem>)}</TextField> : <TextField disabled label="Parcelas" value="À vista" />}
-        <TextField label="Paciente" value={patient} onChange={(e) => setPatient(e.target.value)} />
+        <Autocomplete freeSolo options={patients} value={patientObj} getOptionLabel={(p) => (typeof p === "string" ? p : p.fullName)} onChange={(_, v) => { if (v && typeof v !== "string") { setPatientObj(v); setPatient(v.fullName); } else setPatientObj(null); }} inputValue={patient} onInputChange={(_, v) => setPatient(v)} renderInput={(p) => <TextField {...p} label="Paciente" />} />
       </Paper>
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Autocomplete options={procs} value={pick} groupBy={(p) => p.specialty} getOptionLabel={(p) => `${p.name} — ${brl(p.basePrice)}`} onChange={(_, v) => { if (v) { setLines((l) => [...l, { procedureId: v.id, qty: 1, extra: "" }]); setPick(null); } }} renderInput={(p) => <TextField {...p} label="Adicionar procedimento" />} />
@@ -108,9 +119,10 @@ function QuoteTab({ procs, settings, access, onSaved }: { procs: PriceProcedure[
         )}
         <TextField sx={{ mt: 2 }} fullWidth size="small" label="Observações do orçamento (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
-          <Button variant="contained" disabled={!q || !patient.trim()} onClick={() => void save()}>Salvar orçamento</Button>
+          <Button variant="contained" disabled={!q || !patientObj} onClick={() => void createBudget()}>Criar orçamento do paciente</Button>
+          <Button variant="outlined" disabled={!q || !patient.trim()} onClick={() => void save()}>Só simular e guardar</Button>
           <Button variant="outlined" disabled={!q} onClick={() => void pdf()}>Baixar PDF</Button>
-          {!patient.trim() && q && <Typography variant="caption" color="text.secondary" sx={{ alignSelf: "center" }}>Informe o paciente para salvar.</Typography>}
+          {!patientObj && q && <Typography variant="caption" color="text.secondary" sx={{ alignSelf: "center" }}>Escolha o paciente da lista para criar o orçamento em Orçamentos salvos.</Typography>}
         </Box>
       </Paper>
     </Box>

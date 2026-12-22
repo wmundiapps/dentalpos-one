@@ -30,6 +30,24 @@ export const PricingApi = {
   saveSettings: (b: Partial<PriceSettings>) => call<PriceSettings>("/pricing/settings", "PUT", b),
   history: () => call<{ rows: PriceLog[] }>("/pricing/history"),
   simulate: (b: unknown) => call<QuoteResult>("/pricing/simulate", "POST", b),
+  createBudget: (b: unknown) => call<{ id: string; quote: QuoteResult }>("/pricing/budgets", "POST", b),
   saveQuote: (b: unknown) => call<{ id: string; createdAt: string; quote: QuoteResult }>("/pricing/quotes", "POST", b),
   quotes: () => call<{ rows: SavedQuote[] }>("/pricing/quotes"),
+};
+
+export type Suggestion = { title: string; text: string; link?: string };
+export type GrowthSnapshot = { goal: number; received: number; expectedMonth: number; gap: number; pct: number; daysLeft: number; perDayNeeded: number; overdueTotal: number; overdueCount: number; openBudgets: number; openBudgetsValue: number; unscheduled: number; upsellCandidates: number; avgTicket: number; offsmartOn: boolean; suggestions: Suggestion[]; tip: string };
+export type FollowSettings = { enabled: boolean; email: boolean; sms: boolean; maxMessages: number; windowDays: number };
+export type WhatsRow = { budgetId: string; name: string; step: number; total: number; link: string };
+export type RoutineSection = { code: string; title: string; items: string[] };
+
+export const SalesApi = {
+  growth: () => call<{ settings: { monthlyGoal: number; digest: boolean }; snapshot: GrowthSnapshot; followUp: FollowSettings }>("/growth"),
+  saveGrowth: (b: unknown) => call<{ ok: boolean }>("/growth/settings", "PUT", b),
+  sendGrowth: () => call<{ sent: boolean }>("/growth/send", "POST"),
+  whatsapp: () => call<{ rows: WhatsRow[] }>("/budget-followup/whatsapp"),
+  whatsappDone: (budgetId: string) => call<{ ok: boolean }>("/budget-followup/whatsapp-sent", "POST", { budgetId }),
+  followStop: (budgetId: string, stop: boolean) => call<{ ok: boolean }>("/budget-followup/stop", "POST", { budgetId, stop }),
+  routine: () => call<{ date: string; sections: RoutineSection[]; recipients: string }>("/daily-routine"),
+  routineSend: () => call<{ sent: boolean }>("/daily-routine/send", "POST"),
 };

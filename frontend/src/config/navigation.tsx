@@ -102,6 +102,8 @@ export const navigationGroups:NavigationGroup[] = [
       item("Orçamentos e Tratamentos","/orcamentos-tratamentos",<RequestQuoteIcon/>),
       item("Orçamentos salvos","/orcamentos-salvos",<RequestQuoteIcon/>),
       item("Tabela de preços","/tabela-precos",<RequestQuoteIcon/>),
+      item("Crescimento e metas","/crescimento",<MonetizationOnIcon/>),
+      item("Rotina diária por setor","/rotina-diaria",<GroupsIcon/>),
       item("Equipe","/equipe",<GroupsIcon/>),
       item("CompletoDonto AI","/ceo-ia",<AutoAwesomeIcon/>),
       item("Assistente de IA","/assistente-ia",<AutoAwesomeIcon/>),

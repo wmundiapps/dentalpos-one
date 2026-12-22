@@ -4,6 +4,7 @@ import type { AuthRequest } from '../middleware/auth'
 import { prisma } from '../lib/prisma'
 import { DEFAULT_SETTINGS, buildQuote, loadPriceSettings, logPriceChange, pricingAccess, type PriceSettings } from '../services/pricingService'
 import { PRICING_SEED } from '../services/pricingSeed'
+import { writeAudit } from '../services/auditService'
 
 const num = (v: unknown, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d }
 const r2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100
@@ -130,4 +131,26 @@ export async function listQuotes(req: AuthRequest, res: Response) {
     const rows = await prisma.priceQuote.findMany({ where: { clinicId: req.user!.clinicId }, orderBy: { createdAt: 'desc' }, take: 100 })
     return res.json({ rows })
   } catch (e) { return fail(res, e, 'Erro ao listar orçamentos.') }
+}
+
+// Cria um orçamento de verdade (o mesmo de "Orçamentos salvos") a partir da tabela de preços. Fica em aberto até ser aprovado.
+export async function createBudget(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId, tenantId } = req.user!; const b = req.body || {}
+    const patient = await prisma.patient.findFirst({ where: { id: String(b.patientId || ''), clinicId, tenantId }, select: { id: true } })
+    if (!patient) return res.status(404).json({ error: 'Escolha o paciente.' })
+    const q = await buildQuote(clinicId, await pricingAccess(req.user!), b)
+    if (!q.items.length) return res.status(400).json({ error: 'Escolha pelo menos um procedimento.' })
+    const s = await loadPriceSettings(clinicId)
+    const method = ({ CARTAO: 'Cartão', PIX: 'PIX', DINHEIRO: 'Dinheiro', BOLETO: 'Boleto' } as Record<string, string>)[q.method] || 'PIX'
+    const items = q.items.map(({ cost: _c, margin: _m, ...i }: any) => i)
+    const desc = items.map((i: any) => `${i.qty > 1 ? `${i.qty}x ` : ''}${i.name}`).join(', ').slice(0, 480)
+    const row = await prisma.budget.create({ data: {
+      clinicId, tenantId, patientId: patient.id, description: desc, totalAmount: q.totalPaid, installments: q.installments, installmentValue: q.installment,
+      status: 'PENDING', paymentMethod: method, paymentProvider: 'MANUAL', validUntil: new Date(Date.now() + s.validityDays * 86400000),
+      optionsJson: { source: 'PRICE_TABLE', scope: 'PRICE_TABLE', clinicType: q.clinicType, method: q.method, interest: q.interest, ratePct: q.ratePct, priceItems: items, notes: b.notes ? String(b.notes).slice(0, 1000) : undefined } as any,
+    } })
+    await writeAudit({ clinicId, tenantId, actorId: req.user!.id, module: 'budgets', action: 'create_from_price_table', entityType: 'Budget', entityId: row.id, afterData: { total: q.totalPaid, items: items.length } })
+    return res.status(201).json({ id: row.id, quote: q })
+  } catch (e) { return fail(res, e, 'Erro ao criar o orçamento.') }
 }

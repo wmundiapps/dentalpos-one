@@ -6,13 +6,14 @@ import { listBudgets, sendBudgetEmail, type BudgetRow } from "../services/Budget
 import { DentalChartService } from "../services/DentalChartService";
 import { getTreatmentPlan, type TreatmentPlanItem } from "../services/TreatmentPlanApi";
 import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
+import { SalesApi, type WhatsRow } from "../services/PricingApi";
 import { Sales5787Api } from "../services/Sales5787Api";
 import { buildBudgetPdf, downloadBlob, printPdf } from "../utils/budgetPdf";
 import { scopeTitle } from "../utils/budgetScope";
 import { readSessionUser } from "../services/DemoAccess";
 import { money } from "../utils/money";
 
-type Row = BudgetRow & { optionsJson?: { treatmentItemIds?: string[]; scope?: string } | null; createdAt?: string };
+type Row = BudgetRow & { optionsJson?: { treatmentItemIds?: string[]; scope?: string; priceItems?: Array<{ name: string }>; followUp?: { sent?: Array<{ n: number; at: string; ch: string[] }>; stopped?: boolean; stopReason?: string } } | null; createdAt?: string };
 const STATUS: Record<string, string> = { PENDING: "Em aberto", APPROVED: "Aprovado", CANCELLED: "Cancelado", REJECTED: "Recusado", EXPIRED: "Vencido" };
 const COLOR: Record<string, "warning" | "success" | "default" | "error"> = { PENDING: "warning", APPROVED: "success", CANCELLED: "default", REJECTED: "error", EXPIRED: "default" };
 const dmy = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
@@ -27,17 +28,30 @@ export default function SavedBudgets() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [queue, setQueue] = useState<WhatsRow[]>([]);
+  const loadQueue = () => SalesApi.whatsapp().then((r) => setQueue(r.rows)).catch(() => undefined);
 
   useEffect(() => {
+    void loadQueue();
     listBudgets().then((r) => setRows(r as Row[])).catch((e) => setError(e instanceof Error ? e.message : "Erro ao carregar os orçamentos."));
     loadBackendPatients().then(setPatients).catch(() => undefined);
   }, []);
 
   const patientOf = (b: Row) => patients.find((p) => p.id === b.patientId);
-  const shown = useMemo(() => rows
-    .filter((b) => status === "ALL" || b.status === status)
-    .filter((b) => !q.trim() || (b.patient?.fullName || patientOf(b)?.fullName || "").toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, c) => String(c.createdAt || c.validUntil).localeCompare(String(a.createdAt || a.validUntil))), [rows, status, q, patients]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Busca por palavra-chave: paciente, procedimento, descrição, data (dd/mm/aaaa ou mês), valor, forma de pagamento e situação.
+  const haystack = (b: Row) => {
+    const d = new Date(b.createdAt || b.validUntil);
+    const dates = [dmy(b.createdAt || b.validUntil), d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }), dmy(b.validUntil)];
+    return [b.patient?.fullName || patientOf(b)?.fullName || "", b.description, ...(b.optionsJson?.priceItems || []).map((i) => i.name), ...dates, String(b.totalAmount), money(Number(b.totalAmount || 0)), STATUS[b.status] || b.status, (b as any).paymentMethod || "", `${b.installments}x`]
+      .join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  };
+  const shown = useMemo(() => {
+    const terms = q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter(Boolean);
+    return rows
+      .filter((b) => status === "ALL" || b.status === status)
+      .filter((b) => { if (!terms.length) return true; const h = haystack(b); return terms.every((t) => h.includes(t)); })
+      .sort((a, c) => String(c.createdAt || c.validUntil).localeCompare(String(a.createdAt || a.validUntil)));
+  }, [rows, status, q, patients]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = shown.reduce((s, b) => s + Number(b.totalAmount || 0), 0);
 
   async function pdf(b: Row): Promise<{ blob: Blob; fileName: string }> {
@@ -94,7 +108,7 @@ export default function SavedBudgets() {
 
   return (
     <Box>
-      <PageHeader title="Orçamentos salvos" description="Todos os orçamentos e planos de tratamento da clínica, com PDF, envio ao paciente e ligação com o CRM." />
+      <PageHeader title="Orçamentos salvos" description="Todos os orçamentos e planos de tratamento da clínica, com PDF, envio ao paciente e ligação com o CRM. Os orçamentos em aberto ficam aqui até serem aprovados." actionLabel="Novo orçamento" onAction={() => navigate("/tabela-precos")} />
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
       <Paper variant="outlined" sx={{ p: 2, mb: 2, display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
@@ -102,9 +116,24 @@ export default function SavedBudgets() {
           <MenuItem value="ALL">Todos</MenuItem>
           {Object.entries(STATUS).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}
         </TextField>
-        <TextField size="small" label="Paciente" value={q} onChange={(e) => setQ(e.target.value)} sx={{ minWidth: 220 }} />
+        <TextField size="small" label="Buscar (nome, procedimento, data, valor...)" value={q} onChange={(e) => setQ(e.target.value)} sx={{ minWidth: 320 }} />
         <Typography sx={{ ml: "auto", fontWeight: 800 }}>{shown.length} orçamento(s) • {money(total)}</Typography>
       </Paper>
+      {queue.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: "success.main" }}>
+          <Typography sx={{ fontWeight: 900 }}>WhatsApp de hoje: {queue.length} paciente(s) com orçamento para lembrar</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>A mensagem já vem pronta. Clique em Abrir, envie e depois em Enviado para não repetir.</Typography>
+          {queue.map((w) => (
+            <Box key={w.budgetId} sx={{ display: "flex", gap: 1, alignItems: "center", py: 0.4, flexWrap: "wrap" }}>
+              <Typography sx={{ minWidth: 220, fontWeight: 700 }}>{w.name}</Typography>
+              <Chip size="small" label={w.step === 1 ? "Valores + convite" : w.step === 2 ? "Reforço" : `Aviso ${w.step}`} />
+              <Typography variant="body2">{money(w.total)}</Typography>
+              <Button size="small" variant="outlined" color="success" component="a" href={w.link} target="_blank" rel="noreferrer">Abrir WhatsApp</Button>
+              <Button size="small" onClick={() => void SalesApi.whatsappDone(w.budgetId).then(() => { void loadQueue(); listBudgets().then((r) => setRows(r as Row[])); })}>Enviado</Button>
+            </Box>
+          ))}
+        </Paper>
+      )}
       {shown.length === 0 && !error && <Alert severity="info">Nenhum orçamento nesta situação.</Alert>}
       {shown.map((b) => {
         const name = b.patient?.fullName || patientOf(b)?.fullName || "Paciente";
@@ -120,6 +149,9 @@ export default function SavedBudgets() {
                   <Chip size="small" variant="outlined" label={scopeTitle(b.optionsJson?.scope)} />
                   <Chip size="small" variant="outlined" label={`${b.installments}x de ${money(b.installmentValue)}`} />
                   <Chip size="small" variant="outlined" label={`Válido até ${dmy(b.validUntil)}`} />
+                  {b.status === "PENDING" && (b.optionsJson?.followUp?.stopped
+                    ? <Chip size="small" color="default" label="Avisos pausados" />
+                    : <Chip size="small" color="info" variant="outlined" label={`Avisos enviados: ${b.optionsJson?.followUp?.sent?.length || 0}`} />)}
                 </Box>
               </Box>
               <Typography sx={{ fontWeight: 900, fontSize: 22 }}>{money(Number(b.totalAmount || 0))}</Typography>
@@ -131,6 +163,7 @@ export default function SavedBudgets() {
               <Button size="small" variant="outlined" color="success" disabled={!!busy} onClick={() => void act(b, "whatsapp")}>WhatsApp</Button>
               <Button size="small" variant="outlined" disabled={!!busy} onClick={() => void act(b, "email")}>E-mail</Button>
               <Button size="small" variant="outlined" color="secondary" disabled={!!busy} onClick={() => void act(b, "crm")}>{is("crm") ? "Enviando…" : "Mandar para o CRM"}</Button>
+              {b.status === "PENDING" && <Button size="small" color="inherit" onClick={() => void SalesApi.followStop(b.id, !b.optionsJson?.followUp?.stopped).then(() => listBudgets().then((r) => setRows(r as Row[])))}>{b.optionsJson?.followUp?.stopped ? "Retomar avisos" : "Pausar avisos"}</Button>}
             </Box>
           </Paper>
         );

@@ -8,6 +8,9 @@ import { sendCashClose } from './dailyCashService'
 import { sendMissingPunchAlerts } from './hrTimeAlertService'
 import { buildJourney, journeyBody, journeyWindow, patientAlerts } from './patientJourneyService'
 import { processOffsmart } from './offsmartService'
+import { processBudgetFollowUps } from './budgetFollowUpService'
+import { sendGrowthDigest } from './growthService'
+import { sendDailyRoutine } from './dailyRoutineService'
 
 // Acompanhamento de pacientes sem agendar e de pacientes devendo:
 // - lista semanal por e-mail (segunda-feira) e nos painéis da recepção e clínico;
@@ -472,6 +475,10 @@ export async function processFollowUps(now = new Date()) {
       await notifyPartners(c, now).catch((e) => console.error('Aviso a parceiros de estoque:', e))
       await sendCashClose(c, { now }).catch((e) => console.error('Fechamento de caixa:', e))
       await sendMissingPunchAlerts(c, { now }).catch((e) => console.error('Aviso de ponto:', e))
+      // Novos envios (22/12/2026), isolados: não alteram nenhum dos relatórios acima.
+      await sendDailyRoutine(c, { now }).catch((e) => console.error('Rotina diária:', e))
+      await sendGrowthDigest(c, { now }).catch((e) => console.error('Crescimento:', e))
+      await processBudgetFollowUps(c, now).catch((e) => console.error('Régua de orçamentos:', e))
     }
   } finally { running = false }
 }
