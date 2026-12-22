@@ -2534,6 +2534,9 @@ model RecurringBill {
   costCenterId        String?
   accountingAccountId String?
   notes               String?
+  issuerEntity        String?
+  rateio              Boolean          @default(false)
+  rateioNote          String?
   isActive            Boolean          @default(true)
   lastGeneratedAt     DateTime?
   createdById         String?

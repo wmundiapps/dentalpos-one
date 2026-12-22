@@ -6,7 +6,7 @@ export interface RecurringBill {
   id: string; type: "INCOME" | "EXPENSE"; description: string; category: string; personName: string;
   amount: number; amountIsVariable: boolean; frequency: string; dueDay: number; startDate: string;
   endDate?: string | null; occurrences?: number | null; autoDebit: boolean; paymentMethod?: string | null;
-  notes?: string | null; isActive: boolean; _count?: { entries: number };
+  notes?: string | null; issuerEntity?: string | null; rateio?: boolean; rateioNote?: string | null; isActive: boolean; _count?: { entries: number };
 }
 export type RecurringBillInput = Partial<Omit<RecurringBill, "id" | "_count" | "isActive">>;
 export interface ForecastSide { realized: number; open: number; recurring: number; estimated: number; total: number; }

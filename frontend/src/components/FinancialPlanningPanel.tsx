@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import { loadFinancialEntries, settleFinancialEntry, updateFinancialEntry, type FinancialEntry } from "../services/FinancialApi";
+import { loadEntities, loadFinancialEntries, settleFinancialEntry, updateFinancialEntry, type FinancialEntry } from "../services/FinancialApi";
 import { deactivateRecurringBill, frequencyLabels, listRecurringBills, loadDebtors, loadForecast, loadReminders, updateRecurringBill, type Debtors, type Forecast, type RecurringBill, type Reminders } from "../services/FinancialPlanningApi";
 
 const money = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -18,6 +18,12 @@ export default function FinancialPlanningPanel({ reloadKey, onChanged }: { reloa
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [bills, setBills] = useState<RecurringBill[]>([]);
   const [error, setError] = useState("");
+  const [entities, setEntities] = useState<Array<{ code: string; label: string }>>([]);
+  const [fEntity, setFEntity] = useState("");
+  const [fType, setFType] = useState("");
+  const [fText, setFText] = useState("");
+  const [fRateio, setFRateio] = useState(false);
+  const [eb, setEb] = useState<{ bill: RecurringBill; description: string; personName: string; category: string; amount: string; dueDay: string; endDate: string; occurrences: string; paymentMethod: string; notes: string; issuerEntity: string; rateio: boolean; rateioNote: string; busy: boolean; err: string } | null>(null);
   const [view, setView] = useState<{ r: Reminders["items"][number]; entry: FinancialEntry | null; bill: RecurringBill | null; loading: boolean } | null>(null);
   const [ed, setEd] = useState({ amount: "", dueDate: "", method: "PIX", paidAt: "", receipt: "", busy: false, err: "" });
   const today = () => new Date().toLocaleDateString("sv-SE");
@@ -57,6 +63,25 @@ export default function FinancialPlanningPanel({ reloadKey, onChanged }: { reloa
     } catch (e) { setError(e instanceof Error ? e.message : "Erro ao carregar o planejamento financeiro."); }
   };
   useEffect(() => { void load(); }, [reloadKey, months]);
+  useEffect(() => { loadEntities().then((r) => setEntities(r.entities.map((x: any) => ({ code: x.code, label: x.label })))).catch(() => undefined); }, []);
+  const entityName = (c?: string | null) => (c ? entities.find((e) => e.code === c)?.label || c : "");
+  const TYPES = ["Tributário (impostos)", "Compras (materiais)", "Aluguel e condomínio", "Pessoal e folha", "Serviços", "Laboratório", "Marketing", "Sistemas e internet", "Energia, água e telefone", "Geral"];
+  const typeOptions = Array.from(new Set([...TYPES, ...bills.map((b) => b.category).filter(Boolean)]));
+  const shown = bills.filter((b) => (!fEntity || b.issuerEntity === fEntity) && (!fType || b.category === fType) && (!fRateio || b.rateio) && (!fText || `${b.description} ${b.personName}`.toLowerCase().includes(fText.toLowerCase())));
+  const openEditBill = (b: RecurringBill) => setEb({ bill: b, description: b.description, personName: b.personName, category: b.category || "Geral", amount: String(b.amount).replace(".", ","), dueDay: String(b.dueDay), endDate: b.endDate ? String(b.endDate).slice(0, 10) : "", occurrences: b.occurrences ? String(b.occurrences) : "", paymentMethod: b.paymentMethod || "", notes: b.notes || "", issuerEntity: b.issuerEntity || "", rateio: Boolean(b.rateio), rateioNote: b.rateioNote || "", busy: false, err: "" });
+  const saveBill = async () => {
+    if (!eb) return;
+    const n = parseMoney(eb.amount);
+    if (!eb.description.trim() || !eb.personName.trim()) { setEb({ ...eb, err: "Informe a descrição e o favorecido." }); return; }
+    if (!(n > 0)) { setEb({ ...eb, err: "Informe um valor válido." }); return; }
+    const day = Number(eb.dueDay);
+    if (!Number.isInteger(day) || day < 1 || day > 31) { setEb({ ...eb, err: "O dia do vencimento deve ser de 1 a 31." }); return; }
+    setEb({ ...eb, busy: true, err: "" });
+    try {
+      await updateRecurringBill(eb.bill.id, { description: eb.description.trim(), personName: eb.personName.trim(), category: eb.category, amount: n, dueDay: day, endDate: eb.endDate || null, occurrences: eb.occurrences ? Number(eb.occurrences) : null, paymentMethod: eb.paymentMethod || null, notes: eb.notes || null, issuerEntity: eb.issuerEntity || null, rateio: eb.rateio, rateioNote: eb.rateio ? eb.rateioNote : null });
+      setEb(null); onChanged(); void load();
+    } catch (e) { setEb((cur) => (cur ? { ...cur, busy: false, err: e instanceof Error ? e.message : "Erro ao salvar." } : cur)); }
+  };
 
   const goTo = (text: string) => navigate(`/financeiro?paciente=${encodeURIComponent(text)}`);
   const editAmount = async (b: RecurringBill) => {
@@ -139,22 +164,52 @@ export default function FinancialPlanningPanel({ reloadKey, onChanged }: { reloa
 
       {expanded && tab === 3 && <Box sx={{ p: 1.5, maxHeight: 320, overflow: "auto" }}>
         {bills.length === 0 ? <Alert severity="info">{"Nenhuma conta recorrente. Em \u201cNovo lan\u00e7amento\u201d, marque \u201cConta recorrente\u201d para cadastrar aluguel, energia, sistemas etc."}</Alert>
-          : bills.map((b) => (
+          : <>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.5 }}>
+              <TextField size="small" label="Buscar" value={fText} onChange={(e) => setFText(e.target.value)} sx={{ minWidth: 150 }} />
+              <TextField size="small" select label="Conta de quem" value={fEntity} onChange={(e) => setFEntity(e.target.value)} sx={{ minWidth: 200 }}><MenuItem value="">Todas</MenuItem>{entities.map((x) => <MenuItem key={x.code} value={x.code}>{x.label}</MenuItem>)}</TextField>
+              <TextField size="small" select label="Tipo de despesa" value={fType} onChange={(e) => setFType(e.target.value)} sx={{ minWidth: 200 }}><MenuItem value="">Todos</MenuItem>{typeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}</TextField>
+              <Button size="small" variant={fRateio ? "contained" : "outlined"} onClick={() => setFRateio(!fRateio)}>Só com rateio</Button>
+              <Typography variant="body2" color="text.secondary" sx={{ alignSelf: "center" }}>{`${shown.length} de ${bills.length} • ${money(shown.filter((b) => b.isActive && b.type === "EXPENSE").reduce((a, b) => a + Number(b.amount), 0))} por mês em despesas`}</Typography>
+            </Box>
+            {shown.map((b) => (
             <Box key={b.id} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr auto" }, gap: 1, py: 1.25, borderBottom: "1px solid", borderColor: "divider", alignItems: "center", opacity: b.isActive ? 1 : 0.55 }}>
               <Box>
                 <Typography sx={{ fontWeight: 800 }}>{b.description}</Typography>
                 <Typography variant="body2" color="text.secondary">{`${b.personName} \u2022 ${frequencyLabels[b.frequency] || b.frequency} \u2022 dia ${b.dueDay}${b.occurrences ? ` \u2022 ${b.occurrences} vez(es)` : " \u2022 sem fim"}${b.endDate ? ` \u2022 at\u00e9 ${brDate(b.endDate)}` : ""}`}</Typography>
-                <Box sx={{ display: "flex", gap: 0.5, mt: 0.5, flexWrap: "wrap" }}>{b.autoDebit && <Chip size="small" label={"D\u00e9bito autom\u00e1tico"} />}{b.amountIsVariable && <Chip size="small" variant="outlined" label={"Valor vari\u00e1vel"} />}{!b.isActive && <Chip size="small" label="Encerrada" />}</Box>
+                <Box sx={{ display: "flex", gap: 0.5, mt: 0.5, flexWrap: "wrap" }}>{b.category && <Chip size="small" color="primary" variant="outlined" label={b.category} />}{b.issuerEntity && <Chip size="small" label={entityName(b.issuerEntity)} />}{b.rateio && <Chip size="small" color="warning" title={b.rateioNote || ""} label={"Rateio"} />}{b.autoDebit && <Chip size="small" label={"D\u00e9bito autom\u00e1tico"} />}{b.amountIsVariable && <Chip size="small" variant="outlined" label={"Valor vari\u00e1vel"} />}{!b.isActive && <Chip size="small" label="Encerrada" />}</Box>
               </Box>
               <Typography sx={{ fontWeight: 800 }} color={b.type === "INCOME" ? "success.main" : "error.main"}>{money(b.amount)}</Typography>
               <Typography variant="body2" color="text.secondary">{b.type === "INCOME" ? "Receita" : "Despesa"}</Typography>
               {b.isActive ? <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                <Button size="small" variant="contained" onClick={() => openEditBill(b)}>Editar</Button>
                 <Button size="small" onClick={() => void editAmount(b)}>Alterar valor</Button>
                 <Button size="small" onClick={() => void toggleAuto(b)}>{b.autoDebit ? "Tirar d\u00e9bito autom." : "D\u00e9bito autom."}</Button>
                 <Button size="small" color="inherit" onClick={() => void endBill(b)}>Encerrar</Button>
               </Box> : <span />}
-            </Box>))}
+            </Box>))}</>}
       </Box>}
+      <Dialog open={Boolean(eb)} onClose={() => !eb?.busy && setEb(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Editar conta recorrente</DialogTitle>
+        <DialogContent>{eb && <Box sx={{ display: "grid", gap: 1.5, pt: 1 }}>
+          {eb.err && <Alert severity="error">{eb.err}</Alert>}
+          <TextField label="Descrição" value={eb.description} onChange={(e) => setEb({ ...eb, description: e.target.value })} fullWidth />
+          <TextField label="Favorecido / fornecedor" value={eb.personName} onChange={(e) => setEb({ ...eb, personName: e.target.value })} fullWidth />
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
+            <TextField label="Valor (R$)" value={eb.amount} onChange={(e) => setEb({ ...eb, amount: e.target.value })} />
+            <TextField label="Dia do vencimento" value={eb.dueDay} onChange={(e) => setEb({ ...eb, dueDay: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
+            <TextField label="Termina em (opcional)" type="date" slotProps={{ inputLabel: { shrink: true } }} value={eb.endDate} onChange={(e) => setEb({ ...eb, endDate: e.target.value })} />
+            <TextField label="Quantas vezes (opcional)" value={eb.occurrences} onChange={(e) => setEb({ ...eb, occurrences: e.target.value.replace(/\D/g, "") })} />
+          </Box>
+          <TextField select label="Tipo de despesa" value={eb.category} onChange={(e) => setEb({ ...eb, category: e.target.value })}>{Array.from(new Set([...typeOptions, eb.category])).map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}</TextField>
+          <TextField select label="Conta de quem (empresa ou pessoa)" value={eb.issuerEntity} onChange={(e) => setEb({ ...eb, issuerEntity: e.target.value })}><MenuItem value="">Não definida</MenuItem>{entities.map((x) => <MenuItem key={x.code} value={x.code}>{x.label}</MenuItem>)}</TextField>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}><Button size="small" variant={eb.rateio ? "contained" : "outlined"} color="warning" onClick={() => setEb({ ...eb, rateio: !eb.rateio })}>{eb.rateio ? "Rateio marcado" : "Marcar rateio"}</Button><Typography variant="body2" color="text.secondary">Use quando a conta é dividida entre empresas (ex.: condomínio).</Typography></Box>
+          {eb.rateio && <TextField label="Como é o rateio? (ex.: 50% Clínica, 50% Uningá)" value={eb.rateioNote} onChange={(e) => setEb({ ...eb, rateioNote: e.target.value })} fullWidth />}
+          <TextField label="Observações" value={eb.notes} onChange={(e) => setEb({ ...eb, notes: e.target.value })} multiline minRows={2} fullWidth />
+          <Typography variant="caption" color="text.secondary">As contas futuras em aberto recebem as mudanças. As já pagas não mudam.</Typography>
+        </Box>}</DialogContent>
+        <DialogActions><Button onClick={() => setEb(null)} disabled={eb?.busy}>Cancelar</Button><Button variant="contained" onClick={() => void saveBill()} disabled={eb?.busy}>{eb?.busy ? "Salvando..." : "Salvar"}</Button></DialogActions>
+      </Dialog>
       <Dialog open={Boolean(view)} onClose={() => setView(null)} maxWidth="sm" fullWidth>
         <DialogTitle>{view?.r.title}</DialogTitle>
         <DialogContent>
