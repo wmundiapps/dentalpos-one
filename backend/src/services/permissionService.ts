@@ -58,6 +58,7 @@ export async function createDefaultProfiles(clinicId: string, tenantId: string) 
     PONTO: ['timeclock.view'],
     RH: ['dashboard.view','hr.view','hr.create','hr.edit','hr.sensitive','documents.view','documents.edit'],
     CONTADOR: ['dashboard.view','finance.view','finance.payables','finance.values','accounting.view','accounting.edit','accounting.approve','accounting.portal','documents.view'],
+    ESTERILIZACAO: ['dashboard.view','agenda.view','patients.view'],
     AUXILIAR: ['dashboard.view','agenda.view','patients.view','clinical.view','laboratory.view'],
     ADMINISTRACAO: ['dashboard.view','agenda.view','patients.view','patients.create','patients.edit','finance.view','documents.view','documents.edit','settings.view','users.view'],
     MARKETING: ['dashboard.view','patients.view','marketing.view','marketing.send','documents.view'],

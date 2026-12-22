@@ -15,7 +15,7 @@ import { decryptSecret } from '../services/secretVault'
 import { dispatchRevah } from '../services/revahProviderService'
 import { issueLoginTicket, readLoginTicket, twoFactorEnabled, verifySecondFactor } from '../services/twoFactorService'
 
-function jwtSecret() {
+export function jwtSecret() {
   const secret = process.env.JWT_SECRET
   if (!secret) throw new Error('JWT_SECRET não configurado')
   return secret
@@ -111,7 +111,7 @@ export async function register(req: Request, res: Response) {
 }
 
 // Abre a sessão (depois da senha e, se a conta tiver, do código de 2 etapas).
-async function finishLogin(req: Request, res: Response, user: any, demo: unknown) {
+export async function finishLogin(req: Request, res: Response, user: any, demo: unknown) {
   // O aviso de aparelho novo olha os logins anteriores, por isso vem antes de registrar este.
   await checkNewDevice({ id: user.id, clinicId: user.clinicId, tenantId: user.tenantId }, req)
   const sid = await createSession({ id: user.id, clinicId: user.clinicId, tenantId: user.tenantId }, req)

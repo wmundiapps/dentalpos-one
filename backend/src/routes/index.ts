@@ -51,6 +51,9 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as quickSignupController from '../controllers/quickSignupController'
+import * as salesEngineController from '../controllers/salesEngineController'
+import * as pricingController from '../controllers/pricingController'
 import * as offsmartController from '../controllers/offsmartController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
@@ -134,6 +137,9 @@ router.get('/billing/offer', subscriptionController.offer)
 router.get('/billing/cep/:cep', subscriptionController.cep)
 router.get('/billing/code', subscriptionController.trialCode)
 router.post('/billing/signup', subscriptionController.signup)
+router.get('/billing/captcha', quickSignupController.captcha)
+router.post('/billing/quick-signup', quickSignupController.quickSignup)
+router.post('/auth/ticket-login', quickSignupController.ticketLogin)
 router.get('/demo/config', demoController.config)
 router.post('/demo/register', demoController.register)
 router.get('/debug/demo-clinics', debugDemoController.list)
@@ -143,6 +149,7 @@ router.post('/landing/lead-event', landingLeadController.submitEvent)
 router.get('/auth/me', authMiddleware, tenantMiddleware, sessionController.me)
 
 // PUBLIC WEBHOOKS
+router.post('/webhooks/inbound-bills', salesEngineController.inboundWebhook)
 router.post('/webhooks/asaas', webhookController.asaas)
 router.post('/webhooks/stripe', webhookController.stripe)
 router.post('/webhooks/platform-asaas', platformBillingController.webhook)
@@ -250,6 +257,30 @@ router.get('/reception-alerts', requirePermission('agenda.view'), receptionAlert
 router.get('/patients/:id/reception-alerts', requirePermission('agenda.view'), receptionAlertController.forPatient)
 router.post('/patients/:id/reception-alerts', requirePermission('agenda.edit'), receptionAlertController.create)
 router.put('/reception-alerts/:id/resolve', requirePermission('agenda.edit'), receptionAlertController.resolve)
+router.get('/pricing', requirePermission('finance.view'), pricingController.overview)
+router.post('/pricing/budgets', requirePermission('finance.create'), pricingController.createBudget)
+router.get('/inbound-bills', requirePermission('finance.payables'), salesEngineController.inboundList)
+router.get('/inbound-bills/settings', requirePermission('finance.payables'), salesEngineController.inboundSettings)
+router.put('/inbound-bills/settings', requirePermission('settings.edit'), salesEngineController.inboundSave)
+router.post('/inbound-bills/:id/approve', requirePermission('finance.payables'), salesEngineController.inboundApprove)
+router.post('/inbound-bills/:id/discard', requirePermission('finance.payables'), salesEngineController.inboundDiscard)
+router.get('/growth', requirePermission('finance.view'), salesEngineController.growth)
+router.put('/growth/settings', requirePermission('settings.edit'), salesEngineController.saveGrowthSettings)
+router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)
+router.get('/budget-followup/whatsapp', requirePermission('finance.view'), salesEngineController.whatsappList)
+router.post('/budget-followup/whatsapp-sent', requirePermission('finance.view'), salesEngineController.whatsappDone)
+router.post('/budget-followup/stop', requirePermission('finance.view'), salesEngineController.followStop)
+router.get('/daily-routine', requirePermission('agenda.view'), salesEngineController.routine)
+router.post('/daily-routine/send', requirePermission('settings.edit'), salesEngineController.routineSend)
+router.post('/pricing/simulate', requirePermission('finance.view'), pricingController.simulate)
+router.post('/pricing/quotes', requirePermission('finance.view'), pricingController.saveQuote)
+router.get('/pricing/quotes', requirePermission('finance.view'), pricingController.listQuotes)
+router.post('/pricing/seed', requirePermission('settings.edit'), pricingController.seed)
+router.post('/pricing/procedures', requirePermission('settings.edit'), pricingController.createProcedure)
+router.put('/pricing/procedures/:id', requirePermission('settings.edit'), pricingController.updateProcedure)
+router.post('/pricing/adjust', requirePermission('settings.edit'), pricingController.adjust)
+router.put('/pricing/settings', requirePermission('settings.edit'), pricingController.saveSettings)
+router.get('/pricing/history', requirePermission('settings.edit'), pricingController.history)
 router.get('/offsmart', requirePermission('agenda.view'), offsmartController.overview)
 router.put('/offsmart/settings', requirePermission('settings.edit'), offsmartController.updateSettings)
 router.post('/offsmart/blast', requirePermission('settings.edit'), offsmartController.blast)

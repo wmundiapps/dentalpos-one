@@ -3773,3 +3773,83 @@ model EmailOptOut {
 
   @@unique([clinicId, email])
 }
+
+// Tabela de preços, negociação e orçamentos (planilha oficial da Clínica Ravel, 21/12/2026).
+model PriceProcedure {
+  id              String   @id
+  clinicId        String
+  tenantId        String
+  specialty       String
+  name            String
+  unit            String   @default("unidade")
+  basePrice       Decimal  @db.Decimal(12, 2)
+  operationalCost Decimal  @default(0) @db.Decimal(12, 2)
+  labCost         Decimal  @default(0) @db.Decimal(12, 2)
+  minPrice        Decimal? @db.Decimal(12, 2)
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now()) @db.Timestamp(3)
+  updatedAt       DateTime @default(now()) @updatedAt @db.Timestamp(3)
+
+  @@index([clinicId, active, specialty])
+}
+
+model PriceSetting {
+  clinicId  String   @id
+  data      Json
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamp(3)
+}
+
+model PriceChangeLog {
+  id          String   @id
+  clinicId    String
+  procedureId String?
+  procedure   String?
+  kind        String
+  field       String?
+  oldValue    String?
+  newValue    String?
+  note        String?
+  actorId     String?
+  actorName   String?
+  createdAt   DateTime @default(now()) @db.Timestamp(3)
+
+  @@index([clinicId, createdAt])
+}
+
+model PriceQuote {
+  id          String   @id
+  clinicId    String
+  tenantId    String
+  patientName String
+  clinicType  String   @default("CONVENCIONAL")
+  payment     Json
+  items       Json
+  totals      Json
+  notes       String?
+  createdById String?
+  createdByName String?
+  createdAt   DateTime @default(now()) @db.Timestamp(3)
+
+  @@index([clinicId, createdAt])
+}
+
+// Contas a pagar recebidas por e-mail (encaminhadas à caixa da clínica). Ficam "a confirmar" até alguém aprovar.
+model InboundBill {
+  id                String    @id
+  clinicId          String
+  tenantId          String
+  messageId         String?
+  fromEmail         String?
+  subject           String?
+  attachmentName    String?
+  status            String    @default("PENDING")
+  extracted         Json
+  note              String?
+  financialEntryId  String?
+  createdAt         DateTime  @default(now()) @db.Timestamp(3)
+  decidedAt         DateTime? @db.Timestamp(3)
+  decidedById       String?
+
+  @@index([clinicId, status, createdAt])
+}

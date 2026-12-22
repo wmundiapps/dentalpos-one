@@ -55,10 +55,15 @@ export const cancelMySubscription = () => call<SubscriptionView>("/billing/subsc
 
 export const reactivateMySubscription = (body: ReactivatePayload) => call<SubscriptionView>("/billing/subscription/reactivate", { method: "POST", body, auth: true });
 
-export interface AddCardPayload { postalCode: string; addressNumber: string; card: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string } }
+export interface AddCardPayload { postalCode: string; addressNumber: string; cpfCnpj?: string; card: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string } }
 export const addMyCard = (body: AddCardPayload) => call<SubscriptionView>("/billing/subscription/card", { method: "POST", body, auth: true });
 
 export const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const brDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
 
 export const checkTrialCode = (code: string) => call<CodeCheck>(`/billing/code?code=${encodeURIComponent(code)}`);
+
+export interface QuickSignupPayload { nome: string; email: string; zap: string; cro: string; uf: string; cidade?: string; clinica?: string; password: string; plano?: string; promoCode?: string; acceptTerms: boolean; captchaToken: string; captchaAnswer: string; site?: string }
+export const getCaptcha = () => call<{ question: string; token: string }>("/billing/captcha");
+export const quickSignup = (body: QuickSignupPayload) => call<SignupResult & { ticket: string | null }>("/billing/quick-signup", { method: "POST", body });
+export const ticketLogin = (ticket: string) => call<{ token: string; user: unknown; demo: unknown }>("/auth/ticket-login", { method: "POST", body: { ticket } });

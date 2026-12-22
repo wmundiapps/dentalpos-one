@@ -12,7 +12,7 @@ export default function SubscriptionCard() {
   const [reactivate, setReactivate] = useState(false);
   const [addCard, setAddCard] = useState(false);
   const [newCard, setNewCard] = useState(false);
-  const [extra, setExtra] = useState({ postalCode: "", addressNumber: "" });
+  const [extra, setExtra] = useState({ postalCode: "", addressNumber: "", cpfCnpj: "" });
   const [card, setCard] = useState({ holderName: "", number: "", expiryMonth: "", expiryYear: "", ccv: "" });
 
   const load = useCallback(() => { getMySubscription().then(setSub).catch(() => setSub({ exists: false })); }, []);
@@ -96,6 +96,7 @@ export default function SubscriptionCard() {
             <Box sx={{ gridColumn: "1 / -1", display: "grid" }}>{field("holderName", "Nome impresso no cartão", "cc-name")}</Box>
             <Box sx={{ gridColumn: "1 / -1", display: "grid" }}>{field("number", "Número do cartão", "cc-number")}</Box>
             {field("expiryMonth", "Mês (MM)", "cc-exp-month")}{field("expiryYear", "Ano (AAAA)", "cc-exp-year")}{field("ccv", "CVV", "cc-csc")}
+            <TextField size="small" label="CPF ou CNPJ do titular do cartão" value={extra.cpfCnpj} onChange={(e) => setExtra((x) => ({ ...x, cpfCnpj: e.target.value }))} slotProps={{ htmlInput: { inputMode: "numeric" } }} />
             <TextField size="small" label="CEP de cobrança" value={extra.postalCode} onChange={(e) => setExtra((x) => ({ ...x, postalCode: e.target.value }))} />
             <TextField size="small" label="Número do endereço" value={extra.addressNumber} onChange={(e) => setExtra((x) => ({ ...x, addressNumber: e.target.value }))} />
           </Box>
