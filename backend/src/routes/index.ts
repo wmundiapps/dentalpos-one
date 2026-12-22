@@ -51,6 +51,7 @@ import * as finderController from '../controllers/finderController'
 import * as marketingController from '../controllers/marketingController'
 import * as dueRemindersController from '../controllers/dueRemindersController'
 import * as receptionAlertController from '../controllers/receptionAlertController'
+import * as quickSignupController from '../controllers/quickSignupController'
 import * as salesEngineController from '../controllers/salesEngineController'
 import * as pricingController from '../controllers/pricingController'
 import * as offsmartController from '../controllers/offsmartController'
@@ -136,6 +137,9 @@ router.get('/billing/offer', subscriptionController.offer)
 router.get('/billing/cep/:cep', subscriptionController.cep)
 router.get('/billing/code', subscriptionController.trialCode)
 router.post('/billing/signup', subscriptionController.signup)
+router.get('/billing/captcha', quickSignupController.captcha)
+router.post('/billing/quick-signup', quickSignupController.quickSignup)
+router.post('/auth/ticket-login', quickSignupController.ticketLogin)
 router.get('/demo/config', demoController.config)
 router.post('/demo/register', demoController.register)
 router.get('/debug/demo-clinics', debugDemoController.list)

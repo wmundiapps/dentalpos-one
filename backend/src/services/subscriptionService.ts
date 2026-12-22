@@ -157,10 +157,12 @@ export interface TrialSignupInput {
   password?: unknown; cro?: unknown; specialty?: unknown; plan?: unknown; cpfCnpj?: unknown
   postalCode?: unknown; addressNumber?: unknown; acceptTerms?: unknown
   birthDate?: unknown; street?: unknown; city?: unknown; state?: unknown; croState?: unknown; promoCode?: unknown
+  quick?: boolean
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
 export async function startTrial(input: TrialSignupInput, remoteIp: string) {
+  const quick = input.quick === true
   const plan = PLANS[text(input.plan).toUpperCase()]
   if (!plan) throw new SubscriptionError('Escolha um plano.')
 
@@ -183,11 +185,12 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!clinicName || !firstName || !lastName || !phone || !email || !password) throw new SubscriptionError('Clínica, nome, sobrenome, WhatsApp, e-mail e senha são obrigatórios.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SubscriptionError('Informe um e-mail válido.')
   if (password.length < 10) throw new SubscriptionError('A senha deve possuir pelo menos 10 caracteres.')
-  if (doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular da assinatura.')
-  if (postalCode.length !== 8) throw new SubscriptionError('Endereço: o CEP precisa ter 8 números.')
-  if (!addressNumber) throw new SubscriptionError('Endereço: falta o número (use S/N se não tiver).')
+  // Cadastro rápido (landing e /cadastro): CPF/CNPJ e endereço de cobrança só são pedidos quando a pessoa cadastrar o cartão.
+  if (!quick && doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular da assinatura.')
+  if (!quick && postalCode.length !== 8) throw new SubscriptionError('Endereço: o CEP precisa ter 8 números.')
+  if (!quick && !addressNumber) throw new SubscriptionError('Endereço: falta o número (use S/N se não tiver).')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
-  const hasCard = Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  const hasCard = !quick && Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -199,8 +202,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const state = text(input.state).toUpperCase()
   const birthDate = parseBirthDate(input.birthDate)
   if (!cro) throw new SubscriptionError('Informe o número do CRO.')
-  if (!birthDate) throw new SubscriptionError('Informe uma data de nascimento válida.')
-  if (!street) throw new SubscriptionError('Endereço: falta a rua (logradouro).')
+  if (!quick && !birthDate) throw new SubscriptionError('Informe uma data de nascimento válida.')
+  if (!quick && !street) throw new SubscriptionError('Endereço: falta a rua (logradouro).')
   if (!city) throw new SubscriptionError('Endereço: falta a cidade.')
   if (state.length !== 2) throw new SubscriptionError('Endereço: informe o estado com 2 letras (ex.: PR).')
   if (input.acceptTerms !== true) throw new SubscriptionError('É necessário aceitar as condições do teste.')
@@ -209,7 +212,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao CompletoDonto. Entre com a conta existente.', 409)
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
-  const sameDoc = await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
+  const sameDoc = quick ? [] : await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
   if (sameDoc.length) {
     const used = await prisma.platformSubscription.count({ where: { clinicId: { in: sameDoc.map(c => c.id) }, status: { not: 'FALHOU' } } })
     if (used) throw new SubscriptionError('Este CPF/CNPJ já usou o teste gratuito. Entre com a conta existente.', 409)
@@ -232,10 +235,10 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   // 1) Cria tudo inativo. So ativa depois que o Asaas aceitar o cartao.
   const created = await prisma.$transaction(async tx => {
     const starter = await createStarterClinic(tx, {
-      tenantId, clinicName, firstName, lastName, phone, email, passwordHash, cnpj: doc,
+      tenantId, clinicName, firstName, lastName, phone, email, passwordHash, cnpj: quick ? `PENDENTE-${randomUUID().replace(/-/g, '').slice(0, 14)}` : doc,
       cro, specialty: text(input.specialty) || 'Clínica geral',
       plan: plan.key, maxPatients: 100000, active: !hasCard,
-      personal: { cpf: doc.length === 11 ? doc : undefined, birthDate, address: `${street}, ${addressNumber}`, city, state, zipCode: postalCode, croState: text(input.croState).toUpperCase().slice(0, 2) || state },
+      personal: { cpf: doc.length === 11 ? doc : undefined, birthDate: birthDate || undefined, address: street ? `${street}, ${addressNumber}` : undefined, city, state, zipCode: postalCode, croState: text(input.croState).toUpperCase().slice(0, 2) || state },
     })
     await tx.platformSubscription.create({
       data: {
@@ -440,7 +443,7 @@ export async function cancelSubscription(clinicId: string) {
 // ---------- cadastrar cartao durante (ou depois de) o teste sem cartao ----------
 
 export interface AddCardInput {
-  postalCode?: unknown; addressNumber?: unknown
+  postalCode?: unknown; addressNumber?: unknown; cpfCnpj?: unknown
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
@@ -462,8 +465,15 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
   const clinic = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { email: true, phone: true, cnpj: true } })
   const admin = await adminOf(clinicId)
   if (!clinic || !admin) throw new SubscriptionError('Clínica não encontrada.', 404)
-  const doc = digits(clinic.cnpj)
-  if (doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('O CPF/CNPJ da clínica não está cadastrado. Fale com o suporte.', 409)
+  let doc = digits(clinic.cnpj)
+  if (doc.length !== 11 && doc.length !== 14) {
+    // Cadastro rápido: o CPF/CNPJ do titular só é pedido agora, junto do cartão.
+    doc = digits(input.cpfCnpj)
+    if (doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular do cartão.')
+    const dupDoc = await prisma.clinic.findFirst({ where: { cnpj: doc, id: { not: clinicId } }, select: { id: true } })
+    if (dupDoc) throw new SubscriptionError('Este CPF/CNPJ já está em outra conta. Fale com o suporte.', 409)
+    await prisma.clinic.update({ where: { id: clinicId }, data: { cnpj: doc } })
+  }
 
   const now = new Date()
   const trialRunning = sub.trialEndsAt.getTime() > now.getTime()
