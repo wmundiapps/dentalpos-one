@@ -26,7 +26,10 @@ export async function saveGrowthSettings(req: AuthRequest, res: Response) {
     const c = await clinicOf(req); const b = req.body || {}
     const cur = await loadGrowth(c.id)
     const goal = b.monthlyGoal === undefined ? cur.monthlyGoal : Math.min(100000000, Math.max(0, Number(String(b.monthlyGoal).replace(',', '.')) || 0))
-    await saveGrowth(c.id, c.tenantId, { ...cur, monthlyGoal: goal, digest: b.digest === undefined ? cur.digest : Boolean(b.digest) })
+    const planBase = b.planBase === undefined ? cur.planBase : Math.max(0, Number(String(b.planBase).replace(/\./g, '').replace(',', '.')) || 0)
+    const planOn = b.planOn === undefined ? cur.planOn : Boolean(b.planOn)
+    const planStart = /^\d{4}-\d{2}$/.test(String(b.planStart || '')) ? String(b.planStart) : cur.planStart || new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 7)
+    await saveGrowth(c.id, c.tenantId, { ...cur, monthlyGoal: goal, digest: b.digest === undefined ? cur.digest : Boolean(b.digest), planOn, planBase, planStart })
     if (b.followUp) {
       const f = await loadBudgetFollow(c.id); const x = b.followUp
       await saveBudgetFollow(c.id, c.tenantId, { ...f, enabled: x.enabled === undefined ? f.enabled : Boolean(x.enabled), email: x.email === undefined ? f.email : Boolean(x.email), sms: x.sms === undefined ? f.sms : Boolean(x.sms), maxMessages: x.maxMessages === undefined ? f.maxMessages : Math.min(60, Math.max(2, Number(x.maxMessages) || f.maxMessages)) })
@@ -49,7 +52,7 @@ export async function followStop(req: AuthRequest, res: Response) {
   try { return res.json({ ok: await stopBudgetFollow(req.user!.clinicId, String(req.body?.budgetId || ''), req.body?.stop !== false) }) } catch (e) { return fail(res, e, 'Erro.') }
 }
 export async function followRunNow(req: AuthRequest, res: Response) {
-  try { return res.json(await processBudgetFollowUps(await clinicOf(req), new Date(Date.now() + 0))) } catch (e) { return fail(res, e, 'Erro.') }
+  try { return res.json(await processBudgetFollowUps(await clinicOf(req), new Date(), { force: true })) } catch (e) { return fail(res, e, 'Erro.') }
 }
 
 export async function routine(req: AuthRequest, res: Response) {

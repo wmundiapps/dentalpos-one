@@ -8,11 +8,29 @@ export const GROWTH_KEY = 'GROWTH_GOAL'
 const DAY = 86400000
 const brl = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-export type GrowthSettings = { monthlyGoal: number; digest: boolean; lastDigest: string | null }
+export type GrowthSettings = { monthlyGoal: number; digest: boolean; lastDigest: string | null; planOn: boolean; planBase: number; planStart: string }
+
+// Plano de crescimento (22/12/2026): +50% ao mês nos 4 primeiros meses, depois 30, 25, 20 e 15%, e 10% ao mês dali em diante.
+export const PLAN_RATES = [50, 50, 50, 50, 30, 25, 20, 15]
+export const PLAN_FINAL_RATE = 10
+const monthIndex = (ym: string) => { const [y, m] = ym.split('-').map(Number); return y * 12 + (m - 1) }
+export function planGoalFor(base: number, startYm: string, ym: string) {
+  const n = monthIndex(ym) - monthIndex(startYm)
+  if (n < 0 || base <= 0) return 0
+  let g = base
+  for (let i = 0; i <= n; i++) g *= 1 + (i < PLAN_RATES.length ? PLAN_RATES[i] : PLAN_FINAL_RATE) / 100
+  return Math.round(g * 100) / 100
+}
+export function planTable(base: number, startYm: string, months = 14) {
+  return Array.from({ length: months }, (_, i) => {
+    const ym = new Date(Date.UTC(Math.floor(monthIndex(startYm) / 12), (monthIndex(startYm) % 12) + i, 1)).toISOString().slice(0, 7)
+    return { month: ym, rate: i < PLAN_RATES.length ? PLAN_RATES[i] : PLAN_FINAL_RATE, goal: planGoalFor(base, startYm, ym) }
+  })
+}
 export async function loadGrowth(clinicId: string): Promise<GrowthSettings> {
   const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: GROWTH_KEY } } }).catch(() => null)
   const m = (row?.metadata || {}) as Partial<GrowthSettings>
-  return { monthlyGoal: Math.max(0, Number(m.monthlyGoal) || 0), digest: m.digest !== false, lastDigest: m.lastDigest || null }
+  return { monthlyGoal: Math.max(0, Number(m.monthlyGoal) || 0), digest: m.digest !== false, lastDigest: m.lastDigest || null, planOn: m.planOn === true, planBase: Math.max(0, Number(m.planBase) || 0), planStart: /^\d{4}-\d{2}$/.test(String(m.planStart || '')) ? String(m.planStart) : '' }
 }
 export async function saveGrowth(clinicId: string, tenantId: string, s: GrowthSettings) {
   await prisma.tenantFeatureFlag.upsert({
@@ -52,6 +70,7 @@ export type GrowthSnapshot = {
   goal: number; received: number; expectedMonth: number; gap: number; pct: number; daysLeft: number; perDayNeeded: number
   overdueTotal: number; overdueCount: number; openBudgets: number; openBudgetsValue: number; unscheduled: number; upsellCandidates: number; avgTicket: number
   offsmartOn: boolean; suggestions: Suggestion[]; tip: string
+  plan: { on: boolean; base: number; start: string; rows: Array<{ month: string; rate: number; goal: number }> } | null
 }
 
 export async function growthSnapshot(c: Clinic, now = new Date()): Promise<GrowthSnapshot> {
@@ -72,7 +91,9 @@ export async function growthSnapshot(c: Clinic, now = new Date()): Promise<Growt
     prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM "Patient" p WHERE p."clinicId" = ${c.id} AND p."isActive" = true AND EXISTS (SELECT 1 FROM "TreatmentItem" t WHERE t."patientId" = p."id" AND t."status" = 'COMPLETED' AND t."completedAt" >= ${new Date(now.getTime() - 30 * DAY)}) AND NOT EXISTS (SELECT 1 FROM "TreatmentItem" t WHERE t."patientId" = p."id" AND t."status" = 'PLANNED')`.catch(() => [{ n: 0n }]),
   ])
   const received = Number(paid._sum.amount || 0), expected = Number(pending._sum.amount || 0)
-  const goal = s.monthlyGoal, gap = Math.max(0, goal - received)
+  const ym = brt.toISOString().slice(0, 7)
+  const planGoal = s.planOn && s.planBase > 0 && s.planStart ? planGoalFor(s.planBase, s.planStart, ym) : 0
+  const goal = planGoal > 0 ? planGoal : s.monthlyGoal, gap = Math.max(0, goal - received)
   const patientsPaid = new Set(d90.map((e) => e.patientId).filter(Boolean)).size
   const avgTicket = patientsPaid ? d90.reduce((t, e) => t + Number(e.amount), 0) / patientsPaid : 0
   const overdueTotal = debt.reduce((t, d) => t + d.total, 0)
@@ -92,7 +113,7 @@ export async function growthSnapshot(c: Clinic, now = new Date()): Promise<Growt
     const need = Math.ceil(Math.max(0, gap - expected) / avgTicket)
     if (need > 0) out.push({ title: `Atrair cerca de ${need} paciente(s) novo(s)`, text: `Com ticket médio de ${brl(avgTicket)} (últimos 90 dias), é essa a quantidade que cobre o que ainda falta além do já previsto. Use anúncios no Meta e no Google com chamada para o WhatsApp, e e-mail marketing para a base antiga.` })
   } else out.push({ title: 'Anúncios e e-mail marketing', text: 'Mantenha um anúncio no Meta e no Google levando para o WhatsApp e envie um e-mail marketing por semana para a base de pacientes com uma oferta clara.' })
-  return { goal, received, expectedMonth: expected, gap, pct: goal ? Math.min(100, Math.round((received / goal) * 100)) : 0, daysLeft, perDayNeeded: gap / daysLeft, overdueTotal, overdueCount: debt.length, openBudgets, openBudgetsValue, unscheduled: unsched.length, upsellCandidates: upsell, avgTicket, offsmartOn: !!offs.enabled, suggestions: out, tip: tipOfTheDay(now) }
+  return { goal, received, expectedMonth: expected, gap, pct: goal ? Math.min(100, Math.round((received / goal) * 100)) : 0, daysLeft, perDayNeeded: gap / daysLeft, overdueTotal, overdueCount: debt.length, openBudgets, openBudgetsValue, unscheduled: unsched.length, upsellCandidates: upsell, avgTicket, offsmartOn: !!offs.enabled, suggestions: out, tip: tipOfTheDay(now), plan: s.planOn && s.planBase > 0 && s.planStart ? { on: true, base: s.planBase, start: s.planStart, rows: planTable(s.planBase, s.planStart) } : null }
 }
 
 export function growthText(c: Clinic, g: GrowthSnapshot) {
@@ -108,7 +129,7 @@ export function growthText(c: Clinic, g: GrowthSnapshot) {
 export async function sendGrowthDigest(c: Clinic, opts: { force?: boolean; now?: Date } = {}) {
   const now = opts.now || new Date()
   const s = await loadGrowth(c.id)
-  if (!s.digest || s.monthlyGoal <= 0) return false
+  if (!s.digest || (s.monthlyGoal <= 0 && !(s.planOn && s.planBase > 0))) return false
   const today = brtDay(now)
   if (!opts.force && (s.lastDigest === today || new Date(now.getTime() - 3 * 3600000).getUTCHours() < 8)) return false
   const to = await managerEmails(c.id, c.tenantId, await loadFollowSettings(c.id))

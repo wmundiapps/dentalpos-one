@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma'
 import { dispatchRevah } from './revahProviderService'
-import { brtDay, sendMail, type Clinic } from './followUpService'
+import { brtDay, sendMail, managerEmails, loadSettings as loadFollowSettings, type Clinic } from './followUpService'
 
 // Régua de avisos dos orçamentos em aberto (decisão de 22/12/2026): e-mail e SMS automáticos; WhatsApp em fila (a recepção envia um a um).
 // Estado de cada orçamento fica em Budget.optionsJson.followUp (sem tabela nova). Config na flag da clínica.
@@ -117,15 +117,16 @@ async function markSent(budgetId: string, step: number, channels: string[], at: 
 }
 
 // Rotina diária (a partir das 9h de Brasília): e-mail e SMS saem sozinhos; WhatsApp fica na fila do dia (/orcamentos-salvos).
-export async function processBudgetFollowUps(c: Clinic, now = new Date()) {
+export async function processBudgetFollowUps(c: Clinic, now = new Date(), opts: { force?: boolean } = {}) {
   const s = await loadBudgetFollow(c.id)
   if (!s.enabled) return { sent: 0 }
   const today = brtDay(now)
   const hour = new Date(now.getTime() - 3 * 3600000).getUTCHours()
-  if (s.lastRun === today || hour < 9) return { sent: 0 }
+  if (!opts.force && (s.lastRun === today || hour < 9)) return { sent: 0 }
   const optOut = new Set((await prisma.emailOptOut.findMany({ where: { clinicId: c.id }, select: { email: true } })).map((o) => o.email.toLowerCase()))
   const smsKey = String(process.env.COMTELE_API_KEY || '').trim()
   let sent = 0
+  const copy: string[] = []
   for (const m of (await dueBudgetMessages(c, s, now)).slice(0, 120)) {
     const channels: string[] = []
     const email = String(m.email || '').trim().toLowerCase()
@@ -136,7 +137,15 @@ export async function processBudgetFollowUps(c: Clinic, now = new Date()) {
       if (r && !r.simulated) channels.push('SMS')
     }
     // Sempre avança a régua (mesmo sem e-mail/SMS) para a mensagem de WhatsApp ficar na fila do dia sem repetir.
-    if (channels.length) { await markSent(m.budgetId, m.step, channels, now); sent++ }
+    if (channels.length) {
+      await markSent(m.budgetId, m.step, channels, now); sent++
+      copy.push([`PARA: ${m.name} (${[email, waDigits(m.phone)].filter(Boolean).join(' / ') || 'sem contato'}) • aviso nº ${m.step} • canais: ${channels.join(', ')}`, `ASSUNTO: ${m.subject}`, '', m.text, '', '------------------------------'].join('\n'))
+    }
+  }
+  // Cópia para o dono/gestores: quem recebeu e o texto enviado.
+  if (copy.length) {
+    const to = await managerEmails(c.id, c.tenantId, await loadFollowSettings(c.id)).catch(() => [] as string[])
+    for (const addr of to.slice(0, 5)) await sendMail(addr, `Cópia da régua de orçamentos: ${copy.length} aviso(s) enviado(s)`, [`Avisos enviados hoje aos pacientes com orçamento em aberto (${c.name}):`, '', ...copy].join('\n')).catch(() => false)
   }
   await saveBudgetFollow(c.id, c.tenantId, { ...s, lastRun: today })
   return { sent }

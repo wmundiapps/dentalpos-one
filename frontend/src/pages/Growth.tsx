@@ -13,10 +13,12 @@ export default function Growth() {
   const [digest, setDigest] = useState(true);
   const [fu, setFu] = useState<FollowSettings | null>(null);
   const [goal, setGoal] = useState("");
+  const [planBase, setPlanBase] = useState("");
+  const [planOn, setPlanOn] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const load = useCallback(async () => {
-    try { const d = await SalesApi.growth(); setG(d.snapshot); setDigest(d.settings.digest); setFu(d.followUp); setGoal(d.settings.monthlyGoal ? String(d.settings.monthlyGoal) : ""); setErr(""); }
+    try { const d = await SalesApi.growth(); setG(d.snapshot); setDigest(d.settings.digest); setFu(d.followUp); setGoal(d.settings.monthlyGoal ? String(d.settings.monthlyGoal) : ""); setPlanOn(d.settings.planOn); setPlanBase(d.settings.planBase ? String(d.settings.planBase) : ""); setErr(""); }
     catch (e) { setErr(e instanceof Error ? e.message : "Erro ao carregar."); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -47,6 +49,20 @@ export default function Growth() {
           </Box>
         )}
       </Paper>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2, display: "grid", gap: 1.5 }}>
+        <Typography sx={{ fontWeight: 800 }}>Plano de crescimento automático</Typography>
+        <Typography variant="body2" color="text.secondary">A meta de cada mês sobe sozinha: +50% ao mês nos 4 primeiros meses, depois +30%, +25%, +20%, +15% e +10% ao mês daí em diante. Quando ligado, substitui a meta fixa acima.</Typography>
+        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
+          <TextField size="small" label="Faturamento mensal de partida (R$)" value={planBase} onChange={(e) => setPlanBase(e.target.value.replace(/[^\d.,]/g, ""))} sx={{ minWidth: 280 }} />
+          <FormControlLabel control={<Switch checked={planOn} onChange={(e) => setPlanOn(e.target.checked)} />} label="Usar o plano de crescimento" />
+          <Button variant="contained" onClick={() => void save({ planOn, planBase: planBase.replace(/\./g, "").replace(",", ".") })}>Salvar plano</Button>
+        </Box>
+        {g?.plan && (
+          <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" } }}>
+            {g.plan.rows.map((r) => <Typography key={r.month} variant="body2">{r.month.slice(5)}/{r.month.slice(0, 4)}: <b>{brl(r.goal)}</b> (+{r.rate}%)</Typography>)}
+          </Box>
+        )}
+      </Paper>
       {g && (
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "2fr 1fr" } }}>
           <Box sx={{ display: "grid", gap: 1.2 }}>
@@ -71,6 +87,7 @@ export default function Growth() {
                 <FormControlLabel control={<Switch checked={fu.enabled} onChange={(e) => void save({ followUp: { enabled: e.target.checked } })} />} label="Ligar avisos automáticos" />
                 <FormControlLabel control={<Switch checked={fu.email} onChange={(e) => void save({ followUp: { email: e.target.checked } })} />} label="Por e-mail" />
                 <FormControlLabel control={<Switch checked={fu.sms} onChange={(e) => void save({ followUp: { sms: e.target.checked } })} />} label="Por SMS (precisa da chave do SMS)" />
+                <Button size="small" variant="outlined" onClick={() => void SalesApi.followRun().then((r) => setMsg(`${r.sent} aviso(s) enviado(s). A cópia com o texto e os destinatários foi para o seu e-mail.`)).catch((e) => setErr(e.message))}>Enviar os avisos agora</Button>
                 <Chip size="small" label={`Máximo de ${fu.maxMessages} avisos por orçamento`} />
                 <Typography variant="caption" color="text.secondary">WhatsApp: a mensagem do dia aparece pronta em Orçamentos salvos para a recepção enviar.</Typography>
               </>)}
