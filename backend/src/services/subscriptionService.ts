@@ -671,7 +671,7 @@ async function applyFullPrice(sub: { id: string; asaasSubscriptionId: string | n
 }
 
 // Aviso interno para o dono do sistema (sem dados de cartão): cartão cadastrado e mensalidade paga.
-async function notifyOwner(clinicId: string, subject: string, extra: string[]) {
+export async function notifyOwner(clinicId: string, subject: string, extra: string[]) {
   try {
     const c = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true, phone: true } })
     await sendMailWithSubject('contato@dentalpos.com.br', `${subject} — ${c?.name || 'clínica'}`, [`Clínica: ${c?.name || '-'}`, `Telefone: ${c?.phone || '-'}`, ...extra].join('\n'))
