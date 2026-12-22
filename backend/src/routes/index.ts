@@ -269,6 +269,7 @@ router.put('/growth/settings', requirePermission('settings.edit'), salesEngineCo
 router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)
 router.get('/budget-followup/whatsapp', requirePermission('finance.view'), salesEngineController.whatsappList)
 router.post('/budget-followup/whatsapp-sent', requirePermission('finance.view'), salesEngineController.whatsappDone)
+router.post('/budget-followup/run', requirePermission('settings.edit'), salesEngineController.followRunNow)
 router.post('/budget-followup/stop', requirePermission('finance.view'), salesEngineController.followStop)
 router.get('/daily-routine', requirePermission('agenda.view'), salesEngineController.routine)
 router.post('/daily-routine/send', requirePermission('settings.edit'), salesEngineController.routineSend)
