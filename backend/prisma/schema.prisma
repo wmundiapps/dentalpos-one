@@ -3833,3 +3833,23 @@ model PriceQuote {
 
   @@index([clinicId, createdAt])
 }
+
+// Contas a pagar recebidas por e-mail (encaminhadas à caixa da clínica). Ficam "a confirmar" até alguém aprovar.
+model InboundBill {
+  id                String    @id
+  clinicId          String
+  tenantId          String
+  messageId         String?
+  fromEmail         String?
+  subject           String?
+  attachmentName    String?
+  status            String    @default("PENDING")
+  extracted         Json
+  note              String?
+  financialEntryId  String?
+  createdAt         DateTime  @default(now()) @db.Timestamp(3)
+  decidedAt         DateTime? @db.Timestamp(3)
+  decidedById       String?
+
+  @@index([clinicId, status, createdAt])
+}

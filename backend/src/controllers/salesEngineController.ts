@@ -6,6 +6,7 @@ import { growthSnapshot, loadGrowth, saveGrowth, sendGrowthDigest } from '../ser
 import { loadBudgetFollow, saveBudgetFollow, whatsappQueue, markWhatsappSent, stopBudgetFollow, processBudgetFollowUps } from '../services/budgetFollowUpService'
 import { buildRoutine, sendDailyRoutine, routineRecipients } from '../services/dailyRoutineService'
 import type { Clinic } from '../services/followUpService'
+import { approveInboundBill, loadInbound, newToken, receiveInboundBill, saveInbound } from '../services/inboundBillService'
 
 const fail = (res: Response, e: unknown, msg: string) => { console.error('Vendas:', e instanceof Error ? e.message : e); return res.status(500).json({ error: msg }) }
 const clinicOf = async (req: AuthRequest): Promise<Clinic> => {
@@ -61,4 +62,46 @@ export async function routine(req: AuthRequest, res: Response) {
 }
 export async function routineSend(req: AuthRequest, res: Response) {
   try { return res.json({ sent: await sendDailyRoutine(await clinicOf(req), { force: true }) }) } catch (e) { return fail(res, e, 'Erro ao enviar.') }
+}
+
+// ---- Contas a pagar recebidas por e-mail ----
+export async function inboundSettings(req: AuthRequest, res: Response) {
+  try {
+    const s = await loadInbound(req.user!.clinicId)
+    const base = String(process.env.PUBLIC_API_URL || 'https://api.dentalpos.com.br').replace(/\/$/, '')
+    return res.json({ enabled: s.enabled, address: s.address, webhookUrl: s.token ? `${base}/api/webhooks/inbound-bills?t=${s.token}` : '' })
+  } catch (e) { return fail(res, e, 'Erro ao carregar.') }
+}
+export async function inboundSave(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId, tenantId } = req.user!; const b = req.body || {}
+    const cur = await loadInbound(clinicId)
+    const token = cur.token && !b.rotate ? cur.token : newToken()
+    await saveInbound(clinicId, tenantId, { enabled: b.enabled === undefined ? cur.enabled : Boolean(b.enabled), address: b.address === undefined ? cur.address : String(b.address).trim().toLowerCase().slice(0, 160), token })
+    return inboundSettings(req, res)
+  } catch (e) { return fail(res, e, 'Erro ao salvar.') }
+}
+export async function inboundList(req: AuthRequest, res: Response) {
+  try {
+    const status = String(req.query.status || 'PENDING')
+    const rows = await prisma.inboundBill.findMany({ where: { clinicId: req.user!.clinicId, ...(status === 'ALL' ? {} : { status }) }, orderBy: { createdAt: 'desc' }, take: 100 })
+    return res.json({ rows })
+  } catch (e) { return fail(res, e, 'Erro ao listar.') }
+}
+export async function inboundApprove(req: AuthRequest, res: Response) {
+  try { const e = await approveInboundBill(req.user!.clinicId, req.user!.tenantId, req.user!.id, String(req.params.id), req.body || {}); return res.json({ entryId: e.id }) }
+  catch (e: any) { if (e?.status) return res.status(e.status).json({ error: e.message }); return fail(res, e, 'Erro ao lançar a conta.') }
+}
+export async function inboundDiscard(req: AuthRequest, res: Response) {
+  try {
+    const r = await prisma.inboundBill.updateMany({ where: { id: String(req.params.id), clinicId: req.user!.clinicId, status: 'PENDING' }, data: { status: 'DISCARDED', decidedAt: new Date(), decidedById: req.user!.id } })
+    return res.json({ ok: r.count > 0 })
+  } catch (e) { return fail(res, e, 'Erro ao descartar.') }
+}
+export async function inboundWebhook(req: any, res: Response) {
+  try {
+    const t = String(req.query.t || req.headers['x-inbound-token'] || '')
+    const r = await receiveInboundBill(t, req.body)
+    return res.status(r.status).json({ ok: r.ok, reason: r.reason })
+  } catch (e) { console.error('Webhook de contas por e-mail:', e instanceof Error ? e.message : e); return res.status(500).json({ ok: false }) }
 }

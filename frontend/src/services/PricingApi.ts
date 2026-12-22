@@ -51,3 +51,13 @@ export const SalesApi = {
   routine: () => call<{ date: string; sections: RoutineSection[]; recipients: string }>("/daily-routine"),
   routineSend: () => call<{ sent: boolean }>("/daily-routine/send", "POST"),
 };
+
+export type InboundExtracted = { isBill: boolean; payee: string; description: string; amount: number | null; dueDate: string | null; digitableLine: string | null; documentNumber: string | null; category: string };
+export type InboundBill = { id: string; fromEmail: string | null; subject: string | null; attachmentName: string | null; status: string; extracted: InboundExtracted; note: string | null; createdAt: string };
+export const InboundApi = {
+  settings: () => call<{ enabled: boolean; address: string; webhookUrl: string }>("/inbound-bills/settings"),
+  saveSettings: (b: unknown) => call<{ enabled: boolean; address: string; webhookUrl: string }>("/inbound-bills/settings", "PUT", b),
+  list: (status = "PENDING") => call<{ rows: InboundBill[] }>(`/inbound-bills?status=${status}`),
+  approve: (id: string, b: unknown) => call<{ entryId: string }>(`/inbound-bills/${id}/approve`, "POST", b),
+  discard: (id: string) => call<{ ok: boolean }>(`/inbound-bills/${id}/discard`, "POST"),
+};
