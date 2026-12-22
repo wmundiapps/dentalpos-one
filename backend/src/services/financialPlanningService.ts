@@ -50,6 +50,7 @@ export async function ensureRecurringEntries(clinicId: string, tenantId: string)
     recurringBillId: b.id, recurrenceKey: o.key, autoDebit: b.autoDebit, recurrence: b.frequency,
     installment: b.occurrences ? o.seq : null, installments: b.occurrences || null,
     costCenterId: b.costCenterId, accountingAccountId: b.accountingAccountId,
+    ...(b.issuerEntity ? { issuerEntity: b.issuerEntity } : {}),
     notes: b.amountIsVariable ? VARIABLE_NOTE : b.notes,
   })
   let created = 0
