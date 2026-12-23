@@ -12,6 +12,7 @@ import { processBudgetFollowUps } from './budgetFollowUpService'
 import { sendGrowthDigest } from './growthService'
 import { sendDailyRoutine } from './dailyRoutineService'
 import { processWinback } from './winbackService'
+import { processMarket } from './marketService'
 
 // Acompanhamento de pacientes sem agendar e de pacientes devendo:
 // - lista semanal por e-mail (segunda-feira) e nos painéis da recepção e clínico;
@@ -483,5 +484,6 @@ export async function processFollowUps(now = new Date()) {
     }
     // Série de retorno (22/12/2026): contas com a oferta exclusiva; isolada dos relatórios acima.
     await processWinback(now).catch((e) => console.error('Série de retorno:', e))
+    await processMarket(now).catch((e) => console.error('Mercado:', e))
   } finally { running = false }
 }

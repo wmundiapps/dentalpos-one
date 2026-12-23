@@ -13,6 +13,7 @@ const InboundBills = lazy(() => import("../pages/InboundBills"));
 const Growth = lazy(() => import("../pages/Growth"));
 const DailyRoutine = lazy(() => import("../pages/DailyRoutine"));
 const PriceTable = lazy(() => import("../pages/PriceTable"));
+const Market = lazy(() => import("../pages/Market"));
 const CondoSplit = lazy(() => import("../pages/CondoSplit"));
 const Accounting = lazy(() => import("../pages/Accounting"));
 const Agenda = lazy(() => import("../pages/Agenda"));
@@ -242,6 +243,7 @@ export default function AppRoutes() {
       <Route path="/clube" element={<Club />} />
       <Route path="/offsmart" element={<Offsmart />} />
       <Route path="/tabela-precos" element={<PriceTable />} />
+      <Route path="/mercado" element={<Market />} />
       <Route path="/contas-por-email" element={<InboundBills />} />
       <Route path="/crescimento" element={<Growth />} />
       <Route path="/rotina-diaria" element={<DailyRoutine />} />
