@@ -3856,3 +3856,70 @@ model InboundBill {
 
   @@index([clinicId, status, createdAt])
 }
+
+// Mercado CompletoDonto (23/12/2026): classificados de consultório e banco de empregos, por assinatura (sem marketplace).
+model MarketListing {
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  kind         String   // CONSULTORIO_VENDA | CONSULTORIO_LOCACAO
+  title        String
+  description  String
+  city         String
+  state        String
+  priceCents   Int
+  rentUnit     String?  // DIA | HORA | MES (só locação)
+  contactName  String
+  contactPhone String?
+  status       String   @default("ATIVO") // ATIVO | PAUSADO | VENDIDO | REMOVIDO
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([kind, status, state, city])
+  @@index([clinicId, createdAt])
+}
+
+model MarketJobProfile {
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  name         String
+  email        String
+  whatsapp     String
+  city         String
+  state        String
+  role         String   // cargo pretendido
+  experience   String?
+  years        Int      @default(0)
+  council      String?
+  availability String?
+  visible      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role, state, city])
+  @@index([clinicId])
+}
+
+model MarketJobOpening {
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  role         String
+  title        String
+  description  String
+  city         String
+  state        String
+  contract     String?  // CLT | PJ | TEMPORARIO | ESTAGIO
+  contactName  String
+  contactEmail String
+  status       String   @default("ABERTA") // ABERTA | PREENCHIDA | REMOVIDA
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role, status, state, city])
+  @@index([clinicId, createdAt])
+}

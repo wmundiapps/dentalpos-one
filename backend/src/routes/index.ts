@@ -108,6 +108,7 @@ import * as financialAlertResolutionController from '../controllers/financialAle
 import * as operationalAlertResolutionController from '../controllers/operationalAlertResolutionController'
 import { prospectPublicRouter, prospectAdminRouter } from './prospectRoutes'
 import * as reportController5787 from '../controllers/reportController5787'
+import * as marketController from '../controllers/marketController'
 
 const router = Router()
 
@@ -139,6 +140,8 @@ router.get('/billing/code', subscriptionController.trialCode)
 router.post('/billing/signup', subscriptionController.signup)
 router.get('/billing/captcha', quickSignupController.captcha)
 router.post('/billing/quick-signup', quickSignupController.quickSignup)
+router.get('/public/market/openings', marketController.publicOpenings)
+router.post('/public/market/candidate', marketController.publicCandidate)
 router.post('/auth/ticket-login', quickSignupController.ticketLogin)
 router.get('/demo/config', demoController.config)
 router.post('/demo/register', demoController.register)
@@ -264,6 +267,20 @@ router.get('/inbound-bills/settings', requirePermission('finance.payables'), sal
 router.put('/inbound-bills/settings', requirePermission('settings.edit'), salesEngineController.inboundSave)
 router.post('/inbound-bills/:id/approve', requirePermission('finance.payables'), salesEngineController.inboundApprove)
 router.post('/inbound-bills/:id/discard', requirePermission('finance.payables'), salesEngineController.inboundDiscard)
+// Mercado CompletoDonto (23/12/2026): classificados de consultório e banco de empregos, por assinatura
+router.get('/market/overview', marketController.overview)
+router.post('/market/checkout', marketController.checkout)
+router.get('/market/listings', marketController.listings)
+router.get('/market/listings/mine', marketController.myListings)
+router.post('/market/listings', marketController.createListing)
+router.put('/market/listings/:id/status', marketController.listingStatus)
+router.get('/market/jobs/profile', marketController.myProfile)
+router.put('/market/jobs/profile', marketController.saveProfile)
+router.get('/market/jobs/profiles', marketController.profiles)
+router.post('/market/jobs/profiles/:id/contact', marketController.profileContact)
+router.get('/market/jobs/openings', marketController.openings)
+router.post('/market/jobs/openings', marketController.createOpening)
+router.post('/market/jobs/openings/:id/apply', marketController.applyOpening)
 router.get('/growth', requirePermission('finance.view'), salesEngineController.growth)
 router.put('/growth/settings', requirePermission('settings.edit'), salesEngineController.saveGrowthSettings)
 router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)

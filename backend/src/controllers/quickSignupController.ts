@@ -25,7 +25,7 @@ export function captcha(_req: Request, res: Response) {
   return res.json({ question: `${a} + ${b}`, token })
 }
 
-function checkCaptcha(token: unknown, answer: unknown) {
+export function checkCaptcha(token: unknown, answer: unknown) {
   try {
     const p = jwt.verify(String(token || ''), jwtSecret()) as { k?: string; s?: number; j?: string; iat?: number }
     if (p.k !== 'cap' || !p.j || usedChallenges.has(p.j)) return false

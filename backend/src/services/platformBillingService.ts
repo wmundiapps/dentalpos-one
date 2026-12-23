@@ -96,6 +96,14 @@ export async function handlePlatformWebhook(body: any) {
     return handleSubscriptionWebhook(body)
   }
   const ref = String(payment?.externalReference || "")
+  // Assinatura do Mercado CompletoDonto (pagamento avulso, referencia mkt:<clinica>:<plano>).
+  if (ref.startsWith("mkt:")) {
+    if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED") {
+      const { activateFromPayment } = await import("./marketService")
+      return activateFromPayment(payment)
+    }
+    return { handled: true }
+  }
   if (!ref.startsWith("credit:")) return { handled: false, reason: "NAO_E_CREDITO" }
 
   const purchase = await prisma.creditPurchase.findFirst({ where: { id: ref.slice(7) } })
