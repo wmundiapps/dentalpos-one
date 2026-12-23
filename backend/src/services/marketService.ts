@@ -54,7 +54,19 @@ export async function prices(clinicId: string) {
   const f = disc ? 1 - SUBSCRIBER_DISCOUNT : 1
   return { subscriberDiscount: disc, SEMESTRAL: Math.round(PLANS.SEMESTRAL.price * f * 100) / 100, ANUAL: Math.round(PLANS.ANUAL.price * f * 100) / 100 }
 }
+// Decisão de 23/12/2026: o Mercado é GRATUITO para quem usa o CompletoDonto (assinatura ATIVA ou teste de 30 dias vigente).
+// Os planos pagos (semestral/anual) ficam para quem não tem conta de clínica ativa no CompletoDonto. A cota mensal (2+2) vale para todos.
+export async function hasFreeAccess(clinicId: string) {
+  const s = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true, trialEndsAt: true, asaasSubscriptionId: true } }).catch(() => null)
+  if (!s) return false
+  if (s.status === 'ATIVA') return true
+  return s.status === 'TESTE' && (Boolean(s.asaasSubscriptionId) || s.trialEndsAt.getTime() > Date.now())
+}
 export async function planOf(clinicId: string) {
+  // Decisão final de 23/12/2026: gratuito para TODOS (assinantes e público geral). Cobrança desligada; só vale a cota mensal.
+  return { active: true, until: null as Date | null, plan: 'GRATIS' as string | null }
+}
+async function legacyPlanOf(clinicId: string) {
   const { enabled, meta } = await loadMeta(clinicId)
   const until = meta.until ? new Date(meta.until) : null
   return { active: Boolean(enabled && until && until.getTime() > Date.now()), until, plan: meta.plan || null }
@@ -96,6 +108,7 @@ export async function overview(u: { clinicId: string }) {
 }
 
 export async function checkout(u: { clinicId: string }, b: any) {
+  if (b) throw new MarketError('O Mercado é gratuito. Não há pagamento a fazer.', 410)
   const key = t(b.plan, 10).toUpperCase() as keyof typeof PLANS
   if (!PLANS[key]) throw new MarketError('Escolha o plano semestral ou anual.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { cnpj: true } })
@@ -296,8 +309,8 @@ const announce = (full: boolean) => [
   '• Classificados: anuncie a venda ou a locação do seu consultório (por dia, hora ou mês) e encontre o espaço que procura.',
   '• Banco de empregos: publique vagas e veja currículos simplificados de auxiliares, dentistas, protéticos, marketing, administração e contabilidade.',
   '',
-  `Plano semestral: ${brl(PLANS.SEMESTRAL.price)} (6 meses) ou anual: ${brl(PLANS.ANUAL.price)} (uma vez só). Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
-  full ? `Assinante do CompletoDonto paga 50%: ${brl(PLANS.SEMESTRAL.price / 2)} no semestre ou ${brl(PLANS.ANUAL.price / 2)} no ano.` : 'Assinantes do CompletoDonto têm 50% de desconto.',
+  `O Mercado é GRATUITO para todos. Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
+  full ? 'Sua conta já está liberada, é só entrar e usar.' : 'Sua conta de teste também já está liberada.',
   'Currículo para quem procura emprego é grátis. Ver os anúncios também é grátis.',
   '',
   'Acesse: https://app.completodonto.com.br (menu Mercado).',
