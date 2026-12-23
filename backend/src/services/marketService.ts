@@ -1,40 +1,29 @@
 import { prisma } from '../lib/prisma'
 import { brtDay, sendMail } from './followUpService'
+import { call, ensureCustomer } from './platformBillingService'
 
-// Mercado CompletoDonto (decisão de 23/12/2026): classificados, materiais com pagamento retido e banco de empregos.
-// REGRAS DE SEGURANÇA (não afrouxar sem o Robson):
-//  - Material só é vendido pelo sistema: o anúncio NÃO mostra contato, nada de combinar pagamento por fora.
-//  - Pedido exige CPF/CNPJ dos dois lados, aceite dos termos pelos dois e pagamento retido (Mercado Pago na conta da plataforma).
-//  - O dinheiro só é liberado ao vendedor por um administrador da plataforma, depois de: pagamento aprovado + envio com rastreio
-//    + entrega confirmada pelo comprador + sem disputa. Nunca automático.
-//  - O texto dos termos é RASCUNHO até o Robson e a Dra. Roberta aprovarem (MARKET_TERMS_APPROVED=true). Sem isso, não abre pedido.
+// Mercado CompletoDonto (decisão do Robson, 23/12/2026): classificados de consultório (venda e locação) e banco de empregos.
+// SEM marketplace, SEM retenção de pagamento e SEM comissão: só a assinatura.
+//   Semestral R$ 100 (6 meses) ou anual R$ 190 (uma vez só). Cada mês: até 2 anúncios e 2 vagas.
+//   Assinante do CompletoDonto (status ATIVA) paga 50% (R$ 50 ou R$ 95).
+// O plano fica na flag MARKET_ACCESS (metadata: until, plan, paymentIds, ...), sem tabela nova.
+// A cobrança é um pagamento avulso no Asaas (Pix, boleto ou cartão) com externalReference `mkt:<clinicId>:<PLANO>`;
+// o webhook da plataforma chama `activateFromPayment` quando o Asaas confirma.
 
-export const FEE_PCT = 10
-export const TERMS_VERSION = 'RASCUNHO-2026-12-23'
 export const OWNER_EMAIL = 'contato@dentalpos.com.br'
-const DEFAULT_ADMIN_CLINICS = 'cmu2rt54z0001nta95jn2544c'
-export const MARKET_MIN_DAYS = 90
-export const MARKET_PRICE = 19.9
-
-export const TERMS_TEXT = [
-  'TERMOS DO MERCADO COMPLETODONTO (RASCUNHO, aguardando aprovação do Robson e da Dra. Roberta).',
-  '1. O CompletoDonto atua somente como intermediador do negócio e do pagamento. Não é vendedor, comprador, transportador, fabricante nem fiscal da mercadoria.',
-  '2. O CompletoDonto não tem responsabilidade fiscal pela emissão de nota fiscal da compra e venda. A emissão de nota fiscal e o recolhimento de tributos da venda são do vendedor, conforme a lei. A taxa de intermediação de 10% do valor da venda é cobrada pelo CompletoDonto sobre o serviço de intermediação.',
-  '3. O pagamento fica retido até o vendedor enviar a mercadoria com código de rastreio e o comprador confirmar o recebimento. Nada é liberado antes de conferir as duas partes.',
-  '4. Comprador e vendedor declaram que os dados informados (nome, CPF ou CNPJ) são verdadeiros e que são responsáveis pela procedência, pela descrição e pelo estado do produto e pela guarda do que for enviado.',
-  '5. É proibido combinar pagamento ou entrega fora do sistema. Quem tentar pode ter a conta suspensa e o valor retido para apuração.',
-  '6. Em caso de disputa, o valor permanece retido até a análise do CompletoDonto, que pode devolver ao comprador ou liberar ao vendedor com base nas provas apresentadas.',
-].join('\n')
-
+export const PLANS = { SEMESTRAL: { months: 6, price: 100, label: 'Semestral (6 meses)' }, ANUAL: { months: 12, price: 190, label: 'Anual (12 meses)' } } as const
+export const SUBSCRIBER_DISCOUNT = 0.5
+export const MONTHLY_ADS = 2
+export const MONTHLY_JOBS = 2
 export const ROLES = ['AUXILIAR', 'DENTISTA', 'PROTETICO', 'MARKETING', 'ADMINISTRACAO', 'CONTABILIDADE']
-export const ORDER_FLOW = ['AGUARDANDO_ACEITE', 'AGUARDANDO_PAGAMENTO', 'PAGO_RETIDO', 'ENVIADO', 'ENTREGA_CONFIRMADA', 'LIBERADO']
+const KEY = 'MARKET_ACCESS'
 
 export class MarketError extends Error { constructor(message: string, public status = 400) { super(message) } }
 const t = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
-
-export const termsApproved = () => String(process.env.MARKET_TERMS_APPROVED || '').toLowerCase() === 'true'
-export const isAdminClinic = (clinicId: string) => String(process.env.MARKET_ADMIN_CLINIC_IDS || DEFAULT_ADMIN_CLINICS).split(',').map((s) => s.trim()).includes(clinicId)
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const dmy = (d: Date) => new Date(d.getTime() - 3 * 3600000).toISOString().slice(0, 10).split('-').reverse().join('/')
+const monthStartBR = (now = new Date()) => { const b = new Date(now.getTime() - 3 * 3600000); return new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), 1, 3)) }
 
 export function validDoc(raw: unknown) {
   const d = digits(raw)
@@ -43,26 +32,48 @@ export function validDoc(raw: unknown) {
   return d
 }
 
-// ---------- acesso ----------
-export async function marketAccess(clinicId: string): Promise<{ allowed: boolean; via: string | null; minUntil?: string | null }> {
-  const now = Date.now()
-  const sub = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true, accessUntil: true, asaasSubscriptionId: true, trialEndsAt: true } }).catch(() => null)
-  if (sub) {
-    const blocked = (sub.status === 'CANCELADA' && sub.accessUntil && sub.accessUntil.getTime() < now) || (sub.status === 'TESTE' && !sub.asaasSubscriptionId && sub.trialEndsAt.getTime() < now) || sub.status === 'PENDENTE'
-    if (!blocked) return { allowed: true, via: 'COMPLETODONTO' }
-  } else if (isAdminClinic(clinicId)) return { allowed: true, via: 'COMPLETODONTO' }
-  const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: 'MARKET_ACCESS' } } }).catch(() => null)
-  const m = (f?.metadata || {}) as { until?: string; minUntil?: string }
-  if (f?.enabled && (!m.until || new Date(m.until).getTime() > now)) return { allowed: true, via: 'ASSINATURA_MERCADO', minUntil: m.minUntil || null }
-  return { allowed: false, via: null }
+// ---------- plano e preços ----------
+type Meta = { until?: string; plan?: string; paidAt?: string; paymentIds?: string[]; renewalNoticeFor?: string; announced?: boolean }
+async function loadMeta(clinicId: string): Promise<{ enabled: boolean; meta: Meta }> {
+  const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: KEY } } }).catch(() => null)
+  return { enabled: Boolean(f?.enabled), meta: (f?.metadata || {}) as Meta }
 }
-export async function requireAccess(clinicId: string) {
-  const a = await marketAccess(clinicId)
-  if (!a.allowed) throw new MarketError('O Mercado é liberado para quem assina o CompletoDonto ou a assinatura avulsa do Mercado.', 403)
-  return a
+async function saveMeta(clinicId: string, tenantId: string, meta: Meta, enabled = true) {
+  await prisma.tenantFeatureFlag.upsert({
+    where: { clinicId_key: { clinicId, key: KEY } },
+    update: { enabled, metadata: meta as never },
+    create: { clinicId, tenantId, key: KEY, enabled, rolloutStage: 'GA', metadata: meta as never },
+  })
+}
+export async function isSubscriber(clinicId: string) {
+  const s = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true } }).catch(() => null)
+  return s?.status === 'ATIVA'
+}
+export async function prices(clinicId: string) {
+  const disc = await isSubscriber(clinicId)
+  const f = disc ? 1 - SUBSCRIBER_DISCOUNT : 1
+  return { subscriberDiscount: disc, SEMESTRAL: Math.round(PLANS.SEMESTRAL.price * f * 100) / 100, ANUAL: Math.round(PLANS.ANUAL.price * f * 100) / 100 }
+}
+export async function planOf(clinicId: string) {
+  const { enabled, meta } = await loadMeta(clinicId)
+  const until = meta.until ? new Date(meta.until) : null
+  return { active: Boolean(enabled && until && until.getTime() > Date.now()), until, plan: meta.plan || null }
+}
+export async function usage(clinicId: string) {
+  const from = monthStartBR()
+  const [ads, jobs] = await Promise.all([
+    prisma.marketListing.count({ where: { clinicId, createdAt: { gte: from } } }),
+    prisma.marketJobOpening.count({ where: { clinicId, createdAt: { gte: from } } }),
+  ])
+  return { ads, jobs, adsLimit: MONTHLY_ADS, jobsLimit: MONTHLY_JOBS }
+}
+async function requirePlan(clinicId: string) {
+  const p = await planOf(clinicId)
+  if (!p.active) throw new MarketError('Para publicar e ver contatos, assine o plano do Mercado (semestral ou anual).', 403)
+  return p
 }
 
-// ---------- e-mails: aos envolvidos, com cópia ao dono ----------
+// ---------- e-mails: às partes, com cópia ao dono ----------
 async function adminEmail(clinicId: string) {
   const u = await prisma.user.findFirst({ where: { clinicId, role: 'ADMIN', isActive: true }, select: { email: true, firstName: true }, orderBy: { createdAt: 'asc' } })
   return u ? { email: String(u.email).trim().toLowerCase(), name: u.firstName } : null
@@ -77,39 +88,79 @@ async function notify(clinicIds: string[], subject: string, lines: string[]) {
   }
   await sendMail(OWNER_EMAIL, `[Cópia] ${subject}`, [...lines, '', `Enviado para: ${[...sent].join(', ') || '(ninguém com e-mail)'}`].join('\n')).catch(() => false)
 }
-const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-// ---------- anúncios ----------
-const KINDS = ['CONSULTORIO_VENDA', 'CONSULTORIO_LOCACAO', 'MATERIAL']
-const CONTACT_RE = /(\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4})|@|whats|zap|pix|telegram|t\.me|https?:|www\./i
+// ---------- visão geral e cobrança ----------
+export async function overview(u: { clinicId: string }) {
+  const [plan, pr, use] = await Promise.all([planOf(u.clinicId), prices(u.clinicId), usage(u.clinicId)])
+  return { plan: { active: plan.active, until: plan.until?.toISOString() || null, plan: plan.plan }, prices: pr, usage: use, roles: ROLES, plans: PLANS }
+}
+
+export async function checkout(u: { clinicId: string }, b: any) {
+  const key = t(b.plan, 10).toUpperCase() as keyof typeof PLANS
+  if (!PLANS[key]) throw new MarketError('Escolha o plano semestral ou anual.')
+  const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { cnpj: true } })
+  let doc = validDoc(clinic?.cnpj)
+  if (!doc) {
+    doc = validDoc(b.cpfCnpj)
+    if (!doc) throw new MarketError('Informe o CPF ou CNPJ de quem vai pagar.')
+    const dup = await prisma.clinic.findFirst({ where: { cnpj: doc, id: { not: u.clinicId } }, select: { id: true } })
+    if (dup) throw new MarketError('Este CPF/CNPJ já está em outra conta. Fale com o suporte.', 409)
+    await prisma.clinic.update({ where: { id: u.clinicId }, data: { cnpj: doc } })
+  }
+  const price = (await prices(u.clinicId))[key]
+  const customer = await ensureCustomer(u.clinicId)
+  const due = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  const pay = await call('/payments', {
+    method: 'POST',
+    body: JSON.stringify({ customer, billingType: 'UNDEFINED', value: price, dueDate: due, description: `Mercado CompletoDonto - ${PLANS[key].label}`, externalReference: `mkt:${u.clinicId}:${key}` }),
+  })
+  await notify([u.clinicId], `Pagamento do Mercado gerado: ${PLANS[key].label}`, [`Plano: ${PLANS[key].label}`, `Valor: ${brl(price)}`, 'Pague pelo link (Pix, boleto ou cartão). O acesso é liberado assim que o pagamento for confirmado.', pay.invoiceUrl ? `Link: ${pay.invoiceUrl}` : ''])
+  return { url: String(pay.invoiceUrl || ''), value: price }
+}
+
+// Chamado pelo webhook da plataforma (Asaas) quando o pagamento `mkt:` é confirmado. Idempotente.
+export async function activateFromPayment(payment: any) {
+  const ref = String(payment?.externalReference || '')
+  const [, clinicId, planKey] = ref.split(':')
+  const plan = PLANS[planKey as keyof typeof PLANS]
+  const paymentId = String(payment?.id || '')
+  if (!clinicId || !plan || !paymentId) return { handled: false, reason: 'REFERENCIA_INVALIDA' }
+  const clinic = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { id: true, tenantId: true, name: true } })
+  if (!clinic) return { handled: false, reason: 'CLINICA_NAO_ENCONTRADA' }
+  const { meta } = await loadMeta(clinicId)
+  const ids = Array.isArray(meta.paymentIds) ? meta.paymentIds : []
+  if (ids.includes(paymentId)) return { handled: true, repetido: true }
+  const base = meta.until && new Date(meta.until).getTime() > Date.now() ? new Date(meta.until) : new Date()
+  const until = new Date(base); until.setMonth(until.getMonth() + plan.months)
+  await saveMeta(clinicId, clinic.tenantId, { ...meta, until: until.toISOString(), plan: planKey, paidAt: new Date().toISOString(), paymentIds: [...ids, paymentId].slice(-20) })
+  await notify([clinicId], 'Mercado liberado: pagamento confirmado', [`Plano: ${plan.label}`, `Válido até ${dmy(until)}.`, `Por mês: até ${MONTHLY_ADS} anúncios de consultório e ${MONTHLY_JOBS} vagas de trabalho. Currículos e contatos liberados.`, 'Acesse pelo menu Mercado.'])
+  return { handled: true }
+}
+
+// ---------- classificados de consultório ----------
+const KINDS = ['CONSULTORIO_VENDA', 'CONSULTORIO_LOCACAO']
 
 export async function createListing(u: { id: string; clinicId: string; tenantId: string }, b: any) {
-  await requireAccess(u.clinicId)
+  await requirePlan(u.clinicId)
+  const use = await usage(u.clinicId)
+  if (use.ads >= MONTHLY_ADS) throw new MarketError(`Você já publicou os ${MONTHLY_ADS} anúncios deste mês. Eles voltam no mês que vem.`, 409)
   const kind = t(b.kind, 30)
-  if (!KINDS.includes(kind)) throw new MarketError('Tipo de anúncio inválido.')
+  if (!KINDS.includes(kind)) throw new MarketError('Escolha venda ou locação de consultório.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 5 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição (mínimo 20 letras), cidade e UF.')
   const priceCents = Math.round(Number(String(b.price ?? '').replace(/\./g, '').replace(',', '.')) * 100)
   if (!(priceCents >= 100) || priceCents > 5_000_000_000) throw new MarketError('Informe um valor válido.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true } })
-  const data: any = { clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, kind, title, description, city, state, priceCents, contactName: clinic?.displayName || clinic?.name || 'Anunciante', category: t(b.category, 60) || null }
-  if (kind === 'MATERIAL') {
-    if (CONTACT_RE.test(title + ' ' + description)) throw new MarketError('Para sua segurança, não coloque telefone, e-mail, link ou "pix" no anúncio de material. A negociação é feita pelo CompletoDonto, com pagamento retido.')
-    data.condition = t(b.condition, 10) === 'USADO' ? 'USADO' : 'NOVO'
-    data.quantity = Math.min(100000, Math.max(1, Math.round(Number(b.quantity) || 1)))
-  } else {
-    data.contactPhone = t(b.contactPhone, 25) || clinic?.phone || null
-    if (kind === 'CONSULTORIO_LOCACAO') { const r = t(b.rentUnit, 5).toUpperCase(); if (!['DIA', 'HORA', 'MES'].includes(r)) throw new MarketError('Informe se a locação é por dia, hora ou mês.'); data.rentUnit = r }
-  }
+  const data: any = { clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, kind, title, description, city, state, priceCents, contactName: clinic?.displayName || clinic?.name || 'Anunciante', contactPhone: t(b.contactPhone, 25) || clinic?.phone || null }
+  if (kind === 'CONSULTORIO_LOCACAO') { const r = t(b.rentUnit, 5).toUpperCase(); if (!['DIA', 'HORA', 'MES'].includes(r)) throw new MarketError('Informe se a locação é por dia, hora ou mês.'); data.rentUnit = r }
   const row = await prisma.marketListing.create({ data })
-  await notify([u.clinicId], `Seu anúncio foi publicado: ${title}`, [`Anúncio: ${title}`, `Tipo: ${kind}`, `Valor: ${brl(priceCents)}`, `Local: ${city}/${state}`, kind === 'MATERIAL' ? 'Venda com pagamento retido: o dinheiro só é liberado depois da confirmação da entrega.' : 'Quem se interessar vai entrar em contato pelo telefone do anúncio.'])
+  await notify([u.clinicId], `Seu anúncio foi publicado: ${title}`, [`Anúncio: ${title}`, `Tipo: ${kind === 'CONSULTORIO_VENDA' ? 'Venda de consultório' : 'Locação de consultório'}`, `Valor: ${brl(priceCents / 100)}`, `Local: ${city}/${state}`, `Anúncios usados neste mês: ${use.ads + 1} de ${MONTHLY_ADS}.`])
   return row
 }
+const publicListing = (r: any, mine: boolean) => ({ id: r.id, kind: r.kind, title: r.title, description: r.description, city: r.city, state: r.state, priceCents: r.priceCents, rentUnit: r.rentUnit, status: r.status, contactName: r.contactName, contactPhone: r.contactPhone, createdAt: r.createdAt, mine })
 
-const publicListing = (r: any, mine: boolean) => ({ id: r.id, kind: r.kind, title: r.title, description: r.description, city: r.city, state: r.state, priceCents: r.priceCents, rentUnit: r.rentUnit, condition: r.condition, quantity: r.quantity, category: r.category, status: r.status, contactName: r.contactName, contactPhone: r.kind === 'MATERIAL' ? null : r.contactPhone, createdAt: r.createdAt, mine })
-
+// Ver os anúncios é livre para quem está logado; publicar exige o plano.
 export async function listListings(u: { clinicId: string }, q: any) {
-  await requireAccess(u.clinicId)
   const where: any = { status: 'ATIVO' }
   if (KINDS.includes(String(q.kind))) where.kind = String(q.kind)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
@@ -129,159 +180,9 @@ export async function setListingStatus(u: { clinicId: string }, id: string, stat
   return prisma.marketListing.update({ where: { id }, data: { status } })
 }
 
-// ---------- pedidos de material (pagamento retido) ----------
-const push = (tl: any, ev: string, by: string) => [...(Array.isArray(tl) ? tl : []), { at: new Date().toISOString(), ev, by }]
-
-export async function createOrder(u: { id: string; clinicId: string; tenantId: string }, b: any) {
-  await requireAccess(u.clinicId)
-  if (!termsApproved()) throw new MarketError('A compra de materiais ainda está sendo liberada: os termos aguardam aprovação. Avisaremos por e-mail.', 503)
-  const l = await prisma.marketListing.findFirst({ where: { id: t(b.listingId, 40), kind: 'MATERIAL', status: 'ATIVO' } })
-  if (!l) throw new MarketError('Anúncio não encontrado ou já vendido.', 404)
-  if (l.clinicId === u.clinicId) throw new MarketError('Você não pode comprar o próprio anúncio.')
-  const qty = Math.min(l.quantity, Math.max(1, Math.round(Number(b.quantity) || 1)))
-  const buyerDoc = validDoc(b.buyerDoc)
-  if (!buyerDoc) throw new MarketError('Informe um CPF ou CNPJ válido para a compra.')
-  const [buyer, seller] = await Promise.all([
-    prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true } }),
-    prisma.clinic.findUnique({ where: { id: l.clinicId }, select: { name: true, displayName: true, cnpj: true } }),
-  ])
-  const sellerDoc = validDoc(seller?.cnpj)
-  if (!sellerDoc) throw new MarketError('O vendedor ainda não completou os dados fiscais (CPF/CNPJ). A compra fica bloqueada até lá.', 409)
-  const amountCents = l.priceCents * qty
-  const feeCents = Math.round(amountCents * FEE_PCT / 100)
-  const row = await prisma.marketOrder.create({ data: {
-    listingId: l.id, title: l.title, quantity: qty, amountCents, feeCents, sellerNetCents: amountCents - feeCents,
-    buyerClinicId: u.clinicId, buyerTenantId: u.tenantId, buyerUserId: u.id, sellerClinicId: l.clinicId,
-    buyerName: buyer?.displayName || buyer?.name || 'Comprador', buyerDoc, sellerName: seller?.displayName || seller?.name || 'Vendedor', sellerDoc,
-    termsVersion: TERMS_VERSION, buyerAcceptedAt: b.acceptTerms === true ? new Date() : null, timeline: push([], 'PEDIDO_CRIADO', u.id),
-  } })
-  if (b.acceptTerms !== true) return row
-  await notify([row.buyerClinicId, row.sellerClinicId], `Novo pedido: ${row.title}`, orderLines(row, ['O comprador aceitou os termos. O vendedor precisa aceitar os termos para o pagamento ser aberto.']))
-  return row
-}
-function orderLines(o: any, extra: string[] = []) {
-  return [`Pedido: ${o.id}`, `Produto: ${o.title} (x${o.quantity})`, `Valor: ${brl(o.amountCents)} • taxa de intermediação ${FEE_PCT}%: ${brl(o.feeCents)} • líquido ao vendedor: ${brl(o.sellerNetCents)}`, `Comprador: ${o.buyerName}`, `Vendedor: ${o.sellerName}`, `Situação: ${o.status}`, ...extra]
-}
-
-async function loadOrder(id: string) {
-  const o = await prisma.marketOrder.findUnique({ where: { id } })
-  if (!o) throw new MarketError('Pedido não encontrado.', 404)
-  return o
-}
-const side = (o: any, clinicId: string) => (o.buyerClinicId === clinicId ? 'BUYER' : o.sellerClinicId === clinicId ? 'SELLER' : null)
-
-export async function myOrders(u: { clinicId: string }) {
-  const rows = await prisma.marketOrder.findMany({ where: { OR: [{ buyerClinicId: u.clinicId }, { sellerClinicId: u.clinicId }] }, orderBy: { createdAt: 'desc' }, take: 100 })
-  return rows.map((o) => ({ ...o, role: side(o, u.clinicId), buyerDoc: o.buyerClinicId === u.clinicId ? o.buyerDoc : undefined, sellerDoc: o.sellerClinicId === u.clinicId ? o.sellerDoc : undefined }))
-}
-export async function adminOrders() {
-  return prisma.marketOrder.findMany({ where: { status: { in: ['PAGO_RETIDO', 'ENVIADO', 'ENTREGA_CONFIRMADA', 'DISPUTA', 'LIBERADO', 'REEMBOLSADO'] } }, orderBy: { updatedAt: 'desc' }, take: 100 })
-}
-
-export async function acceptTerms(u: { id: string; clinicId: string }, id: string) {
-  if (!termsApproved()) throw new MarketError('Termos ainda não aprovados.', 503)
-  const o = await loadOrder(id); const s = side(o, u.clinicId)
-  if (!s) throw new MarketError('Pedido não encontrado.', 404)
-  if (o.status !== 'AGUARDANDO_ACEITE') throw new MarketError('Este pedido já passou desta etapa.')
-  const data: any = s === 'BUYER' ? { buyerAcceptedAt: o.buyerAcceptedAt || new Date() } : { sellerAcceptedAt: o.sellerAcceptedAt || new Date() }
-  const both = (data.buyerAcceptedAt || o.buyerAcceptedAt) && (data.sellerAcceptedAt || o.sellerAcceptedAt)
-  let paymentUrl: string | null = null, paymentRef: string | null = null
-  if (both) { const p = await createPayment(o); paymentUrl = p.url; paymentRef = p.ref; data.status = 'AGUARDANDO_PAGAMENTO'; data.paymentUrl = paymentUrl; data.paymentRef = paymentRef }
-  data.timeline = push(o.timeline, s === 'BUYER' ? 'COMPRADOR_ACEITOU_TERMOS' : 'VENDEDOR_ACEITOU_TERMOS', u.id)
-  const row = await prisma.marketOrder.update({ where: { id }, data })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Pedido ${both ? 'pronto para pagamento' : 'aguardando o aceite'}: ${row.title}`, orderLines(row, both ? [paymentUrl ? 'O comprador já pode pagar. O dinheiro fica retido até a entrega ser confirmada.' : 'Aceite concluído. O link de pagamento será enviado assim que o Mercado Pago estiver configurado.'] : ['Falta o aceite da outra parte.']))
-  return row
-}
-
-// Pagamento: Mercado Pago, na conta da plataforma (dinheiro fica retido aqui até a liberação).
-async function createPayment(o: any): Promise<{ url: string | null; ref: string | null }> {
-  const token = String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim()
-  if (!token) return { url: null, ref: null }
-  const base = String(process.env.API_PUBLIC_URL || 'https://api.completodonto.com.br').replace(/\/$/, '')
-  try {
-    const r = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: [{ id: o.id, title: `Mercado CompletoDonto: ${o.title}`.slice(0, 120), quantity: 1, currency_id: 'BRL', unit_price: o.amountCents / 100 }], external_reference: o.id, notification_url: `${base}/api/webhooks/mercadopago`, statement_descriptor: 'COMPLETODONTO' }),
-    })
-    const d: any = await r.json().catch(() => ({}))
-    if (!r.ok || !d.init_point) { console.error('Mercado Pago:', r.status, JSON.stringify(d).slice(0, 200)); return { url: null, ref: null } }
-    return { url: String(d.init_point), ref: String(d.id) }
-  } catch (e) { console.error('Mercado Pago:', e instanceof Error ? e.message : e); return { url: null, ref: null } }
-}
-
-// Webhook: nunca confia no corpo; consulta o pagamento no Mercado Pago e confere pedido e valor.
-export async function handleMercadoPagoWebhook(body: any, query: any) {
-  const token = String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim()
-  const id = String(body?.data?.id || query?.['data.id'] || query?.id || '').replace(/\D/g, '')
-  if (!token || !id) return { ok: false }
-  const r = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, { headers: { Authorization: `Bearer ${token}` } })
-  if (!r.ok) return { ok: false }
-  const p: any = await r.json().catch(() => ({}))
-  const o = p.external_reference ? await prisma.marketOrder.findUnique({ where: { id: String(p.external_reference) } }) : null
-  if (!o || o.status !== 'AGUARDANDO_PAGAMENTO') return { ok: true }
-  if (p.status !== 'approved' || p.currency_id !== 'BRL' || Math.round(Number(p.transaction_amount) * 100) !== o.amountCents) return { ok: true }
-  const row = await prisma.marketOrder.update({ where: { id: o.id }, data: { status: 'PAGO_RETIDO', paidAt: new Date(), paymentRef: String(id), timeline: push(o.timeline, 'PAGAMENTO_APROVADO_RETIDO', 'mercadopago') } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Pagamento recebido e retido: ${row.title}`, orderLines(row, ['VENDEDOR: já pode enviar a mercadoria e informar o código de rastreio no sistema.', 'COMPRADOR: seu dinheiro está retido e só será liberado ao vendedor depois que você confirmar o recebimento.']))
-  return { ok: true }
-}
-
-export async function ship(u: { id: string; clinicId: string }, id: string, tracking: unknown) {
-  const o = await loadOrder(id)
-  if (side(o, u.clinicId) !== 'SELLER') throw new MarketError('Só o vendedor informa o envio.', 403)
-  if (o.status !== 'PAGO_RETIDO') throw new MarketError('O envio só pode ser informado depois do pagamento retido.')
-  const code = t(tracking, 60)
-  if (code.length < 4) throw new MarketError('Informe o código de rastreio.')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'ENVIADO', trackingCode: code, shippedAt: new Date(), timeline: push(o.timeline, 'ENVIADO', u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Mercadoria enviada: ${row.title}`, orderLines(row, [`Código de rastreio: ${code}`, 'COMPRADOR: ao receber, confirme o recebimento no sistema (ou abra uma disputa se algo estiver errado).']))
-  return row
-}
-export async function confirmDelivery(u: { id: string; clinicId: string }, id: string) {
-  const o = await loadOrder(id)
-  if (side(o, u.clinicId) !== 'BUYER') throw new MarketError('Só o comprador confirma o recebimento.', 403)
-  if (o.status !== 'ENVIADO') throw new MarketError('A confirmação só vale depois do envio.')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'ENTREGA_CONFIRMADA', buyerConfirmedAt: new Date(), timeline: push(o.timeline, 'ENTREGA_CONFIRMADA', u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Entrega confirmada: ${row.title}`, orderLines(row, ['O CompletoDonto vai conferir os dados das duas partes e liberar o valor ao vendedor.']))
-  return row
-}
-export async function dispute(u: { id: string; clinicId: string }, id: string, note: unknown) {
-  const o = await loadOrder(id)
-  if (!side(o, u.clinicId)) throw new MarketError('Pedido não encontrado.', 404)
-  if (!['PAGO_RETIDO', 'ENVIADO', 'ENTREGA_CONFIRMADA'].includes(o.status)) throw new MarketError('Não há o que contestar neste momento.')
-  const n = t(note, 1000)
-  if (n.length < 10) throw new MarketError('Explique o problema (mínimo 10 letras).')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'DISPUTA', disputeNote: n, timeline: push(o.timeline, `DISPUTA_ABERTA_${side(o, u.clinicId)}`, u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Disputa aberta: ${row.title}`, orderLines(row, [`Motivo: ${n}`, 'O valor continua retido até a análise do CompletoDonto.']))
-  return row
-}
-export async function cancelOrder(u: { id: string; clinicId: string }, id: string) {
-  const o = await loadOrder(id)
-  if (!side(o, u.clinicId)) throw new MarketError('Pedido não encontrado.', 404)
-  if (!['AGUARDANDO_ACEITE', 'AGUARDANDO_PAGAMENTO'].includes(o.status)) throw new MarketError('Depois do pagamento só dá para abrir uma disputa.')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'CANCELADO', timeline: push(o.timeline, 'CANCELADO', u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Pedido cancelado: ${row.title}`, orderLines(row))
-  return row
-}
-// Só administrador da plataforma. Libera apenas com TUDO conferido.
-export async function release(u: { id: string; clinicId: string }, id: string) {
-  if (!isAdminClinic(u.clinicId)) throw new MarketError('Somente a administração do CompletoDonto libera valores.', 403)
-  const o = await loadOrder(id)
-  if (o.status !== 'ENTREGA_CONFIRMADA' || !o.paidAt || !o.shippedAt || !o.trackingCode || !o.buyerConfirmedAt || !o.buyerAcceptedAt || !o.sellerAcceptedAt || !validDoc(o.buyerDoc) || !validDoc(o.sellerDoc)) throw new MarketError('Só libera com pagamento, envio, entrega confirmada, aceite dos termos e CPF/CNPJ dos dois lados.')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'LIBERADO', releasedAt: new Date(), releasedById: u.id, timeline: push(o.timeline, 'LIBERADO_AO_VENDEDOR', u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Valor liberado ao vendedor: ${row.title}`, orderLines(row, [`Repasse ao vendedor (${row.sellerName}, documento ${row.sellerDoc}): ${brl(row.sellerNetCents)}.`, 'Lembrete: a nota fiscal da venda é responsabilidade do vendedor. O CompletoDonto emite nota só da taxa de intermediação.']))
-  return row
-}
-export async function refund(u: { id: string; clinicId: string }, id: string) {
-  if (!isAdminClinic(u.clinicId)) throw new MarketError('Somente a administração do CompletoDonto devolve valores.', 403)
-  const o = await loadOrder(id)
-  if (o.status !== 'DISPUTA') throw new MarketError('Só devolve pedidos em disputa.')
-  const row = await prisma.marketOrder.update({ where: { id }, data: { status: 'REEMBOLSADO', timeline: push(o.timeline, 'REEMBOLSADO_AO_COMPRADOR', u.id) } })
-  await notify([row.buyerClinicId, row.sellerClinicId], `Valor devolvido ao comprador: ${row.title}`, orderLines(row, ['A devolução é feita pelo Mercado Pago na forma de pagamento original.']))
-  return row
-}
-
 // ---------- empregos ----------
+// Currículo é grátis para quem procura emprego. Ver currículos e contatos exige o plano.
 export async function saveProfile(u: { id: string; clinicId: string; tenantId: string }, b: any) {
-  await requireAccess(u.clinicId)
   const role = t(b.role, 20).toUpperCase()
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo pretendido.')
   const name = t(b.name, 120), email = t(b.email, 160).toLowerCase(), whatsapp = digits(b.whatsapp)
@@ -298,7 +199,7 @@ export async function saveProfile(u: { id: string; clinicId: string; tenantId: s
 }
 export async function myProfile(u: { id: string; clinicId: string }) { return prisma.marketJobProfile.findFirst({ where: { clinicId: u.clinicId, userId: u.id } }) }
 export async function listProfiles(u: { clinicId: string }, q: any) {
-  await requireAccess(u.clinicId)
+  await requirePlan(u.clinicId)
   const where: any = { visible: true }
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
@@ -306,9 +207,9 @@ export async function listProfiles(u: { clinicId: string }, q: any) {
   const rows = await prisma.marketJobProfile.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 })
   return rows.map((p) => ({ id: p.id, firstName: p.name.split(' ')[0], role: p.role, city: p.city, state: p.state, years: p.years, council: p.council, availability: p.availability, experience: p.experience }))
 }
-// Contato só abre por pedido explícito; o candidato é avisado (com cópia ao dono).
+// O contato só abre por pedido explícito; o candidato é avisado (com cópia ao dono).
 export async function requestProfileContact(u: { id: string; clinicId: string }, id: string) {
-  await requireAccess(u.clinicId)
+  await requirePlan(u.clinicId)
   const p = await prisma.marketJobProfile.findFirst({ where: { id, visible: true } })
   if (!p) throw new MarketError('Currículo não encontrado.', 404)
   const c = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true } })
@@ -318,18 +219,19 @@ export async function requestProfileContact(u: { id: string; clinicId: string },
   return { name: p.name, whatsapp: p.whatsapp, email: p.email }
 }
 export async function createOpening(u: { id: string; clinicId: string; tenantId: string }, b: any) {
-  await requireAccess(u.clinicId)
+  await requirePlan(u.clinicId)
+  const use = await usage(u.clinicId)
+  if (use.jobs >= MONTHLY_JOBS) throw new MarketError(`Você já publicou as ${MONTHLY_JOBS} vagas deste mês. Elas voltam no mês que vem.`, 409)
   const role = t(b.role, 20).toUpperCase()
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo da vaga.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 4 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição, cidade e UF.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true } })
   const row = await prisma.marketJobOpening.create({ data: { clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, role, title, description, city, state, contract: t(b.contract, 15) || null, contactName: clinic?.displayName || clinic?.name || 'Clínica', contactEmail: t(b.contactEmail, 160) || clinic?.email || '' } })
-  await notify([u.clinicId], `Vaga publicada: ${title}`, [`Vaga: ${title} (${role})`, `Local: ${city}/${state}`, 'Você receberá um e-mail a cada candidatura.'])
+  await notify([u.clinicId], `Vaga publicada: ${title}`, [`Vaga: ${title} (${role})`, `Local: ${city}/${state}`, `Vagas usadas neste mês: ${use.jobs + 1} de ${MONTHLY_JOBS}.`, 'Você receberá um e-mail a cada candidatura.'])
   return row
 }
 export async function listOpenings(u: { clinicId: string }, q: any) {
-  await requireAccess(u.clinicId)
   const where: any = { status: 'ABERTA' }
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
@@ -338,7 +240,6 @@ export async function listOpenings(u: { clinicId: string }, q: any) {
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName, createdAt: o.createdAt, mine: o.clinicId === u.clinicId }))
 }
 export async function applyToOpening(u: { id: string; clinicId: string }, id: string) {
-  await requireAccess(u.clinicId)
   const o = await prisma.marketJobOpening.findFirst({ where: { id, status: 'ABERTA' } })
   if (!o) throw new MarketError('Vaga não encontrada.', 404)
   const p = await myProfile(u)
@@ -350,31 +251,53 @@ export async function applyToOpening(u: { id: string; clinicId: string }, id: st
   return { ok: true }
 }
 
-// ---------- acompanhamento por e-mail (diário, a partir das 9h de Brasília) ----------
-// Lembra as partes de pedidos parados e avisa o dono de disputas. Um lembrete por pedido e situação a cada 2 dias.
+// ---------- rotina diária (a partir das 9h de Brasília) ----------
+// 1) Aviso de lançamento do Mercado aos assinantes do CompletoDonto (uma vez por clínica; respeita "SAIR"), com cópia ao dono.
+// 2) Aviso de renovação 7 dias antes do fim do plano.
+const announce = (full: boolean) => [
+  'Novo no CompletoDonto: o menu Mercado.',
+  '',
+  '• Classificados: anuncie a venda ou a locação do seu consultório (por dia, hora ou mês) e encontre o espaço que procura.',
+  '• Banco de empregos: publique vagas e veja currículos simplificados de auxiliares, dentistas, protéticos, marketing, administração e contabilidade.',
+  '',
+  `Plano semestral: ${brl(PLANS.SEMESTRAL.price)} (6 meses) ou anual: ${brl(PLANS.ANUAL.price)} (uma vez só). Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
+  full ? `Assinante do CompletoDonto paga 50%: ${brl(PLANS.SEMESTRAL.price / 2)} no semestre ou ${brl(PLANS.ANUAL.price / 2)} no ano.` : 'Assinantes do CompletoDonto têm 50% de desconto.',
+  'Currículo para quem procura emprego é grátis. Ver os anúncios também é grátis.',
+  '',
+  'Acesse: https://app.completodonto.com.br (menu Mercado).',
+  'Se não quiser mais receber avisos como este, responda SAIR.',
+  '',
+  'Equipe CompletoDonto',
+].join('\n')
+
 export async function processMarket(now = new Date()) {
   if (new Date(now.getTime() - 3 * 3600000).getUTCHours() < 9) return { sent: 0 }
-  const today = brtDay(now)
-  const open = await prisma.marketOrder.findMany({ where: { status: { in: ['AGUARDANDO_ACEITE', 'AGUARDANDO_PAGAMENTO', 'PAGO_RETIDO', 'ENVIADO', 'ENTREGA_CONFIRMADA', 'DISPUTA'] } }, take: 300 })
   let sent = 0
-  for (const o of open) {
-    const tl: any[] = Array.isArray(o.timeline) ? (o.timeline as any[]) : []
-    const last = [...tl].reverse().find((e) => e.ev === `LEMBRETE_${o.status}`)
-    const since = (ts: Date | null) => (ts ? (now.getTime() - ts.getTime()) / 86400000 : (now.getTime() - o.updatedAt.getTime()) / 86400000)
-    if (last && (now.getTime() - new Date(last.at).getTime()) / 86400000 < 2) continue
-    if (since(o.updatedAt) < 1) continue
-    const msg: Record<string, [string[], string]> = {
-      AGUARDANDO_ACEITE: [[o.buyerClinicId, o.sellerClinicId], 'Falta aceitar os termos para o pagamento ser aberto.'],
-      AGUARDANDO_PAGAMENTO: [[o.buyerClinicId], `COMPRADOR: o pagamento ainda não foi feito. ${o.paymentUrl ? 'Link: ' + o.paymentUrl : ''}`],
-      PAGO_RETIDO: [[o.sellerClinicId], 'VENDEDOR: o pagamento está retido. Envie a mercadoria e informe o código de rastreio.'],
-      ENVIADO: [[o.buyerClinicId], 'COMPRADOR: recebeu a mercadoria? Confirme no sistema ou abra uma disputa.'],
-      ENTREGA_CONFIRMADA: [[o.buyerClinicId, o.sellerClinicId], 'Entrega confirmada. O CompletoDonto está conferindo os dados para liberar o valor ao vendedor.'],
-      DISPUTA: [[o.buyerClinicId, o.sellerClinicId], `Disputa em análise. Motivo: ${o.disputeNote || '-'}`],
-    }
-    const [to, line] = msg[o.status]
-    await notify(to, `Lembrete do pedido: ${o.title}`, orderLines(o, [line]))
-    await prisma.marketOrder.update({ where: { id: o.id }, data: { timeline: push(o.timeline, `LEMBRETE_${o.status}`, today) as any } })
+  // 1) lançamento
+  const subs = await prisma.platformSubscription.findMany({ where: { status: { in: ['ATIVA', 'TESTE'] } }, select: { clinicId: true, tenantId: true, status: true, trialEndsAt: true, asaasSubscriptionId: true } })
+  const sentTo: string[] = []
+  for (const s of subs) {
+    if (s.status === 'TESTE' && !s.asaasSubscriptionId && s.trialEndsAt.getTime() < now.getTime()) continue
+    const { meta } = await loadMeta(s.clinicId)
+    if (meta.announced) continue
+    const a = await adminEmail(s.clinicId).catch(() => null)
+    const out = a ? await prisma.emailOptOut.findFirst({ where: { clinicId: s.clinicId, email: a.email }, select: { id: true } }).catch(() => null) : null
+    let ok = false
+    if (a && !out) ok = await sendMail(a.email, 'Novo no CompletoDonto: classificados e banco de empregos', [`Olá, ${a.name || ''}!`, '', announce(s.status === 'ATIVA')].join('\n')).catch(() => false)
+    await saveMeta(s.clinicId, s.tenantId, { ...meta, announced: true }, Boolean((await loadMeta(s.clinicId)).enabled))
+    if (ok && a) { sentTo.push(a.email); sent++ }
+  }
+  if (sentTo.length) await sendMail(OWNER_EMAIL, `[Cópia] Aviso do Mercado enviado a ${sentTo.length} assinante(s)`, [`Enviado para: ${sentTo.join(', ')}`, '', 'Texto enviado:', '', announce(true)].join('\n')).catch(() => false)
+  // 2) renovação
+  const flags = await prisma.tenantFeatureFlag.findMany({ where: { key: KEY, enabled: true }, select: { clinicId: true, tenantId: true, metadata: true } })
+  for (const f of flags) {
+    const m = (f.metadata || {}) as Meta
+    if (!m.until || m.renewalNoticeFor === m.until) continue
+    const left = (new Date(m.until).getTime() - now.getTime()) / 86400000
+    if (left > 7 || left < 0) continue
+    await notify([f.clinicId], 'Seu plano do Mercado termina em breve', [`Seu plano do Mercado vale até ${dmy(new Date(m.until))}.`, `Para renovar (semestral ${brl(PLANS.SEMESTRAL.price)} ou anual ${brl(PLANS.ANUAL.price)}; assinante do CompletoDonto paga 50%), entre no menu Mercado.`])
+    await saveMeta(f.clinicId, f.tenantId, { ...m, renewalNoticeFor: m.until })
     sent++
   }
-  return { sent }
+  return { sent, today: brtDay(now) }
 }

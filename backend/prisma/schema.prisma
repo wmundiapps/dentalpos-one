@@ -3857,111 +3857,69 @@ model InboundBill {
   @@index([clinicId, status, createdAt])
 }
 
-// Mercado CompletoDonto (23/12/2026): classificados, materiais com pagamento retido e banco de empregos.
+// Mercado CompletoDonto (23/12/2026): classificados de consultório e banco de empregos, por assinatura (sem marketplace).
 model MarketListing {
-  id          String   @id @default(cuid())
-  clinicId    String
-  tenantId    String
-  userId      String?
-  kind        String   // CONSULTORIO_VENDA | CONSULTORIO_LOCACAO | MATERIAL
-  title       String
-  description String
-  city        String
-  state       String
-  priceCents  Int
-  rentUnit    String?  // DIA | HORA | MES (só locação)
-  condition   String?  // NOVO | USADO (materiais)
-  quantity    Int      @default(1)
-  category    String?
-  contactName String
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  kind         String   // CONSULTORIO_VENDA | CONSULTORIO_LOCACAO
+  title        String
+  description  String
+  city         String
+  state        String
+  priceCents   Int
+  rentUnit     String?  // DIA | HORA | MES (só locação)
+  contactName  String
   contactPhone String?
-  status      String   @default("ATIVO") // ATIVO | PAUSADO | VENDIDO | REMOVIDO
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status       String   @default("ATIVO") // ATIVO | PAUSADO | VENDIDO | REMOVIDO
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([kind, status, state, city])
-  @@index([clinicId])
-}
-
-model MarketOrder {
-  id               String    @id @default(cuid())
-  listingId        String
-  title            String
-  quantity         Int       @default(1)
-  amountCents      Int
-  feeCents         Int
-  sellerNetCents   Int
-  buyerClinicId    String
-  buyerTenantId    String
-  buyerUserId      String?
-  sellerClinicId   String
-  buyerName        String
-  buyerDoc         String
-  sellerName       String
-  sellerDoc        String
-  status           String    @default("AGUARDANDO_ACEITE") // AGUARDANDO_ACEITE | AGUARDANDO_PAGAMENTO | PAGO_RETIDO | ENVIADO | ENTREGA_CONFIRMADA | LIBERADO | DISPUTA | CANCELADO | REEMBOLSADO
-  termsVersion     String
-  buyerAcceptedAt  DateTime?
-  sellerAcceptedAt DateTime?
-  paymentProvider  String    @default("MERCADOPAGO")
-  paymentRef       String?
-  paymentUrl       String?
-  paidAt           DateTime?
-  trackingCode     String?
-  shippedAt        DateTime?
-  buyerConfirmedAt DateTime?
-  releasedAt       DateTime?
-  releasedById     String?
-  disputeNote      String?
-  timeline         Json      @default("[]")
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-
-  @@index([buyerClinicId])
-  @@index([sellerClinicId])
-  @@index([status])
+  @@index([clinicId, createdAt])
 }
 
 model MarketJobProfile {
-  id          String   @id @default(cuid())
-  clinicId    String
-  tenantId    String
-  userId      String?
-  name        String
-  email       String
-  whatsapp    String
-  city        String
-  state       String
-  role        String   // cargo pretendido
-  experience  String?  // resumo curto
-  years       Int      @default(0)
-  council     String?  // CRO/CRT etc.
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  name         String
+  email        String
+  whatsapp     String
+  city         String
+  state        String
+  role         String   // cargo pretendido
+  experience   String?
+  years        Int      @default(0)
+  council      String?
   availability String?
-  visible     Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  visible      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([role, state, city])
   @@index([clinicId])
 }
 
 model MarketJobOpening {
-  id          String   @id @default(cuid())
-  clinicId    String
-  tenantId    String
-  userId      String?
-  role        String
-  title       String
-  description String
-  city        String
-  state       String
-  contract    String?  // CLT | PJ | TEMPORARIO | ESTAGIO
-  contactName String
+  id           String   @id @default(cuid())
+  clinicId     String
+  tenantId     String
+  userId       String?
+  role         String
+  title        String
+  description  String
+  city         String
+  state        String
+  contract     String?  // CLT | PJ | TEMPORARIO | ESTAGIO
+  contactName  String
   contactEmail String
-  status      String   @default("ABERTA") // ABERTA | PREENCHIDA | REMOVIDA
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status       String   @default("ABERTA") // ABERTA | PREENCHIDA | REMOVIDA
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([role, status, state, city])
-  @@index([clinicId])
+  @@index([clinicId, createdAt])
 }
