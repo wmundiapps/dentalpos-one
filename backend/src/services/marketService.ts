@@ -197,6 +197,42 @@ export async function saveProfile(u: { id: string; clinicId: string; tenantId: s
   await sendMail(OWNER_EMAIL, `[Cópia] Novo currículo: ${role} em ${city}/${state}`, [`Nome: ${name}`, `Cargo: ${role}`, `Local: ${city}/${state}`, `E-mail: ${email}`].join('\n')).catch(() => false)
   return row
 }
+// Tela pública /empregos: candidato sem conta no sistema. Currículo guardado com clinicId 'PUBLICO' (sem vínculo com clínica).
+const PUBLIC_ID = 'PUBLICO'
+export async function savePublicProfile(b: any) {
+  const role = t(b.role, 20).toUpperCase()
+  if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo pretendido.')
+  const name = t(b.name, 120), email = t(b.email, 160).toLowerCase(), whatsapp = digits(b.whatsapp)
+  if (name.split(/\s+/).length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || whatsapp.length < 10) throw new MarketError('Informe nome completo, e-mail e WhatsApp com DDD.')
+  if (b.consent !== true) throw new MarketError('É preciso autorizar a exibição do currículo para clínicas.')
+  const city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
+  if (!city || state.length !== 2) throw new MarketError('Informe cidade e UF.')
+  const data = { name, email, whatsapp, city, state, role, experience: t(b.experience, 600) || null, years: Math.min(60, Math.max(0, Math.round(Number(b.years) || 0))), council: t(b.council, 30) || null, availability: t(b.availability, 100) || null, visible: true }
+  const cur = await prisma.marketJobProfile.findFirst({ where: { clinicId: PUBLIC_ID, email } })
+  const row = cur ? await prisma.marketJobProfile.update({ where: { id: cur.id }, data }) : await prisma.marketJobProfile.create({ data: { ...data, clinicId: PUBLIC_ID, tenantId: PUBLIC_ID } })
+  await sendMail(email, 'Seu currículo no Mercado CompletoDonto', [`Olá, ${name.split(' ')[0]}!`, '', `Recebemos seu currículo para ${role} em ${city}/${state}.`, 'Seu e-mail e WhatsApp só são mostrados a uma clínica quando ela pede o contato, e você é avisado.', 'Para não receber mais contatos, responda este e-mail com SAIR.', '', 'Mercado CompletoDonto'].join('\n')).catch(() => false)
+  await sendMail(OWNER_EMAIL, `[Cópia] Novo currículo (tela pública): ${role} em ${city}/${state}`, [`Nome: ${name}`, `Cargo: ${role}`, `Local: ${city}/${state}`, `E-mail: ${email}`].join('\n')).catch(() => false)
+  // Candidatura direta a uma vaga (opcional)
+  const openingId = t(b.openingId, 60)
+  if (openingId) {
+    const o = await prisma.marketJobOpening.findFirst({ where: { id: openingId, status: 'ABERTA' } })
+    if (o) {
+      const to = (o.contactEmail || '').trim().toLowerCase() || (await adminEmail(o.clinicId))?.email
+      if (to) await sendMail(to, `Nova candidatura: ${o.title}`, [`Vaga: ${o.title}`, '', `Candidato: ${name}`, `Cargo pretendido: ${role}`, `Local: ${city}/${state}`, `Experiência: ${data.years} ano(s). ${data.experience || ''}`, data.council ? `Conselho: ${data.council}` : '', `WhatsApp: ${whatsapp}`, `E-mail: ${email}`, '', 'Mercado CompletoDonto'].join('\n')).catch(() => false)
+      await sendMail(OWNER_EMAIL, `[Cópia] Candidatura (tela pública): ${o.title}`, [`Candidato: ${name} (${role})`, `Vaga: ${o.title} — ${o.contactName}`, `Avisado: ${to || '(sem e-mail)'}`].join('\n')).catch(() => false)
+    }
+  }
+  return { ok: true }
+}
+export async function publicOpenings(q: any) {
+  const where: any = { status: 'ABERTA' }
+  if (ROLES.includes(String(q.role))) where.role = String(q.role)
+  if (q.state) where.state = t(q.state, 2).toUpperCase()
+  if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 50 })
+  return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName }))
+}
+
 export async function myProfile(u: { id: string; clinicId: string }) { return prisma.marketJobProfile.findFirst({ where: { clinicId: u.clinicId, userId: u.id } }) }
 export async function listProfiles(u: { clinicId: string }, q: any) {
   await requirePlan(u.clinicId)
