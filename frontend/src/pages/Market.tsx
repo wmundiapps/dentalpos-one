@@ -32,7 +32,7 @@ export default function Market() {
       {msg && <Alert severity="success" sx={{ mb: 1 }} onClose={() => setMsg("")}>{msg}</Alert>}
       <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3 }}>
         {ov.plan.active ? (
-          <Typography>Plano {ov.plan.plan === "ANUAL" ? "anual" : "semestral"} ativo até <b>{until}</b>. Neste mês: {ov.usage.ads} de {ov.usage.adsLimit} anúncios e {ov.usage.jobs} de {ov.usage.jobsLimit} vagas usados.</Typography>
+          <Typography>{ov.plan.plan === "GRATIS" ? <>Mercado <b>gratuito</b> para quem usa o CompletoDonto.</> : <>Plano {ov.plan.plan === "ANUAL" ? "anual" : "semestral"} ativo até <b>{until}</b>.</>} Neste mês: {ov.usage.ads} de {ov.usage.adsLimit} anúncios e {ov.usage.jobs} de {ov.usage.jobsLimit} vagas usados.</Typography>
         ) : (
           <Box>
             <Typography sx={{ fontWeight: 800 }}>Assine para publicar anúncios e vagas e ver currículos</Typography>
