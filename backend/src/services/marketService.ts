@@ -63,7 +63,10 @@ export async function hasFreeAccess(clinicId: string) {
   return s.status === 'TESTE' && (Boolean(s.asaasSubscriptionId) || s.trialEndsAt.getTime() > Date.now())
 }
 export async function planOf(clinicId: string) {
-  if (await hasFreeAccess(clinicId)) return { active: true, until: null as Date | null, plan: 'GRATIS' as string | null }
+  // Decisão final de 23/12/2026: gratuito para TODOS (assinantes e público geral). Cobrança desligada; só vale a cota mensal.
+  return { active: true, until: null as Date | null, plan: 'GRATIS' as string | null }
+}
+async function legacyPlanOf(clinicId: string) {
   const { enabled, meta } = await loadMeta(clinicId)
   const until = meta.until ? new Date(meta.until) : null
   return { active: Boolean(enabled && until && until.getTime() > Date.now()), until, plan: meta.plan || null }
@@ -105,6 +108,7 @@ export async function overview(u: { clinicId: string }) {
 }
 
 export async function checkout(u: { clinicId: string }, b: any) {
+  if (b) throw new MarketError('O Mercado é gratuito. Não há pagamento a fazer.', 410)
   const key = t(b.plan, 10).toUpperCase() as keyof typeof PLANS
   if (!PLANS[key]) throw new MarketError('Escolha o plano semestral ou anual.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { cnpj: true } })
@@ -305,7 +309,7 @@ const announce = (full: boolean) => [
   '• Classificados: anuncie a venda ou a locação do seu consultório (por dia, hora ou mês) e encontre o espaço que procura.',
   '• Banco de empregos: publique vagas e veja currículos simplificados de auxiliares, dentistas, protéticos, marketing, administração e contabilidade.',
   '',
-  `Para quem usa o CompletoDonto o Mercado é GRATUITO. Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
+  `O Mercado é GRATUITO para todos. Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
   full ? 'Sua conta já está liberada, é só entrar e usar.' : 'Sua conta de teste também já está liberada.',
   'Currículo para quem procura emprego é grátis. Ver os anúncios também é grátis.',
   '',
