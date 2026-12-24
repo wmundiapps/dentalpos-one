@@ -40,7 +40,7 @@ export default function Market() {
   const until = ov.plan.until ? new Date(ov.plan.until).toLocaleDateString("pt-BR") : "";
   return (
     <Box sx={{ p: { xs: 1, md: 2 } }}>
-      <PageHeader title="Mercado CompletoDonto" description="Classificados de consultório (venda e locação) e banco de empregos." />
+      <PageHeader title="EMPREGOS E OPORTUNIDADES" description="Classificados de consultório (venda e locação) e banco de empregos." />
       <MarketWarning />
       {err && <Alert severity="error" sx={{ mb: 1 }} onClose={() => setErr("")}>{err}</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 1 }} onClose={() => setMsg("")}>{msg}</Alert>}

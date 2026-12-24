@@ -102,7 +102,6 @@ export const navigationGroups:NavigationGroup[] = [
       item("Orçamentos e Tratamentos","/orcamentos-tratamentos",<RequestQuoteIcon/>),
       item("Orçamentos salvos","/orcamentos-salvos",<RequestQuoteIcon/>),
       item("Tabela de preços","/tabela-precos",<RequestQuoteIcon/>),
-      item("Mercado","/mercado",<MonetizationOnIcon/>),
       item("Crescimento e metas","/crescimento",<MonetizationOnIcon/>),
       item("Rotina diária por setor","/rotina-diaria",<GroupsIcon/>),
       item("Equipe","/equipe",<GroupsIcon/>),
@@ -119,6 +118,14 @@ export const navigationGroups:NavigationGroup[] = [
     items:[
       item("Laboratório","/laboratorio",<BiotechIcon/>),
       item("Ordens do laboratório","/ordens-laboratorio",<BiotechIcon/>),
+    ]
+  },
+  {
+    label:"EMPREGOS E OPORTUNIDADES",
+    icon:tile(<WorkIcon/>,"#E4572E"),
+    color:"#E4572E",
+    items:[
+      item("Empregos e oportunidades","/mercado",<WorkIcon/>),
     ]
   },
   {
