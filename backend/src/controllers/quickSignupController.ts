@@ -114,14 +114,23 @@ export async function instantSignup(req: Request, res: Response) {
     if (zap.length < 10 || zap.length > 13) return res.status(400).json({ error: 'Informe o WhatsApp com DDD.' })
     const email = String(b.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Informe um e-mail válido.' })
+    // CRO e cidade são obrigatórios para conferir que é dentista (a senha fica para depois, no popup dentro do sistema)
+    const cro = normalizeCro(b.cro, b.uf)
+    if (!UFS.has(cro.uf)) return res.status(400).json({ error: 'Informe a UF do seu CRO (ex.: PR).' })
+    if (cro.num.length < 3 || cro.num.length > 7) return res.status(400).json({ error: 'Confira o número do CRO (somente os números, de 3 a 7 dígitos).' })
+    const cidade = text(b.cidade, 80)
+    if (cidade.length < 2) return res.status(400).json({ error: 'Informe sua cidade.' })
+    const croText = `${cro.uf}-${cro.num}`
+    const same = await prisma.doctor.findFirst({ where: { croState: cro.uf, cro: { in: [croText, cro.num, `CRO-${croText}`] }, isActive: true }, select: { id: true } })
+    if (same) return res.status(409).json({ error: 'Este CRO já possui acesso ao CompletoDonto. Entre com a conta que você já criou (ou use "esqueci a senha").' })
     recent(ip).push(Date.now())
     // guarda o lead antes de tudo: mesmo que a criação da conta falhe, a equipe tem nome e WhatsApp
-    await prisma.$executeRaw`insert into landing_lead (origem, perfil, nome, email, whatsapp, utm_source, utm_campaign, status) values ('cadastro-instantaneo', 'Profissional', ${text(b.nome, 120)}, ${email}, ${zap}, ${text(b.utm_source, 60)}, ${text(b.utm_campaign, 80)}, 'novo')`.catch((e) => console.error('landing_lead:', e instanceof Error ? e.message : e))
+    await prisma.$executeRaw`insert into landing_lead (origem, perfil, nome, email, whatsapp, cidade, cro, utm_source, utm_campaign, status) values ('cadastro-instantaneo', 'Profissional', ${text(b.nome, 120)}, ${email}, ${zap}, ${cidade}, ${croText}, ${text(b.utm_source, 60)}, ${text(b.utm_campaign, 80)}, 'novo')`.catch((e) => console.error('landing_lead:', e instanceof Error ? e.message : e))
     const first = parts[0]
     const last = parts.slice(1).join(' ') || '-'
     const result = await startTrial({
       quick: true, instant: true, plan: 'BASIC', clinicName: `Consultório de ${first}`, firstName: first, lastName: last,
-      phone: zap, email, password: randomBytes(18).toString('base64url'), cro: '', state: 'NA', city: 'Não informada', acceptTerms: true, promoCode: b.cupom,
+      phone: zap, email, password: randomBytes(18).toString('base64url'), cro: croText, croState: cro.uf, state: cro.uf, city: cidade, acceptTerms: true, promoCode: b.cupom,
     }, ip)
     const user = await prisma.user.findFirst({ where: { clinicId: result.clinicId, email }, select: { id: true, tenantId: true } })
     if (user) await prisma.tenantFeatureFlag.upsert({
