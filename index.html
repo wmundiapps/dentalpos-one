@@ -964,18 +964,15 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
 #pl-gate .pl-h{position:absolute;left:-9999px;height:0;overflow:hidden}
 </style>
 <div id="pl-gate" hidden><form id="pl-f" novalidate>
-<h2>Crie seu acesso grátis</h2><p>30 dias grátis, sem cartão. Preencha uma vez só: ao concluir, o CompletoDonto já abre para você.</p>
-<label for="pl-n">Nome completo</label><input id="pl-n" autocomplete="name" maxlength="120">
+<h2>Abra o CompletoDonto agora</h2><p>Grátis, sem cartão e sem cobrança. Só nome, e-mail e WhatsApp: o sistema abre na hora e você cria sua senha lá dentro.</p>
+<label for="pl-n">Seu nome</label><input id="pl-n" autocomplete="name" maxlength="120">
 <label for="pl-m">E-mail</label><input id="pl-m" type="email" autocomplete="email" maxlength="160">
 <label for="pl-w">WhatsApp com DDD</label><input id="pl-w" type="tel" autocomplete="tel" inputmode="tel" placeholder="(44) 99999-9999" maxlength="25">
-<label for="pl-cro">Número do CRO</label><input id="pl-cro" inputmode="numeric" maxlength="12" placeholder="Ex.: 12345">
-<label for="pl-uf">UF do CRO</label><select id="pl-uf"><option value="">Selecione</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select>
-<label for="pl-c">Cidade</label><input id="pl-c" autocomplete="address-level2" maxlength="80">
-<label for="pl-s">Crie sua senha (mínimo 10 caracteres)</label><input id="pl-s" type="password" autocomplete="new-password" maxlength="100">
 <label for="pl-q" id="pl-ql">Anti-robô</label><input id="pl-q" inputmode="numeric" autocomplete="off" maxlength="3">
+<label for="pl-cp">Cupom (opcional)</label><input id="pl-cp" autocomplete="off" maxlength="30" placeholder="Ex.: recepInt">
 <div class="pl-h" aria-hidden="true"><label>Site<input id="pl-hp" tabindex="-1" autocomplete="off"></label></div>
 <div class="pl-e" id="pl-e" hidden></div>
-<button type="submit" id="pl-b">Criar meu acesso e entrar</button>
+<button type="submit" id="pl-b">Abrir o sistema agora</button>
 <p style="margin:12px 0 0;text-align:center"><a href="#" id="pl-skip" style="color:#6B6660;font-size:13.5px">Só quero ver a página primeiro</a></p></form></div>
 <script>
 (function(){
@@ -990,26 +987,23 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
   document.getElementById("pl-skip").addEventListener("click",function(e){e.preventDefault();try{sessionStorage.setItem("pl_skip","1")}catch(x){}g.hidden=true;document.documentElement.style.overflow=""});
   f.addEventListener("submit",function(ev){
     ev.preventDefault();er.hidden=true;
-    var d={nome:v("pl-n"),email:v("pl-m").toLowerCase(),zap:v("pl-w"),cro:v("pl-cro"),uf:v("pl-uf"),cidade:v("pl-c"),password:v("pl-s"),site:v("pl-hp"),captchaAnswer:v("pl-q"),acceptTerms:true,plano:(new URLSearchParams(location.search).get("plano")||"BASIC")};
-    if(d.nome.split(/\s+/).length<2)return erro("Informe seu nome completo (nome e sobrenome).");
+    var q=new URLSearchParams(location.search);
+    var d={nome:v("pl-n"),email:v("pl-m").toLowerCase(),zap:v("pl-w"),cupom:v("pl-cp"),site:v("pl-hp"),captchaAnswer:v("pl-q"),utm_source:q.get("utm_source")||"",utm_campaign:q.get("utm_campaign")||""};
+    if(d.nome.length<2)return erro("Informe seu nome.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return erro("Informe um e-mail válido.");
     if(d.zap.replace(/\D/g,"").length<10)return erro("Informe o WhatsApp com DDD.");
-    if(d.cro.replace(/\D/g,"").length<3)return erro("Informe o número do seu CRO.");
-    if(!d.uf)return erro("Informe a UF do seu CRO.");
-    if(!d.cidade)return erro("Informe sua cidade.");
-    if(d.password.length<10)return erro("A senha precisa ter pelo menos 10 caracteres.");
     if(!CAP)return erro("Anti-robô indisponível. Atualize a página.");
     if(!d.captchaAnswer)return erro("Responda a conta do anti-robô.");
     d.captchaToken=CAP.token;
     bt.disabled=true;bt.textContent="Criando seu acesso...";
-    fetch(API+"/billing/quick-signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
-      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Não foi possível criar o acesso agora.");return j})})
+    fetch(API+"/billing/instant-signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Não foi possível abrir o sistema agora.");return j})})
       .then(function(j){
         try{if(window.fbq)fbq("track","Lead")}catch(e){}
         bt.textContent="Abrindo o CompletoDonto...";
         window.location.href=j.ticket?APP+"/cadastro?entrar="+encodeURIComponent(j.ticket):APP;
       })
-      .catch(function(e){captcha();erro(e.message||"Não foi possível criar o acesso agora.");bt.disabled=false;bt.textContent="Criar meu acesso e entrar"});
+      .catch(function(e){captcha();erro(e.message||"Não foi possível criar o acesso agora.");bt.disabled=false;bt.textContent="Abrir o sistema agora"});
   });
 })();
 </script>
