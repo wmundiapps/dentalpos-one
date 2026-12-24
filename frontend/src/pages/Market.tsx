@@ -128,6 +128,8 @@ function Listings({ ov, note, fail }: P) {
             <TextField label="Valor (R$)" value={form.price || ""} onChange={(e) => setForm({ ...form, price: money(e.target.value) })} />
           </Box>
           {form.kind === "CONSULTORIO_LOCACAO" && <TextField select label="Locação por" value={form.rentUnit || ""} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><MenuItem value="DIA">Dia</MenuItem><MenuItem value="HORA">Hora</MenuItem><MenuItem value="MES">Mês</MenuItem></TextField>}
+          <TextField label="CPF ou CNPJ do anunciante (obrigatório)" value={form.document || ""} onChange={(e) => setForm({ ...form, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Validamos o CNPJ na Receita Federal." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={form.address || ""} onChange={(e) => setForm({ ...form, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="Telefone para contato" value={form.contactPhone || ""} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} />
           <MarketWarning />
           <FormControlLabel control={<Checkbox checked={lAck} onChange={(e) => setLAck(e.target.checked)} />} label="Li o aviso. Os interessados falam direto comigo e não vou pedir pagamento adiantado." />
@@ -145,7 +147,7 @@ function denunciar(type: "listing" | "opening", id: string, fail: (e: unknown) =
 }
 function Jobs({ ov, note, fail }: P) {
   const [mode, setMode] = useState<"procuro" | "vaga">("procuro");
-  const [f, setF] = useState({ role: "", state: "", city: "" });
+  const [f, setF] = useState({ role: "", state: "", city: "", areas: "" });
   const [openings, setOpenings] = useState<Opening[]>([]);
   const [avail, setAvail] = useState<Available[]>([]);
   const [me, setMe] = useState<Profile | null>(null);
@@ -158,7 +160,7 @@ function Jobs({ ov, note, fail }: P) {
   const [askOk, setAskOk] = useState(false);
   const load = useCallback(() => {
     MarketApi.openings(f).then(setOpenings).catch(fail);
-    MarketApi.available().then(setAvail).catch(() => undefined);
+    MarketApi.available(f).then(setAvail).catch(() => undefined);
     MarketApi.myProfile().then(setMe).catch(() => undefined);
   }, [f, fail]);
   useEffect(() => { load(); }, [load]);
@@ -173,6 +175,8 @@ function Jobs({ ov, note, fail }: P) {
         <TextField size="small" select label="Cargo" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} sx={{ minWidth: 170 }}><MenuItem value="">Todos</MenuItem>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
         <TextField size="small" label="UF" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase().slice(0, 2) })} sx={{ width: 80 }} />
         <TextField size="small" label="Cidade" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
+        <TextField size="small" label="Especialidade / área" value={f.areas} onChange={(e) => setF({ ...f, areas: e.target.value })} />
+        {(f.role || f.state || f.city || f.areas) && <Button size="small" onClick={() => setF({ role: "", state: "", city: "", areas: "" })}>Limpar filtros</Button>}
       </Box>
       {mode === "procuro" && <>
         <Alert severity="info" sx={{ mb: 2 }}>Seu currículo <b>não fica público</b>. Ele passa por aprovação e, depois de aprovado, você recebe por e-mail as oportunidades cadastradas (emprego fixo ou diária).</Alert>
@@ -192,8 +196,8 @@ function Jobs({ ov, note, fail }: P) {
         <Alert severity="info" sx={{ mb: 2 }}>Sua vaga é publicada depois da aprovação do CompletoDonto. Os candidatos compatíveis recebem a vaga por e-mail. Vale para emprego fixo ou diária.</Alert>
         <Box sx={{ mb: 2 }}><Button variant="contained" disabled={ov.usage.jobs >= ov.usage.jobsLimit} onClick={() => { setOf({}); setOAck(false); setOOpen(true); }}>{ov.usage.jobs >= ov.usage.jobsLimit ? "Limite de vagas do mês" : "Anunciar vaga"}</Button></Box>
         <Typography sx={{ fontWeight: 800, mb: 1 }}>Quem está disponível ({avail.length})</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Por segurança, só aparecem a área de atuação e o tipo. Nomes e contatos não são mostrados: publique a vaga e os candidatos compatíveis recebem por e-mail.</Typography>
-        {avail.length === 0 ? <Alert severity="info">Ainda não há cadastros aprovados.</Alert> : <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>{avail.filter((a) => !f.role || a.role === f.role).map((a) => <Chip key={a.id} label={`${ROLE[a.role] || a.role} • ${a.areas || "área não informada"} • ${KIND[a.kind] || a.kind}`} />)}</Box>}
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Por segurança, só aparecem a área de atuação e o tipo. Toque em uma caixa para filtrar; você também pode filtrar por estado e cidade. Nomes e contatos não são mostrados: publique a vaga e os candidatos compatíveis recebem por e-mail.</Typography>
+        {avail.length === 0 ? <Alert severity="info">Ainda não há cadastros aprovados.</Alert> : <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>{avail.map((a) => <Chip key={a.id} clickable color={f.areas && a.areas === f.areas ? "primary" : "default"} onClick={() => setF({ ...f, role: a.role, areas: a.areas || "" })} label={`${ROLE[a.role] || a.role} • ${a.areas || "área não informada"} • ${KIND[a.kind] || a.kind}`} />)}</Box>}
       </>}
       <Dialog open={Boolean(ask)} onClose={() => setAsk(null)} maxWidth="sm" fullWidth>
         <DialogTitle>{ask?.title}</DialogTitle>
@@ -207,6 +211,8 @@ function Jobs({ ov, note, fail }: P) {
           <TextField select label="O que você procura?" value={pf.kind || "EMPREGO"} onChange={(e) => setPf({ ...pf, kind: e.target.value })}><MenuItem value="EMPREGO">Emprego fixo</MenuItem><MenuItem value="DIARIA">Prestar serviço por diária</MenuItem><MenuItem value="AMBOS">Os dois</MenuItem></TextField>
           <TextField label="Especialidade ou área de atuação (única parte que aparece)" value={pf.areas || ""} onChange={(e) => setPf({ ...pf, areas: e.target.value })} />
           {pf.kind && pf.kind !== "EMPREGO" && <TextField label="Valor da diária (R$, opcional)" value={pf.dailyRate || ""} onChange={(e) => setPf({ ...pf, dailyRate: money(e.target.value) })} />}
+          <TextField label="CPF ou CNPJ (obrigatório)" value={pf.document || ""} onChange={(e) => setPf({ ...pf, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Conferimos os dados antes de aprovar." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={pf.address || ""} onChange={(e) => setPf({ ...pf, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="Nome completo" value={pf.name || ""} onChange={(e) => setPf({ ...pf, name: e.target.value })} />
           <TextField select label="Cargo pretendido" value={pf.role || ""} onChange={(e) => setPf({ ...pf, role: e.target.value })}>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
           <TextField label="E-mail" value={pf.email || ""} onChange={(e) => setPf({ ...pf, email: e.target.value })} />
@@ -234,6 +240,8 @@ function Jobs({ ov, note, fail }: P) {
             <TextField label="UF" value={of.state || ""} onChange={(e) => setOf({ ...of, state: e.target.value.toUpperCase().slice(0, 2) })} />
             <TextField select label="Contrato" value={of.contract || ""} onChange={(e) => setOf({ ...of, contract: e.target.value })}><MenuItem value="CLT">CLT</MenuItem><MenuItem value="PJ">PJ</MenuItem><MenuItem value="TEMPORARIO">Temporário</MenuItem><MenuItem value="DIARIA">Diária</MenuItem><MenuItem value="ESTAGIO">Estágio</MenuItem></TextField>
           </Box>
+          <TextField label="CPF ou CNPJ da clínica (obrigatório)" value={of.document || ""} onChange={(e) => setOf({ ...of, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Validamos o CNPJ na Receita Federal." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={of.address || ""} onChange={(e) => setOf({ ...of, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="E-mail que recebe as candidaturas" value={of.contactEmail || ""} onChange={(e) => setOf({ ...of, contactEmail: e.target.value })} />
           <MarketWarning />
           <FormControlLabel control={<Checkbox checked={oAck} onChange={(e) => setOAck(e.target.checked)} />} label="Li o aviso. Não vou cobrar taxa nem pedir pagamento de candidatos." />

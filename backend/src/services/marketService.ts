@@ -41,7 +41,7 @@ export function validDoc(raw: unknown) {
 }
 
 // ---------- plano e preços ----------
-type Meta = { until?: string; plan?: string; paidAt?: string; paymentIds?: string[]; renewalNoticeFor?: string; announced?: boolean }
+type Meta = { until?: string; plan?: string; paidAt?: string; paymentIds?: string[]; renewalNoticeFor?: string; announced?: boolean; announced2?: boolean }
 async function loadMeta(clinicId: string): Promise<{ enabled: boolean; meta: Meta }> {
   const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: KEY } } }).catch(() => null)
   return { enabled: Boolean(f?.enabled), meta: (f?.metadata || {}) as Meta }
@@ -107,6 +107,45 @@ async function notify(clinicIds: string[], subject: string, lines: string[]) {
     await sendMail(a.email, subject, [`Olá, ${a.name || ''}!`, '', ...lines, '', 'Mercado CompletoDonto'].join('\n')).catch(() => false)
   }
   await sendMail(OWNER_EMAIL, `[Cópia] ${subject}`, [...lines, '', `Enviado para: ${[...sent].join(', ') || '(ninguém com e-mail)'}`].join('\n')).catch(() => false)
+}
+
+// ---------- validação de CPF/CNPJ e endereço (obrigatórios) ----------
+function cpfOk(d: string) {
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false
+  for (const n of [9, 10]) { let sum = 0; for (let i = 0; i < n; i++) sum += Number(d[i]) * (n + 1 - i); const dv = ((sum * 10) % 11) % 10; if (dv !== Number(d[n])) return false }
+  return true
+}
+function cnpjOk(d: string) {
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false
+  for (const n of [12, 13]) { let sum = 0, w = n - 7; for (let i = 0; i < n; i++) { sum += Number(d[i]) * w--; if (w < 2) w = 9 } const dv = sum % 11 < 2 ? 0 : 11 - (sum % 11); if (dv !== Number(d[n])) return false }
+  return true
+}
+// CNPJ é consultado na Receita Federal (BrasilAPI, base pública). CPF: a Receita não tem consulta pública gratuita; validamos os dígitos
+// e o dono confere o nome na aprovação. Se a consulta estiver fora do ar, não trava o cadastro: segue marcado como "não consultado".
+export async function verifyDocument(raw: unknown): Promise<{ document: string; docCheck: string }> {
+  const d = digits(raw)
+  if (d.length === 11) { if (!cpfOk(d)) throw new MarketError('CPF inválido. Confira os números.'); return { document: d, docCheck: 'CPF com dígitos válidos (sem consulta à Receita: conferir o nome na aprovação)' } }
+  if (d.length === 14) {
+    if (!cnpjOk(d)) throw new MarketError('CNPJ inválido. Confira os números.')
+    try {
+      const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`, { signal: AbortSignal.timeout(6000) })
+      if (r.status === 404) throw new MarketError('CNPJ não encontrado na Receita Federal.')
+      if (!r.ok) return { document: d, docCheck: 'CNPJ com dígitos válidos; consulta à Receita indisponível no momento' }
+      const j: any = await r.json()
+      const sit = String(j.descricao_situacao_cadastral || '').toUpperCase()
+      if (sit && sit !== 'ATIVA') throw new MarketError(`Este CNPJ está "${sit}" na Receita Federal. Só é possível com CNPJ ativo.`)
+      return { document: d, docCheck: `CNPJ ATIVO na Receita Federal — ${j.razao_social || '-'} — ${j.municipio || '-'}/${j.uf || '-'}` }
+    } catch (e) {
+      if (e instanceof MarketError) throw e
+      return { document: d, docCheck: 'CNPJ com dígitos válidos; consulta à Receita indisponível no momento' }
+    }
+  }
+  throw new MarketError('Informe o CPF (11 números) ou CNPJ (14 números).')
+}
+function requireAddress(v: unknown) {
+  const a = t(v, 200)
+  if (a.length < 10) throw new MarketError('Informe o endereço completo (rua, número, bairro e CEP).')
+  return a
 }
 
 // ---------- curadoria: nada é publicado sem aprovação do Robson (link no e-mail) ----------
@@ -266,11 +305,13 @@ export async function createListing(u: { id: string; clinicId: string; tenantId:
   if (title.length < 5 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição (mínimo 20 letras), cidade e UF.')
   const priceCents = Math.round(Number(String(b.price ?? '').replace(/\./g, '').replace(',', '.')) * 100)
   if (!(priceCents >= 100) || priceCents > 5_000_000_000) throw new MarketError('Informe um valor válido.')
-  const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true } })
-  const data: any = { status: 'PENDENTE', clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, kind, title, description, city, state, priceCents, contactName: clinic?.displayName || clinic?.name || 'Anunciante', contactPhone: t(b.contactPhone, 25) || clinic?.phone || null }
+  const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true, cnpj: true } })
+  const ver = await verifyDocument(b.document || (validDoc(clinic?.cnpj) ? clinic?.cnpj : ''))
+  const address = requireAddress(b.address)
+  const data: any = { ...ver, address, status: 'PENDENTE', clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, kind, title, description, city, state, priceCents, contactName: clinic?.displayName || clinic?.name || 'Anunciante', contactPhone: t(b.contactPhone, 25) || clinic?.phone || null }
   if (kind === 'CONSULTORIO_LOCACAO') { const r = t(b.rentUnit, 5).toUpperCase(); if (!['DIA', 'HORA', 'MES'].includes(r)) throw new MarketError('Informe se a locação é por dia, hora ou mês.'); data.rentUnit = r }
   const row = await prisma.marketListing.create({ data })
-  await sendReview('listing', row.id, `Anúncio: ${title}`, [`Anúncio: ${title}`, `Tipo: ${kind === 'CONSULTORIO_VENDA' ? 'Venda de consultório' : 'Locação de consultório'}`, `Valor: ${brl(priceCents / 100)}`, `Local: ${city}/${state}`, `Anunciante: ${data.contactName} (usuário da clínica ${u.clinicId})`, '', description])
+  await sendReview('listing', row.id, `Anúncio: ${title}`, [`Anúncio: ${title}`, `Tipo: ${kind === 'CONSULTORIO_VENDA' ? 'Venda de consultório' : 'Locação de consultório'}`, `Valor: ${brl(priceCents / 100)}`, `Local: ${city}/${state}`, `Anunciante: ${data.contactName} (usuário da clínica ${u.clinicId})`, `CPF/CNPJ: ${ver.document}`, `Validação: ${ver.docCheck}`, `Endereço: ${address}`, '', description])
   await notify([u.clinicId], `Seu anúncio está em análise: ${title}`, ['Recebemos seu anúncio. Ele será publicado depois da aprovação do CompletoDonto e você receberá um e-mail com o resultado.', `Anúncios usados neste mês: ${use.ads + 1} de ${MONTHLY_ADS}.`])
   return row
 }
@@ -323,18 +364,19 @@ function profileData(b: any) {
   if (b.consent !== true) throw new MarketError('É preciso autorizar o uso dos seus dados para receber as oportunidades.')
   const city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (!city || state.length !== 2) throw new MarketError('Informe cidade e UF.')
+  const address = requireAddress(b.address)
   const kind = KINDS_PROFILE.includes(t(b.kind, 10)) ? t(b.kind, 10) : 'EMPREGO'
   const areas = t(b.areas, 160)
   if (areas.length < 3) throw new MarketError('Informe sua especialidade ou área de atuação.')
   const rate = Math.round(Number(String(b.dailyRate ?? '').replace(/\./g, '').replace(',', '.')) * 100)
-  return { name, email, whatsapp, city, state, role, kind, areas, dailyRateCents: kind !== 'EMPREGO' && rate >= 100 && rate < 100_000_00 ? rate : null, experience: t(b.experience, 600) || null, years: Math.min(60, Math.max(0, Math.round(Number(b.years) || 0))), council: t(b.council, 30) || null, availability: t(b.availability, 100) || null, visible: false }
+  return { name, email, whatsapp, city, state, address, role, kind, areas, dailyRateCents: kind !== 'EMPREGO' && rate >= 100 && rate < 100_000_00 ? rate : null, experience: t(b.experience, 600) || null, years: Math.min(60, Math.max(0, Math.round(Number(b.years) || 0))), council: t(b.council, 30) || null, availability: t(b.availability, 100) || null, visible: false }
 }
-async function afterProfile(row: { id: string; name: string; email: string; role: string; kind: string; areas: string | null; city: string; state: string; whatsapp: string; years: number; experience: string | null; council: string | null; dailyRateCents: number | null }, origem: string) {
+async function afterProfile(row: { id: string; name: string; email: string; role: string; kind: string; areas: string | null; city: string; state: string; whatsapp: string; years: number; experience: string | null; council: string | null; dailyRateCents: number | null; document?: string | null; address?: string | null; docCheck?: string | null }, origem: string) {
   await sendMail(row.email, 'Recebemos seu cadastro no Mercado CompletoDonto', [`Olá, ${row.name.split(' ')[0]}!`, '', `Recebemos seu cadastro (${ROLES.includes(row.role) ? row.role : ''}, ${KIND_LABEL[row.kind] || row.kind}).`, 'Ele passa por aprovação. Seus dados NÃO ficam públicos. Depois de aprovado, você recebe por e-mail as oportunidades cadastradas.'].join('\n')).catch(() => false)
-  await sendReview('profile', row.id, `Currículo (${origem}): ${row.role} — ${row.areas}`, [`Nome: ${row.name}`, `Cargo: ${row.role}`, `Tipo: ${KIND_LABEL[row.kind] || row.kind}`, `Área/especialidade: ${row.areas}`, row.dailyRateCents ? `Diária: ${brl(row.dailyRateCents / 100)}` : '', `Local: ${row.city}/${row.state}`, `E-mail: ${row.email}  WhatsApp: ${row.whatsapp}`, `Experiência: ${row.years} ano(s). ${row.experience || ''}`, row.council ? `Conselho: ${row.council}` : ''])
+  await sendReview('profile', row.id, `Currículo (${origem}): ${row.role} — ${row.areas}`, [`Nome: ${row.name}`, `Cargo: ${row.role}`, `Tipo: ${KIND_LABEL[row.kind] || row.kind}`, `Área/especialidade: ${row.areas}`, row.dailyRateCents ? `Diária: ${brl(row.dailyRateCents / 100)}` : '', `Local: ${row.city}/${row.state}`, `E-mail: ${row.email}  WhatsApp: ${row.whatsapp}`, `Experiência: ${row.years} ano(s). ${row.experience || ''}`, row.council ? `Conselho: ${row.council}` : '', `CPF/CNPJ: ${row.document || '-'}`, `Validação: ${row.docCheck || '-'}`, `Endereço: ${row.address || '-'}`])
 }
 export async function saveProfile(u: { id: string; clinicId: string; tenantId: string }, b: any) {
-  const data = profileData(b)
+  const data = { ...profileData(b), ...(await verifyDocument(b.document)) }
   const cur = await prisma.marketJobProfile.findFirst({ where: { clinicId: u.clinicId, userId: u.id } })
   const row = cur ? await prisma.marketJobProfile.update({ where: { id: cur.id }, data }) : await prisma.marketJobProfile.create({ data: { ...data, clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id } })
   await afterProfile(row, 'no sistema')
@@ -344,7 +386,7 @@ export async function saveProfile(u: { id: string; clinicId: string; tenantId: s
 const PUBLIC_ID = 'PUBLICO'
 export async function savePublicProfile(b: any) {
   needAck(b)
-  const data = profileData(b)
+  const data = { ...profileData(b), ...(await verifyDocument(b.document)) }
   const cur = await prisma.marketJobProfile.findFirst({ where: { clinicId: PUBLIC_ID, email: data.email } })
   const row = cur ? await prisma.marketJobProfile.update({ where: { id: cur.id }, data }) : await prisma.marketJobProfile.create({ data: { ...data, clinicId: PUBLIC_ID, tenantId: PUBLIC_ID } })
   await afterProfile(row, 'tela pública')
@@ -365,6 +407,7 @@ export async function publicOpenings(q: any) {
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
   if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.OR = [{ title: { contains: t(q.areas, 80), mode: 'insensitive' } }, { description: { contains: t(q.areas, 80), mode: 'insensitive' } }]
   const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 50 })
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName }))
 }
@@ -374,6 +417,9 @@ export async function myProfile(u: { id: string; clinicId: string }) { return pr
 export async function availableAreas(q: any) {
   const where: any = { visible: true }
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
+  if (q.state) where.state = t(q.state, 2).toUpperCase()
+  if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.areas = { contains: t(q.areas, 80), mode: 'insensitive' }
   const rows = await prisma.marketJobProfile.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100, select: { id: true, role: true, areas: true, kind: true } })
   return rows.map((p) => ({ id: p.id, role: p.role, areas: p.areas, kind: p.kind }))
 }
@@ -386,9 +432,11 @@ export async function createOpening(u: { id: string; clinicId: string; tenantId:
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo da vaga.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 4 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição, cidade e UF.')
-  const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true } })
-  const row = await prisma.marketJobOpening.create({ data: { status: 'PENDENTE', clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, role, title, description, city, state, contract: t(b.contract, 15) || null, contactName: clinic?.displayName || clinic?.name || 'Clínica', contactEmail: t(b.contactEmail, 160) || clinic?.email || '' } })
-  await sendReview('opening', row.id, `Vaga: ${title}`, [`Vaga: ${title} (${role}${row.contract ? `, ${row.contract}` : ''})`, `Local: ${city}/${state}`, `Clínica: ${row.contactName}`, '', description])
+  const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true, cnpj: true } })
+  const ver = await verifyDocument(b.document || (validDoc(clinic?.cnpj) ? clinic?.cnpj : ''))
+  const address = requireAddress(b.address)
+  const row = await prisma.marketJobOpening.create({ data: { ...ver, address, status: 'PENDENTE', clinicId: u.clinicId, tenantId: u.tenantId, userId: u.id, role, title, description, city, state, contract: t(b.contract, 15) || null, contactName: clinic?.displayName || clinic?.name || 'Clínica', contactEmail: t(b.contactEmail, 160) || clinic?.email || '' } })
+  await sendReview('opening', row.id, `Vaga: ${title}`, [`Vaga: ${title} (${role}${row.contract ? `, ${row.contract}` : ''})`, `Local: ${city}/${state}`, `Clínica: ${row.contactName}`, `CPF/CNPJ: ${ver.document}`, `Validação: ${ver.docCheck}`, `Endereço: ${address}`, '', description])
   await notify([u.clinicId], `Sua vaga está em análise: ${title}`, ['Recebemos sua vaga. Ela será publicada depois da aprovação do CompletoDonto e você receberá um e-mail com o resultado.', `Vagas usadas neste mês: ${use.jobs + 1} de ${MONTHLY_JOBS}.`])
   return row
 }
@@ -397,6 +445,7 @@ export async function listOpenings(u: { clinicId: string }, q: any) {
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
   if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.OR = [{ title: { contains: t(q.areas, 80), mode: 'insensitive' } }, { description: { contains: t(q.areas, 80), mode: 'insensitive' } }]
   const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 100 })
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName, createdAt: o.createdAt, mine: o.clinicId === u.clinicId }))
 }
@@ -416,17 +465,19 @@ export async function applyToOpening(u: { id: string; clinicId: string; tenantId
 // ---------- rotina diária (a partir das 9h de Brasília) ----------
 // 1) Aviso de lançamento do Mercado aos assinantes do CompletoDonto (uma vez por clínica; respeita "SAIR"), com cópia ao dono.
 // 2) Aviso de renovação 7 dias antes do fim do plano.
-const announce = (full: boolean) => [
-  'Novo no CompletoDonto: o menu Mercado.',
+const announce = (_full: boolean) => [
+  'Empregos e Oportunidades no CompletoDonto: agora com mais privacidade e proteção.',
   '',
-  '• Classificados: anuncie a venda ou a locação do seu consultório (por dia, hora ou mês) e encontre o espaço que procura.',
-  '• Banco de empregos e diárias: publique vagas (fixas ou por diária) de auxiliares, dentistas, protéticos, marketing, administração e contabilidade. Os candidatos recebem as vagas por e-mail e os currículos não ficam públicos.',
+  'Para você anunciar vagas ou oferecer seus serviços com segurança, o CompletoDonto conta com validação de dados e tudo fica registrado.',
   '',
-  `O Mercado é GRATUITO para todos. Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
-  full ? 'Sua conta já está liberada, é só entrar e usar.' : 'Sua conta de teste também já está liberada.',
-  'Currículo para quem procura emprego é grátis. Ver os anúncios também é grátis.',
+  '• Currículos NÃO ficam públicos: só a especialidade ou área de atuação aparece, sem nome nem contato.',
+  '• Todo currículo, vaga e anúncio de consultório passa por aprovação antes de ser publicado.',
+  '• Quem oferece o serviço por diária ou procura emprego recebe por e-mail as oportunidades compatíveis.',
+  '• Cada acesso a contato fica registrado, e há o botão Denunciar em vagas e anúncios.',
   '',
-  'Acesse: https://app.completodonto.com.br (menu Mercado).',
+  `Gratuito para todos. Em cada mês: até ${MONTHLY_ADS} anúncios de consultório (venda e locação) e ${MONTHLY_JOBS} vagas (emprego fixo ou diária).`,
+  '',
+  'Acesse: https://app.completodonto.com.br (menu EMPREGOS E OPORTUNIDADES).',
   'Se não quiser mais receber avisos como este, responda SAIR.',
   '',
   'Equipe CompletoDonto',
@@ -441,12 +492,12 @@ export async function processMarket(now = new Date()) {
   for (const s of subs) {
     if (s.status === 'TESTE' && !s.asaasSubscriptionId && s.trialEndsAt.getTime() < now.getTime()) continue
     const { meta } = await loadMeta(s.clinicId)
-    if (meta.announced) continue
+    if (meta.announced2) continue
     const a = await adminEmail(s.clinicId).catch(() => null)
     const out = a ? await prisma.emailOptOut.findFirst({ where: { clinicId: s.clinicId, email: a.email }, select: { id: true } }).catch(() => null) : null
     let ok = false
-    if (a && !out) ok = await sendMail(a.email, 'Novo no CompletoDonto: classificados e banco de empregos', [`Olá, ${a.name || ''}!`, '', announce(s.status === 'ATIVA')].join('\n')).catch(() => false)
-    await saveMeta(s.clinicId, s.tenantId, { ...meta, announced: true }, Boolean((await loadMeta(s.clinicId)).enabled))
+    if (a && !out) ok = await sendMail(a.email, 'Empregos e Oportunidades: mais privacidade e proteção no CompletoDonto', [`Olá, ${a.name || ''}!`, '', announce(s.status === 'ATIVA')].join('\n')).catch(() => false)
+    await saveMeta(s.clinicId, s.tenantId, { ...meta, announced: true, announced2: true }, Boolean((await loadMeta(s.clinicId)).enabled))
     if (ok && a) { sentTo.push(a.email); sent++ }
   }
   if (sentTo.length) await sendMail(OWNER_EMAIL, `[Cópia] Aviso do Mercado enviado a ${sentTo.length} assinante(s)`, [`Enviado para: ${sentTo.join(', ')}`, '', 'Texto enviado:', '', announce(true)].join('\n')).catch(() => false)

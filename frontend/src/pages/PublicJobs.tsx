@@ -57,6 +57,8 @@ export default function PublicJobs() {
           <TextField select label="O que você procura?" value={form.kind} onChange={(e) => set("kind", e.target.value)}><MenuItem value="EMPREGO">Emprego fixo</MenuItem><MenuItem value="DIARIA">Prestar serviço por diária</MenuItem><MenuItem value="AMBOS">Os dois</MenuItem></TextField>
           <TextField label="Especialidade ou área de atuação" value={form.areas || ""} onChange={(e) => set("areas", e.target.value)} />
           {form.kind !== "EMPREGO" && <TextField label="Valor da diária (R$, opcional)" value={form.dailyRate || ""} onChange={(e) => set("dailyRate", e.target.value.replace(/[^\d,]/g, ""))} />}
+          <TextField label="CPF ou CNPJ (obrigatório)" value={form.document || ""} onChange={(e) => set("document", e.target.value.replace(/[^\d./-]/g, ""))} helperText="Conferimos os dados antes de aprovar." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={form.address || ""} onChange={(e) => set("address", e.target.value)} helperText="Obrigatório." />
           <TextField label="Nome completo" value={form.name || ""} onChange={(e) => set("name", e.target.value)} />
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             <TextField label="E-mail" value={form.email || ""} onChange={(e) => set("email", e.target.value)} />
