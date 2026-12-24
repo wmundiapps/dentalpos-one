@@ -365,6 +365,7 @@ export async function publicOpenings(q: any) {
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
   if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.OR = [{ title: { contains: t(q.areas, 80), mode: 'insensitive' } }, { description: { contains: t(q.areas, 80), mode: 'insensitive' } }]
   const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 50 })
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName }))
 }
@@ -374,6 +375,9 @@ export async function myProfile(u: { id: string; clinicId: string }) { return pr
 export async function availableAreas(q: any) {
   const where: any = { visible: true }
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
+  if (q.state) where.state = t(q.state, 2).toUpperCase()
+  if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.areas = { contains: t(q.areas, 80), mode: 'insensitive' }
   const rows = await prisma.marketJobProfile.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100, select: { id: true, role: true, areas: true, kind: true } })
   return rows.map((p) => ({ id: p.id, role: p.role, areas: p.areas, kind: p.kind }))
 }
@@ -397,6 +401,7 @@ export async function listOpenings(u: { clinicId: string }, q: any) {
   if (ROLES.includes(String(q.role))) where.role = String(q.role)
   if (q.state) where.state = t(q.state, 2).toUpperCase()
   if (q.city) where.city = { contains: t(q.city, 80), mode: 'insensitive' }
+  if (q.areas) where.OR = [{ title: { contains: t(q.areas, 80), mode: 'insensitive' } }, { description: { contains: t(q.areas, 80), mode: 'insensitive' } }]
   const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 100 })
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName, createdAt: o.createdAt, mine: o.clinicId === u.clinicId }))
 }
