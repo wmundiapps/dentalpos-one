@@ -1,0 +1,21 @@
+-- Rede acadêmica, fase 1. Tabelas novas, RLS ligado e sem acesso para anon/authenticated.
+CREATE TABLE IF NOT EXISTS "SocialProfile" ("id" TEXT PRIMARY KEY, "userId" TEXT NOT NULL UNIQUE, "clinicId" TEXT NOT NULL, "tenantId" TEXT NOT NULL, "handle" TEXT NOT NULL UNIQUE, "displayName" TEXT NOT NULL, "bio" TEXT, "headline" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS "SocialConnection" ("id" TEXT PRIMARY KEY, "requesterId" TEXT NOT NULL, "addresseeId" TEXT NOT NULL, "status" TEXT NOT NULL DEFAULT 'PENDING', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS "SocialConnection_pair" ON "SocialConnection"("requesterId","addresseeId");
+CREATE INDEX IF NOT EXISTS "SocialConnection_addr" ON "SocialConnection"("addresseeId","status");
+CREATE TABLE IF NOT EXISTS "SocialBlock" ("id" TEXT PRIMARY KEY, "blockerId" TEXT NOT NULL, "blockedId" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS "SocialBlock_pair" ON "SocialBlock"("blockerId","blockedId");
+CREATE INDEX IF NOT EXISTS "SocialBlock_blocked" ON "SocialBlock"("blockedId");
+CREATE TABLE IF NOT EXISTS "SocialPost" ("id" TEXT PRIMARY KEY, "authorId" TEXT NOT NULL, "body" TEXT NOT NULL, "status" TEXT NOT NULL DEFAULT 'ATIVO', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS "SocialPost_created" ON "SocialPost"("createdAt");
+CREATE INDEX IF NOT EXISTS "SocialPost_author" ON "SocialPost"("authorId","createdAt");
+CREATE TABLE IF NOT EXISTS "SocialLike" ("id" TEXT PRIMARY KEY, "postId" TEXT NOT NULL, "userId" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS "SocialLike_pair" ON "SocialLike"("postId","userId");
+CREATE TABLE IF NOT EXISTS "SocialComment" ("id" TEXT PRIMARY KEY, "postId" TEXT NOT NULL, "authorId" TEXT NOT NULL, "body" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS "SocialComment_post" ON "SocialComment"("postId","createdAt");
+CREATE TABLE IF NOT EXISTS "SocialMessage" ("id" TEXT PRIMARY KEY, "senderId" TEXT NOT NULL, "recipientId" TEXT NOT NULL, "body" TEXT NOT NULL, "dropped" BOOLEAN NOT NULL DEFAULT false, "readAt" TIMESTAMP(3), "createdAt" TIMESTAMP(3) NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS "SocialMessage_rcpt" ON "SocialMessage"("recipientId","readAt");
+CREATE INDEX IF NOT EXISTS "SocialMessage_thread" ON "SocialMessage"("senderId","recipientId","createdAt");
+ALTER TABLE "SocialProfile" ENABLE ROW LEVEL SECURITY; ALTER TABLE "SocialConnection" ENABLE ROW LEVEL SECURITY; ALTER TABLE "SocialBlock" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "SocialPost" ENABLE ROW LEVEL SECURITY; ALTER TABLE "SocialLike" ENABLE ROW LEVEL SECURITY; ALTER TABLE "SocialComment" ENABLE ROW LEVEL SECURITY; ALTER TABLE "SocialMessage" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON "SocialProfile","SocialConnection","SocialBlock","SocialPost","SocialLike","SocialComment","SocialMessage" FROM anon, authenticated;

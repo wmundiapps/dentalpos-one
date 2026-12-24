@@ -109,6 +109,7 @@ import * as operationalAlertResolutionController from '../controllers/operationa
 import { prospectPublicRouter, prospectAdminRouter } from './prospectRoutes'
 import * as reportController5787 from '../controllers/reportController5787'
 import * as marketController from '../controllers/marketController'
+import * as socialController from '../controllers/socialController'
 
 const router = Router()
 
@@ -140,6 +141,7 @@ router.get('/billing/code', subscriptionController.trialCode)
 router.post('/billing/signup', subscriptionController.signup)
 router.get('/billing/captcha', quickSignupController.captcha)
 router.post('/billing/quick-signup', quickSignupController.quickSignup)
+router.post('/billing/instant-signup', quickSignupController.instantSignup)
 router.get('/public/market/openings', marketController.publicOpenings)
 router.post('/public/market/report', marketController.publicReport)
 router.get('/market/review', marketController.reviewView)
@@ -197,6 +199,8 @@ router.post('/public/booking/:clinicId', publicBookingController.store)
 // ======================
 
 router.use(authMiddleware)
+router.get('/account/setup', quickSignupController.setupStatus)
+router.post('/account/setup', quickSignupController.completeSetup)
 router.use(tenantMiddleware)
 router.use(prospectAdminRouter)
 
@@ -285,6 +289,29 @@ router.post('/market/report', marketController.report)
 router.get('/market/jobs/openings', marketController.openings)
 router.post('/market/jobs/openings', marketController.createOpening)
 router.post('/market/jobs/openings/:id/apply', marketController.applyOpening)
+// Rede acadêmica
+router.get('/social/me', socialController.me)
+router.put('/social/me', socialController.saveMe)
+router.get('/social/search', socialController.search)
+router.get('/social/counters', socialController.counters)
+router.get('/social/invites', socialController.pending)
+router.post('/social/invite/:id', socialController.invite)
+router.post('/social/invites/:id/accept', socialController.accept)
+router.post('/social/invites/:id/decline', socialController.decline)
+router.get('/social/friends', socialController.friends)
+router.delete('/social/friends/:id', socialController.removeFriend)
+router.get('/social/blocked', socialController.blocked)
+router.post('/social/block/:id', socialController.block)
+router.delete('/social/block/:id', socialController.unblock)
+router.get('/social/feed', socialController.feed)
+router.post('/social/posts', socialController.createPost)
+router.delete('/social/posts/:id', socialController.deletePost)
+router.post('/social/posts/:id/like', socialController.like)
+router.get('/social/posts/:id/comments', socialController.comments)
+router.post('/social/posts/:id/comments', socialController.addComment)
+router.get('/social/chats', socialController.conversations)
+router.get('/social/chats/:id', socialController.thread)
+router.post('/social/chats/:id', socialController.send)
 router.get('/growth', requirePermission('finance.view'), salesEngineController.growth)
 router.put('/growth/settings', requirePermission('settings.edit'), salesEngineController.saveGrowthSettings)
 router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)

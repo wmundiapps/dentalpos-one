@@ -23,7 +23,8 @@ export function requirePermission(code: string) {
         })
       }
 
-      const block = await subscriptionBlock(req.user.clinicId, String(code || '').toLowerCase().split('.')[1] || 'view')
+      const codeParts = String(code || '').toLowerCase().split('.')
+      const block = await subscriptionBlock(req.user.clinicId, codeParts[1] || 'view', codeParts[0] || '')
       if (block) return res.status(403).json(block)
 
       if (req.user.role === 'ADMIN') return next()

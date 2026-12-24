@@ -3935,3 +3935,82 @@ model MarketJobOpening {
   @@index([role, status, state, city])
   @@index([clinicId, createdAt])
 }
+
+// Rede acadêmica (24/12/2026) — fase 1: perfis, convites, bloqueio silencioso, feed aberto, chat privado.
+model SocialProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  clinicId    String
+  tenantId    String
+  handle      String   @unique
+  displayName String
+  bio         String?
+  headline    String?  // ex.: "Aluno de Odontologia", "Professor de Endodontia"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SocialConnection {
+  id          String   @id @default(cuid())
+  requesterId String   // userId
+  addresseeId String   // userId
+  status      String   @default("PENDING") // PENDING | ACCEPTED | DECLINED (quem convidou nunca vê "recusado")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+}
+
+model SocialBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model SocialPost {
+  id        String   @id @default(cuid())
+  authorId  String
+  body      String
+  status    String   @default("ATIVO") // ATIVO | REMOVIDO | EM_ANALISE
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+}
+
+model SocialLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model SocialComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model SocialMessage {
+  id          String    @id @default(cuid())
+  senderId    String
+  recipientId String
+  body        String
+  dropped     Boolean   @default(false) // bloqueio silencioso: o remetente vê, o destinatário não
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([recipientId, readAt])
+  @@index([senderId, recipientId, createdAt])
+}

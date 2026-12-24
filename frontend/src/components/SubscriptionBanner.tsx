@@ -38,6 +38,17 @@ export default function SubscriptionBanner() {
     );
   }
 
+  if (sub.freeMode) {
+    return (
+      <Alert severity="info" sx={{ borderRadius: 0, px: { xs: 2, md: 4 }, py: 1, "& .MuiAlert-message": { width: "100%" } }}>
+        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+          <span><b>Você está no modo Grátis: agenda, pacientes e Mercado continuam liberados.</b> Seus demais dados estão guardados. Assine para voltar a usar todos os módulos (ou peça o backup dos seus dados).</span>
+          <Button size="small" variant="contained" onClick={() => navigate("/configuracoes")}>Ver planos</Button>
+        </Box>
+      </Alert>
+    );
+  }
+
   if (sub.readOnly && sub.trialExpired) {
     return (
       <Alert severity="error" sx={{ borderRadius: 0, px: { xs: 2, md: 4 }, py: 1, "& .MuiAlert-message": { width: "100%" } }}>

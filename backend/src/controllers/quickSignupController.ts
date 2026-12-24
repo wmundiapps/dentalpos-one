@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
-import { randomUUID } from 'crypto'
+import { randomUUID, randomBytes } from 'crypto'
+import type { AuthRequest } from '../middleware/auth'
+import { hashPassword } from '../services/userService'
 import { prisma } from '../lib/prisma'
 import { SubscriptionError, startTrial } from '../services/subscriptionService'
 import { finishLogin, jwtSecret } from './authController'
@@ -93,4 +95,74 @@ export async function ticketLogin(req: Request, res: Response) {
     const demo = await getDemoAccess(user.clinicId)
     return finishLogin(req, res, user, demo)
   } catch { return res.status(401).json({ error: 'Link de entrada expirado. Entre com seu login e senha.' }) }
+}
+
+// ---------- cadastro instantâneo (24/12/2026, decisão do Robson) ----------
+// Só nome, WhatsApp e e-mail: a conta nasce na hora, com senha aleatória, e a pessoa já entra no sistema.
+// Depois de aberto, um popup pede para criar login/senha (e CRO). O lead também fica em landing_lead para a equipe chamar no WhatsApp.
+const SETUP_KEY = 'ACCOUNT_SETUP'
+export async function instantSignup(req: Request, res: Response) {
+  try {
+    const b = req.body || {}
+    if (b.site) return res.status(201).json({ ok: true })
+    const ip = ipOf(req)
+    if (recent(ip).length >= MAX_PER_IP) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo mais tarde.' })
+    if (!checkCaptcha(b.captchaToken, b.captchaAnswer)) return res.status(400).json({ error: 'Resposta do anti-robô incorreta ou expirada. Tente de novo.', captcha: true })
+    const parts = text(b.nome, 120).split(/\s+/).filter(Boolean)
+    if (parts.length < 1 || parts[0].length < 2) return res.status(400).json({ error: 'Informe seu nome.' })
+    const zap = digits(b.zap)
+    if (zap.length < 10 || zap.length > 13) return res.status(400).json({ error: 'Informe o WhatsApp com DDD.' })
+    const email = String(b.email || '').trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Informe um e-mail válido.' })
+    recent(ip).push(Date.now())
+    // guarda o lead antes de tudo: mesmo que a criação da conta falhe, a equipe tem nome e WhatsApp
+    await prisma.$executeRaw`insert into landing_lead (origem, perfil, nome, email, whatsapp, utm_source, utm_campaign, status) values ('cadastro-instantaneo', 'Profissional', ${text(b.nome, 120)}, ${email}, ${zap}, ${text(b.utm_source, 60)}, ${text(b.utm_campaign, 80)}, 'novo')`.catch((e) => console.error('landing_lead:', e instanceof Error ? e.message : e))
+    const first = parts[0]
+    const last = parts.slice(1).join(' ') || '-'
+    const result = await startTrial({
+      quick: true, instant: true, plan: 'BASIC', clinicName: `Consultório de ${first}`, firstName: first, lastName: last,
+      phone: zap, email, password: randomBytes(18).toString('base64url'), cro: '', state: 'NA', city: 'Não informada', acceptTerms: true, promoCode: b.cupom,
+    }, ip)
+    const user = await prisma.user.findFirst({ where: { clinicId: result.clinicId, email }, select: { id: true, tenantId: true } })
+    if (user) await prisma.tenantFeatureFlag.upsert({
+      where: { clinicId_key: { clinicId: result.clinicId, key: SETUP_KEY } }, update: { enabled: true },
+      create: { clinicId: result.clinicId, tenantId: user.tenantId, key: SETUP_KEY, enabled: true, rolloutStage: 'GA', metadata: { userId: user.id } as never },
+    })
+    const ticket = user ? jwt.sign({ k: 'signup', u: user.id }, jwtSecret(), { expiresIn: '10m' }) : null
+    return res.status(201).json({ ...result, ticket })
+  } catch (error) {
+    if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
+    console.error('Cadastro instantâneo:', error instanceof Error ? error.message : 'erro')
+    return res.status(500).json({ error: 'Não foi possível abrir o sistema agora. Tente de novo em instantes.' })
+  }
+}
+
+export async function setupStatus(req: AuthRequest, res: Response) {
+  const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId: req.user!.clinicId, key: SETUP_KEY } }, select: { enabled: true, metadata: true } }).catch(() => null)
+  const meta = (f?.metadata || {}) as { userId?: string }
+  return res.json({ pending: Boolean(f?.enabled && meta.userId === req.user!.id) })
+}
+
+// Popup de depois de aberto: cria a senha (e CRO/clínica) da conta. Só vale enquanto o cadastro instantâneo está pendente.
+export async function completeSetup(req: AuthRequest, res: Response) {
+  try {
+    const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId: req.user!.clinicId, key: SETUP_KEY } } })
+    const meta = (f?.metadata || {}) as { userId?: string }
+    if (!f?.enabled || meta.userId !== req.user!.id) return res.status(409).json({ error: 'Seu acesso já está configurado.' })
+    const b = req.body || {}
+    const password = String(b.password || '')
+    if (password.length < 10) return res.status(400).json({ error: 'A senha deve ter pelo menos 10 caracteres.' })
+    await prisma.user.update({ where: { id: req.user!.id }, data: { password: await hashPassword(password) } })
+    const clinicName = text(b.clinica, 120)
+    if (clinicName) await prisma.clinic.update({ where: { id: req.user!.clinicId }, data: { name: clinicName } }).catch(() => undefined)
+    const cro = normalizeCro(b.cro, b.uf)
+    if (UFS.has(cro.uf) && cro.num.length >= 3 && cro.num.length <= 7) {
+      await prisma.doctor.updateMany({ where: { clinicId: req.user!.clinicId }, data: { cro: `${cro.uf}-${cro.num}`, croState: cro.uf } }).catch(() => undefined)
+    }
+    await prisma.tenantFeatureFlag.update({ where: { id: f.id }, data: { enabled: false, metadata: { ...meta, doneAt: new Date().toISOString() } as never } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('Configuração da conta:', error instanceof Error ? error.message : 'erro')
+    return res.status(500).json({ error: 'Não foi possível salvar agora. Tente de novo.' })
+  }
 }

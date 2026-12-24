@@ -39,7 +39,7 @@ export interface SubscriptionView {
   exists: boolean; status?: string; planName?: string; trialEndsAt?: string; trialDaysLeft?: number; nextChargeAmount?: number;
   fullPrice?: number; promoCyclesLeft?: number; cardBrand?: string | null; cardLast4?: string | null; canceled?: boolean;
   accessUntil?: string | null; pastDue?: boolean;
-  overdue?: { total: number; invoiceUrl: string | null } | null; readOnly?: boolean; hasCard?: boolean; noCardTrial?: boolean; trialExpired?: boolean; hasSavedCard?: boolean; debtAtCancel?: number;
+  overdue?: { total: number; invoiceUrl: string | null } | null; readOnly?: boolean; freeMode?: boolean; hasCard?: boolean; noCardTrial?: boolean; trialExpired?: boolean; hasSavedCard?: boolean; debtAtCancel?: number;
 }
 
 export interface ReactivatePayload {
@@ -67,3 +67,8 @@ export interface QuickSignupPayload { nome: string; email: string; zap: string; 
 export const getCaptcha = () => call<{ question: string; token: string }>("/billing/captcha");
 export const quickSignup = (body: QuickSignupPayload) => call<SignupResult & { ticket: string | null }>("/billing/quick-signup", { method: "POST", body });
 export const ticketLogin = (ticket: string) => call<{ token: string; user: unknown; demo: unknown }>("/auth/ticket-login", { method: "POST", body: { ticket } });
+
+export interface InstantSignupPayload { nome: string; email: string; zap: string; captchaToken: string; captchaAnswer: string; cupom?: string; site?: string; utm_source?: string; utm_campaign?: string }
+export const instantSignup = (body: InstantSignupPayload) => call<SignupResult & { ticket: string | null }>("/billing/instant-signup", { method: "POST", body });
+export const getSetupStatus = () => call<{ pending: boolean }>("/account/setup", { auth: true });
+export const completeSetup = (body: { password: string; cro?: string; uf?: string; clinica?: string }) => call<{ ok: boolean }>("/account/setup", { method: "POST", body, auth: true });
