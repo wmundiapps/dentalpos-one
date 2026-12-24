@@ -891,7 +891,7 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
         <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Site<input id="cad-hp" tabindex="-1" autocomplete="off"></label></div>
       </div>
       <p class="cad-erro" id="cad-erro" hidden></p>
-      <button type="button" class="cad-enviar" id="cad-enviar">Criar minha conta e entrar</button>
+      <button type="button" class="cad-enviar" id="cad-enviar">Abrir o sistema agora</button>
       <p class="cad-nota">Teste grátis de 30 dias, sem cartão. Ao continuar, você declara ser cirurgião-dentista com CRO ativo e concorda em receber o acesso e contato sobre o CompletoDonto. Você pode pedir para parar quando quiser.</p>
     </div>
     <div class="cad-ok" id="cad-ok" hidden>
@@ -924,7 +924,7 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
   function carregaCaptcha(){document.getElementById("cad-q").value="";fetch(API+"/billing/captcha").then(function(r){return r.json()}).then(function(c){CAP=c;document.getElementById("cad-ql").textContent="Anti-robô: quanto é "+c.question+"? *"}).catch(function(){CAP=null;document.getElementById("cad-ql").textContent="Anti-robô indisponível: atualize a página."})}
   carregaCaptcha();
   btn.addEventListener("click",function(){
-    var d={nome:v("cad-nome"),email:v("cad-email").toLowerCase(),zap:v("cad-zap"),cidade:v("cad-cidade"),cro:v("cad-cro"),uf:v("cad-uf"),clinica:v("cad-clinica"),password:v("cad-senha"),site:v("cad-hp"),captchaAnswer:v("cad-q"),acceptTerms:true,plano:(new URLSearchParams(location.search).get("plano")||"BASIC")};
+    var d={nome:v("cad-nome"),email:v("cad-email").toLowerCase(),zap:v("cad-zap"),cidade:v("cad-cidade"),cro:v("cad-cro"),uf:v("cad-uf"),clinica:v("cad-clinica"),cupom:"",site:v("cad-hp"),captchaAnswer:v("cad-q"),acceptTerms:true,plano:(new URLSearchParams(location.search).get("plano")||"BASIC")};
     er.hidden=true;
     if(perfil==="Acadêmico"){mostra("O cadastro de acadêmicos é feito com a nossa equipe. Chame no WhatsApp (44) 99946-6451.");return}
     if(d.nome.split(/\s+/).length<2){mostra("Informe seu nome completo (nome e sobrenome).");return}
@@ -933,12 +933,11 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
     if(!d.cidade){mostra("Informe sua cidade.");return}
     if(d.cro.replace(/\D/g,"").length<3){mostra("Informe o número do seu CRO.");return}
     if(!d.uf){mostra("Informe a UF do seu CRO.");return}
-    if(d.password.length<10){mostra("A senha precisa ter pelo menos 10 caracteres.");return}
     if(!CAP){mostra("Anti-robô indisponível. Atualize a página.");return}
     if(!d.captchaAnswer){mostra("Responda a conta do anti-robô.");return}
     d.captchaToken=CAP.token;
     btn.disabled=true;btn.textContent="Criando sua conta...";
-    fetch(API+"/billing/quick-signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+    fetch(API+"/billing/instant-signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
       .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Não foi possível criar a conta agora.");return j})})
       .then(function(j){
         f.hidden=true;ok.hidden=false;
@@ -964,11 +963,14 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
 #pl-gate .pl-h{position:absolute;left:-9999px;height:0;overflow:hidden}
 </style>
 <div id="pl-gate" hidden><form id="pl-f" novalidate>
-<h2>Abra o CompletoDonto agora</h2><p>Grátis, sem cartão e sem cobrança. Só nome, e-mail e WhatsApp: o sistema abre na hora e você cria sua senha lá dentro.</p>
+<h2>Abra o CompletoDonto agora</h2><p>Grátis, sem cartão e sem cobrança. Sem senha agora: o sistema abre na hora e você cria sua senha lá dentro. Pedimos o CRO e a cidade só para confirmar que você é dentista.</p>
 <label for="pl-n">Seu nome</label><input id="pl-n" autocomplete="name" maxlength="120">
 <label for="pl-m">E-mail</label><input id="pl-m" type="email" autocomplete="email" maxlength="160">
 <label for="pl-w">WhatsApp com DDD</label><input id="pl-w" type="tel" autocomplete="tel" inputmode="tel" placeholder="(44) 99999-9999" maxlength="25">
 <label for="pl-q" id="pl-ql">Anti-robô</label><input id="pl-q" inputmode="numeric" autocomplete="off" maxlength="3">
+<label for="pl-cro">Número do CRO</label><input id="pl-cro" inputmode="numeric" maxlength="12" placeholder="Ex.: 12345">
+<label for="pl-uf">UF do CRO</label><select id="pl-uf"><option value="">Selecione</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select>
+<label for="pl-c">Cidade</label><input id="pl-c" autocomplete="address-level2" maxlength="80">
 <label for="pl-cp">Cupom (opcional)</label><input id="pl-cp" autocomplete="off" maxlength="30" placeholder="Ex.: recepInt">
 <div class="pl-h" aria-hidden="true"><label>Site<input id="pl-hp" tabindex="-1" autocomplete="off"></label></div>
 <div class="pl-e" id="pl-e" hidden></div>
@@ -988,10 +990,13 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
   f.addEventListener("submit",function(ev){
     ev.preventDefault();er.hidden=true;
     var q=new URLSearchParams(location.search);
-    var d={nome:v("pl-n"),email:v("pl-m").toLowerCase(),zap:v("pl-w"),cupom:v("pl-cp"),site:v("pl-hp"),captchaAnswer:v("pl-q"),utm_source:q.get("utm_source")||"",utm_campaign:q.get("utm_campaign")||""};
+    var d={nome:v("pl-n"),email:v("pl-m").toLowerCase(),zap:v("pl-w"),cro:v("pl-cro"),uf:v("pl-uf"),cidade:v("pl-c"),cupom:v("pl-cp"),site:v("pl-hp"),captchaAnswer:v("pl-q"),utm_source:q.get("utm_source")||"",utm_campaign:q.get("utm_campaign")||""};
     if(d.nome.length<2)return erro("Informe seu nome.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return erro("Informe um e-mail válido.");
     if(d.zap.replace(/\D/g,"").length<10)return erro("Informe o WhatsApp com DDD.");
+    if(d.cro.replace(/\D/g,"").length<3)return erro("Informe o número do seu CRO.");
+    if(!d.uf)return erro("Informe a UF do seu CRO.");
+    if(!d.cidade)return erro("Informe sua cidade.");
     if(!CAP)return erro("Anti-robô indisponível. Atualize a página.");
     if(!d.captchaAnswer)return erro("Responda a conta do anti-robô.");
     d.captchaToken=CAP.token;
