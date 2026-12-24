@@ -141,6 +141,7 @@ router.get('/billing/code', subscriptionController.trialCode)
 router.post('/billing/signup', subscriptionController.signup)
 router.get('/billing/captcha', quickSignupController.captcha)
 router.post('/billing/quick-signup', quickSignupController.quickSignup)
+router.post('/billing/instant-signup', quickSignupController.instantSignup)
 router.get('/public/market/openings', marketController.publicOpenings)
 router.post('/public/market/report', marketController.publicReport)
 router.get('/market/review', marketController.reviewView)
@@ -198,6 +199,8 @@ router.post('/public/booking/:clinicId', publicBookingController.store)
 // ======================
 
 router.use(authMiddleware)
+router.get('/account/setup', quickSignupController.setupStatus)
+router.post('/account/setup', quickSignupController.completeSetup)
 router.use(tenantMiddleware)
 router.use(prospectAdminRouter)
 

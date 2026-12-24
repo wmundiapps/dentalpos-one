@@ -158,6 +158,7 @@ export interface TrialSignupInput {
   postalCode?: unknown; addressNumber?: unknown; acceptTerms?: unknown
   birthDate?: unknown; street?: unknown; city?: unknown; state?: unknown; croState?: unknown; promoCode?: unknown
   quick?: boolean
+  instant?: boolean // cadastro instantâneo (só nome, WhatsApp e e-mail): senha, CRO e cidade vêm depois, no popup dentro do sistema
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
@@ -201,7 +202,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const city = text(input.city)
   const state = text(input.state).toUpperCase()
   const birthDate = parseBirthDate(input.birthDate)
-  if (!cro) throw new SubscriptionError('Informe o número do CRO.')
+  if (!cro && input.instant !== true) throw new SubscriptionError('Informe o número do CRO.')
   if (!quick && !birthDate) throw new SubscriptionError('Informe uma data de nascimento válida.')
   if (!quick && !street) throw new SubscriptionError('Endereço: falta a rua (logradouro).')
   if (!city) throw new SubscriptionError('Endereço: falta a cidade.')
@@ -262,7 +263,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
         '',
         'Acesse: https://app.dentalpos.com.br/',
         `E-mail de login: ${email}`,
-        'Senha: a que você cadastrou agora',
+        ...(input.instant === true
+          ? ['Senha: você escolhe ao entrar no sistema (aparece um aviso para criar login e senha). Se fechar a página antes, use "Esqueci minha senha" na tela de entrada.', 'O modo de teste é gratuito e não tem cobrança. Depois dos 30 dias, a agenda e o Mercado continuam grátis.']
+          : ['Senha: a que você cadastrou agora']),
         '',
         `Seu acesso grátis vai até ${brDate(trialEndsAt)}.`,
         `Para continuar depois do teste, cadastre o cartão em Configurações > Minha assinatura. Nada é cobrado antes de ${brDate(trialEndsAt)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
@@ -395,6 +398,7 @@ export async function getSubscriptionView(clinicId: string) {
     hasCard: Boolean(sub.asaasSubscriptionId),
     noCardTrial: noCard && sub.status === 'TESTE',
     trialExpired: noCard && sub.status === 'TESTE' && sub.trialEndsAt.getTime() < now,
+    freeMode: Boolean((sub.status === 'CANCELADA' && accessUntil && accessUntil.getTime() < now) || (noCard && sub.trialEndsAt.getTime() < now)),
     hasSavedCard: Boolean(sub.cardTokenEnc),
     debtAtCancel: Number(sub.debtAtCancel),
     minimumCommitment: false,
@@ -638,8 +642,11 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
 
 const blockCache = new Map<string, { until: number; blocked: boolean }>()
 
-export async function subscriptionBlock(clinicId: string, action: string) {
+// Modo Grátis (24/12/2026, decisão do Robson): agenda e pacientes (base da agenda) nunca ficam somente leitura; o Mercado não passa por este bloqueio.
+export const FREE_MODULES = ['agenda', 'patients']
+export async function subscriptionBlock(clinicId: string, action: string, module = '') {
   if (action === 'view') return null
+  if (FREE_MODULES.includes(module)) return null
   const hit = blockCache.get(clinicId)
   let blocked: boolean
   if (hit && hit.until > Date.now()) blocked = hit.blocked
