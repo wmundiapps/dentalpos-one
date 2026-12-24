@@ -41,7 +41,7 @@ export function validDoc(raw: unknown) {
 }
 
 // ---------- plano e preços ----------
-type Meta = { until?: string; plan?: string; paidAt?: string; paymentIds?: string[]; renewalNoticeFor?: string; announced?: boolean }
+type Meta = { until?: string; plan?: string; paidAt?: string; paymentIds?: string[]; renewalNoticeFor?: string; announced?: boolean; announced2?: boolean }
 async function loadMeta(clinicId: string): Promise<{ enabled: boolean; meta: Meta }> {
   const f = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: KEY } } }).catch(() => null)
   return { enabled: Boolean(f?.enabled), meta: (f?.metadata || {}) as Meta }
@@ -416,17 +416,19 @@ export async function applyToOpening(u: { id: string; clinicId: string; tenantId
 // ---------- rotina diária (a partir das 9h de Brasília) ----------
 // 1) Aviso de lançamento do Mercado aos assinantes do CompletoDonto (uma vez por clínica; respeita "SAIR"), com cópia ao dono.
 // 2) Aviso de renovação 7 dias antes do fim do plano.
-const announce = (full: boolean) => [
-  'Novo no CompletoDonto: o menu Mercado.',
+const announce = (_full: boolean) => [
+  'Empregos e Oportunidades no CompletoDonto: agora com mais privacidade e proteção.',
   '',
-  '• Classificados: anuncie a venda ou a locação do seu consultório (por dia, hora ou mês) e encontre o espaço que procura.',
-  '• Banco de empregos e diárias: publique vagas (fixas ou por diária) de auxiliares, dentistas, protéticos, marketing, administração e contabilidade. Os candidatos recebem as vagas por e-mail e os currículos não ficam públicos.',
+  'Para você anunciar vagas ou oferecer seus serviços com segurança, o CompletoDonto conta com validação de dados e tudo fica registrado.',
   '',
-  `O Mercado é GRATUITO para todos. Em cada mês: até ${MONTHLY_ADS} anúncios e ${MONTHLY_JOBS} vagas.`,
-  full ? 'Sua conta já está liberada, é só entrar e usar.' : 'Sua conta de teste também já está liberada.',
-  'Currículo para quem procura emprego é grátis. Ver os anúncios também é grátis.',
+  '• Currículos NÃO ficam públicos: só a especialidade ou área de atuação aparece, sem nome nem contato.',
+  '• Todo currículo, vaga e anúncio de consultório passa por aprovação antes de ser publicado.',
+  '• Quem oferece o serviço por diária ou procura emprego recebe por e-mail as oportunidades compatíveis.',
+  '• Cada acesso a contato fica registrado, e há o botão Denunciar em vagas e anúncios.',
   '',
-  'Acesse: https://app.completodonto.com.br (menu Mercado).',
+  `Gratuito para todos. Em cada mês: até ${MONTHLY_ADS} anúncios de consultório (venda e locação) e ${MONTHLY_JOBS} vagas (emprego fixo ou diária).`,
+  '',
+  'Acesse: https://app.completodonto.com.br (menu EMPREGOS E OPORTUNIDADES).',
   'Se não quiser mais receber avisos como este, responda SAIR.',
   '',
   'Equipe CompletoDonto',
@@ -441,12 +443,12 @@ export async function processMarket(now = new Date()) {
   for (const s of subs) {
     if (s.status === 'TESTE' && !s.asaasSubscriptionId && s.trialEndsAt.getTime() < now.getTime()) continue
     const { meta } = await loadMeta(s.clinicId)
-    if (meta.announced) continue
+    if (meta.announced2) continue
     const a = await adminEmail(s.clinicId).catch(() => null)
     const out = a ? await prisma.emailOptOut.findFirst({ where: { clinicId: s.clinicId, email: a.email }, select: { id: true } }).catch(() => null) : null
     let ok = false
-    if (a && !out) ok = await sendMail(a.email, 'Novo no CompletoDonto: classificados e banco de empregos', [`Olá, ${a.name || ''}!`, '', announce(s.status === 'ATIVA')].join('\n')).catch(() => false)
-    await saveMeta(s.clinicId, s.tenantId, { ...meta, announced: true }, Boolean((await loadMeta(s.clinicId)).enabled))
+    if (a && !out) ok = await sendMail(a.email, 'Empregos e Oportunidades: mais privacidade e proteção no CompletoDonto', [`Olá, ${a.name || ''}!`, '', announce(s.status === 'ATIVA')].join('\n')).catch(() => false)
+    await saveMeta(s.clinicId, s.tenantId, { ...meta, announced: true, announced2: true }, Boolean((await loadMeta(s.clinicId)).enabled))
     if (ok && a) { sentTo.push(a.email); sent++ }
   }
   if (sentTo.length) await sendMail(OWNER_EMAIL, `[Cópia] Aviso do Mercado enviado a ${sentTo.length} assinante(s)`, [`Enviado para: ${sentTo.join(', ')}`, '', 'Texto enviado:', '', announce(true)].join('\n')).catch(() => false)
