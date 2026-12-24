@@ -3873,6 +3873,9 @@ model MarketListing {
   contactName  String
   contactPhone String?
   status       String   @default("ATIVO") // ATIVO | PAUSADO | VENDIDO | REMOVIDO
+  document     String?  // CPF ou CNPJ informado (só números)
+  address      String?  // endereço completo informado
+  docCheck     String?  // resultado da validação (Receita Federal para CNPJ)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -3899,6 +3902,9 @@ model MarketJobProfile {
   areas        String?  // especialidade ou área de atuação (única parte exposta)
   dailyRateCents Int?
   visible      Boolean  @default(true) // false = aguardando aprovação do Robson
+  document     String?  // CPF ou CNPJ informado (só números)
+  address      String?  // endereço completo informado
+  docCheck     String?  // resultado da validação (Receita Federal para CNPJ)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -3920,6 +3926,9 @@ model MarketJobOpening {
   contactName  String
   contactEmail String
   status       String   @default("ABERTA") // ABERTA | PREENCHIDA | REMOVIDA
+  document     String?  // CPF ou CNPJ informado (só números)
+  address      String?  // endereço completo informado
+  docCheck     String?  // resultado da validação (Receita Federal para CNPJ)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

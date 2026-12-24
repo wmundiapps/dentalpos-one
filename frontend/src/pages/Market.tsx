@@ -128,6 +128,8 @@ function Listings({ ov, note, fail }: P) {
             <TextField label="Valor (R$)" value={form.price || ""} onChange={(e) => setForm({ ...form, price: money(e.target.value) })} />
           </Box>
           {form.kind === "CONSULTORIO_LOCACAO" && <TextField select label="Locação por" value={form.rentUnit || ""} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><MenuItem value="DIA">Dia</MenuItem><MenuItem value="HORA">Hora</MenuItem><MenuItem value="MES">Mês</MenuItem></TextField>}
+          <TextField label="CPF ou CNPJ do anunciante (obrigatório)" value={form.document || ""} onChange={(e) => setForm({ ...form, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Validamos o CNPJ na Receita Federal." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={form.address || ""} onChange={(e) => setForm({ ...form, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="Telefone para contato" value={form.contactPhone || ""} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} />
           <MarketWarning />
           <FormControlLabel control={<Checkbox checked={lAck} onChange={(e) => setLAck(e.target.checked)} />} label="Li o aviso. Os interessados falam direto comigo e não vou pedir pagamento adiantado." />
@@ -209,6 +211,8 @@ function Jobs({ ov, note, fail }: P) {
           <TextField select label="O que você procura?" value={pf.kind || "EMPREGO"} onChange={(e) => setPf({ ...pf, kind: e.target.value })}><MenuItem value="EMPREGO">Emprego fixo</MenuItem><MenuItem value="DIARIA">Prestar serviço por diária</MenuItem><MenuItem value="AMBOS">Os dois</MenuItem></TextField>
           <TextField label="Especialidade ou área de atuação (única parte que aparece)" value={pf.areas || ""} onChange={(e) => setPf({ ...pf, areas: e.target.value })} />
           {pf.kind && pf.kind !== "EMPREGO" && <TextField label="Valor da diária (R$, opcional)" value={pf.dailyRate || ""} onChange={(e) => setPf({ ...pf, dailyRate: money(e.target.value) })} />}
+          <TextField label="CPF ou CNPJ (obrigatório)" value={pf.document || ""} onChange={(e) => setPf({ ...pf, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Conferimos os dados antes de aprovar." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={pf.address || ""} onChange={(e) => setPf({ ...pf, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="Nome completo" value={pf.name || ""} onChange={(e) => setPf({ ...pf, name: e.target.value })} />
           <TextField select label="Cargo pretendido" value={pf.role || ""} onChange={(e) => setPf({ ...pf, role: e.target.value })}>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
           <TextField label="E-mail" value={pf.email || ""} onChange={(e) => setPf({ ...pf, email: e.target.value })} />
@@ -236,6 +240,8 @@ function Jobs({ ov, note, fail }: P) {
             <TextField label="UF" value={of.state || ""} onChange={(e) => setOf({ ...of, state: e.target.value.toUpperCase().slice(0, 2) })} />
             <TextField select label="Contrato" value={of.contract || ""} onChange={(e) => setOf({ ...of, contract: e.target.value })}><MenuItem value="CLT">CLT</MenuItem><MenuItem value="PJ">PJ</MenuItem><MenuItem value="TEMPORARIO">Temporário</MenuItem><MenuItem value="DIARIA">Diária</MenuItem><MenuItem value="ESTAGIO">Estágio</MenuItem></TextField>
           </Box>
+          <TextField label="CPF ou CNPJ da clínica (obrigatório)" value={of.document || ""} onChange={(e) => setOf({ ...of, document: e.target.value.replace(/[^\d./-]/g, "") })} helperText="Obrigatório. Validamos o CNPJ na Receita Federal." />
+          <TextField label="Endereço completo (rua, número, bairro, CEP)" value={of.address || ""} onChange={(e) => setOf({ ...of, address: e.target.value })} helperText="Obrigatório." />
           <TextField label="E-mail que recebe as candidaturas" value={of.contactEmail || ""} onChange={(e) => setOf({ ...of, contactEmail: e.target.value })} />
           <MarketWarning />
           <FormControlLabel control={<Checkbox checked={oAck} onChange={(e) => setOAck(e.target.checked)} />} label="Li o aviso. Não vou cobrar taxa nem pedir pagamento de candidatos." />
