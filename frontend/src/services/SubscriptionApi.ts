@@ -68,7 +68,7 @@ export const getCaptcha = () => call<{ question: string; token: string }>("/bill
 export const quickSignup = (body: QuickSignupPayload) => call<SignupResult & { ticket: string | null }>("/billing/quick-signup", { method: "POST", body });
 export const ticketLogin = (ticket: string) => call<{ token: string; user: unknown; demo: unknown }>("/auth/ticket-login", { method: "POST", body: { ticket } });
 
-export interface InstantSignupPayload { nome: string; email: string; zap: string; captchaToken: string; captchaAnswer: string; cupom?: string; site?: string; utm_source?: string; utm_campaign?: string }
+export interface InstantSignupPayload { nome: string; email: string; zap: string; cro: string; uf: string; cidade: string; captchaToken: string; captchaAnswer: string; cupom?: string; site?: string; utm_source?: string; utm_campaign?: string }
 export const instantSignup = (body: InstantSignupPayload) => call<SignupResult & { ticket: string | null }>("/billing/instant-signup", { method: "POST", body });
 export const getSetupStatus = () => call<{ pending: boolean }>("/account/setup", { auth: true });
 export const completeSetup = (body: { password: string; cro?: string; uf?: string; clinica?: string }) => call<{ ok: boolean }>("/account/setup", { method: "POST", body, auth: true });
