@@ -3895,7 +3895,10 @@ model MarketJobProfile {
   years        Int      @default(0)
   council      String?
   availability String?
-  visible      Boolean  @default(true)
+  kind         String   @default("EMPREGO") // EMPREGO | DIARIA | AMBOS
+  areas        String?  // especialidade ou área de atuação (única parte exposta)
+  dailyRateCents Int?
+  visible      Boolean  @default(true) // false = aguardando aprovação do Robson
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

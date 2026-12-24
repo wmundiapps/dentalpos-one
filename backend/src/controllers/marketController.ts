@@ -24,8 +24,8 @@ export const listingStatus = run((req) => M.setListingStatus(u(req), id(req), St
 export const listingContact = run((req) => M.requestListingContact(u(req), id(req), req.body || {}))
 export const myProfile = run((req) => M.myProfile(u(req)))
 export const saveProfile = run((req) => M.saveProfile(u(req), req.body || {}))
-export const profiles = run((req) => M.listProfiles(u(req), req.query))
-export const profileContact = run((req) => M.requestProfileContact(u(req), id(req), req.body || {}))
+export const available = run((req) => M.availableAreas(req.query))
+export const report = run((req) => M.reportItem({ clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, id: req.user!.id, email: req.user!.email }, req.body || {}))
 export const openings = run((req) => M.listOpenings(u(req), req.query))
 export const createOpening = run((req) => M.createOpening(u(req), req.body || {}))
 export const applyOpening = run((req) => M.applyToOpening(u(req), id(req), req.body || {}))
@@ -51,3 +51,20 @@ export const publicCandidate = async (req: Request, res: Response) => {
     return res.status(500).json({ error: 'Não foi possível enviar agora. Tente de novo.' })
   }
 }
+
+export const publicReport = async (req: Request, res: Response) => {
+  try {
+    if (req.body?.site) return res.json({ ok: true })
+    const ip = req.ip || 'x'
+    const l = (hits.get('r' + ip) || []).filter((n) => Date.now() - n < 3600_000)
+    if (l.length >= 5) return res.status(429).json({ error: 'Muitas denúncias seguidas. Tente mais tarde.' })
+    l.push(Date.now()); hits.set('r' + ip, l)
+    return res.json(await M.reportItem(null, req.body || {}))
+  } catch (e) {
+    if (e instanceof M.MarketError) return res.status(e.status).json({ error: e.message })
+    return res.status(500).json({ error: 'Não foi possível enviar a denúncia.' })
+  }
+}
+const html = (body: string) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;max-width:640px;margin:24px auto;padding:0 12px">${body}</body></html>`
+export const reviewView = async (req: Request, res: Response) => { try { return res.type('html').send(html(await M.reviewPage(req.query.t))) } catch { return res.status(500).type('html').send(html('<p>Erro.</p>')) } }
+export const reviewDo = async (req: Request, res: Response) => { try { return res.type('html').send(html(`<h2>${await M.applyReview(req.body?.t, req.body?.a)}</h2>`)) } catch { return res.status(500).type('html').send(html('<p>Erro ao aplicar.</p>')) } }

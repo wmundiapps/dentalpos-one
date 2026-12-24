@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Checkbox, MenuItem, Paper, Tab, Tabs, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
-import { MarketApi, type Listing, type Opening, type Overview, type Profile } from "../services/MarketApi";
+import { MarketApi, type Available, type Listing, type Opening, type Overview, type Profile } from "../services/MarketApi";
 
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ROLE: Record<string, string> = { AUXILIAR: "Auxiliar", DENTISTA: "Dentista", PROTETICO: "Protético", MARKETING: "Marketing", ADMINISTRACAO: "Administração", CONTABILIDADE: "Contabilidade" };
@@ -84,7 +84,7 @@ function Listings({ ov, note, fail }: P) {
   }, [f, fail]);
   useEffect(() => { load(); }, [load]);
   const save = async () => {
-    try { await MarketApi.createListing({ ...form, kind: form.kind || "CONSULTORIO_VENDA" }); setOpen(false); setForm({}); note("Anúncio publicado. Enviamos a confirmação por e-mail."); load(); } catch (e) { fail(e); }
+    try { await MarketApi.createListing({ ...form, kind: form.kind || "CONSULTORIO_VENDA" }); setOpen(false); setForm({}); note("Anúncio enviado para aprovação. Você receberá um e-mail com o resultado."); load(); } catch (e) { fail(e); }
   };
   const full = ov.usage.ads >= ov.usage.adsLimit;
   return (
@@ -108,6 +108,7 @@ function Listings({ ov, note, fail }: P) {
             <Typography variant="h6" color="primary">{brl(l.priceCents)}{l.kind === "CONSULTORIO_LOCACAO" ? ` / ${UNIT[l.rentUnit || ""] || ""}` : ""}</Typography>
             <Typography variant="body2" sx={{ my: 1, whiteSpace: "pre-wrap" }}>{l.description}</Typography>
             {l.mine ? <Typography variant="body2">Seu anúncio</Typography> : <Button size="small" variant="contained" onClick={() => { if (window.confirm("ATENÇÃO: o CompletoDonto NÃO COBRA, NÃO PEDE TAXA, NÃO INTERMEDIA e NÃO SE RESPONSABILIZA. Nunca pague adiantado. Este acesso fica registrado. Você leu e está ciente?")) MarketApi.listingContact(l.id).then((c) => window.alert(`${c.contactName}\n${c.contactPhone || "Sem telefone informado"}`)).catch(fail); }}>Ver contato</Button>}
+            {!l.mine && <Button size="small" color="error" sx={{ ml: 1 }} onClick={() => denunciar("listing", l.id, fail, note)}>Denunciar</Button>}
           </Paper>))}
       </Box>
       {mine.length > 0 && <><Typography sx={{ fontWeight: 800, mt: 3, mb: 1 }}>Meus anúncios</Typography>
@@ -137,11 +138,16 @@ function Listings({ ov, note, fail }: P) {
   );
 }
 
+const KIND: Record<string, string> = { EMPREGO: "Emprego fixo", DIARIA: "Diária (prestação de serviço)", AMBOS: "Emprego e diária" };
+function denunciar(type: "listing" | "opening", id: string, fail: (e: unknown) => void, note: (m: string) => void) {
+  const reason = window.prompt("Conte o motivo da denúncia (golpe, cobrança de taxa, dados falsos...):");
+  if (reason) MarketApi.report(type, id, reason).then(() => note("Denúncia enviada. Obrigado: vamos analisar.")).catch(fail);
+}
 function Jobs({ ov, note, fail }: P) {
-  const [mode, setMode] = useState<"procuro" | "ofereco">("procuro");
+  const [mode, setMode] = useState<"procuro" | "vaga">("procuro");
   const [f, setF] = useState({ role: "", state: "", city: "" });
   const [openings, setOpenings] = useState<Opening[]>([]);
-  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [avail, setAvail] = useState<Available[]>([]);
   const [me, setMe] = useState<Profile | null>(null);
   const [pf, setPf] = useState<Record<string, any>>({});
   const [pOpen, setPOpen] = useState(false);
@@ -152,53 +158,55 @@ function Jobs({ ov, note, fail }: P) {
   const [askOk, setAskOk] = useState(false);
   const load = useCallback(() => {
     MarketApi.openings(f).then(setOpenings).catch(fail);
-    MarketApi.profiles(f).then(setProfiles).catch(fail);
+    MarketApi.available().then(setAvail).catch(() => undefined);
     MarketApi.myProfile().then(setMe).catch(() => undefined);
   }, [f, fail]);
   useEffect(() => { load(); }, [load]);
   const confirm = (title: string, run: () => void) => { setAskOk(false); setAsk({ title, run }); };
   return (
     <Box>
-      <Box sx={{ display: "flex", gap: 1, mb: 2 }}>
-        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "procuro" ? "contained" : "outlined"} onClick={() => setMode("procuro")}>Procuro emprego</Button>
-        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "ofereco" ? "contained" : "outlined"} onClick={() => setMode("ofereco")}>Ofereço vaga</Button>
+      <Box sx={{ display: "flex", gap: 1, mb: 2, flexDirection: { xs: "column", sm: "row" } }}>
+        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "procuro" ? "contained" : "outlined"} onClick={() => setMode("procuro")}>Procuro emprego / Ofereço meu serviço</Button>
+        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "vaga" ? "contained" : "outlined"} onClick={() => setMode("vaga")}>Anunciar vaga (clínicas e consultórios)</Button>
       </Box>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
         <TextField size="small" select label="Cargo" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} sx={{ minWidth: 170 }}><MenuItem value="">Todos</MenuItem>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
         <TextField size="small" label="UF" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase().slice(0, 2) })} sx={{ width: 80 }} />
         <TextField size="small" label="Cidade" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
       </Box>
-      {mode === "procuro" && <Box sx={{ mb: 2 }}><Button variant="contained" onClick={() => { setPf(me ? { ...me, consent: true } : { consent: false, visible: true }); setPOpen(true); }}>{me ? "Editar meu currículo" : "Criar meu currículo"}</Button></Box>}
-      {mode === "ofereco" && <Box sx={{ mb: 2 }}><Button variant="contained" disabled={ov.usage.jobs >= ov.usage.jobsLimit} onClick={() => { setOf({}); setOAck(false); setOOpen(true); }}>{ov.usage.jobs >= ov.usage.jobsLimit ? "Limite de vagas do mês" : "Publicar vaga"}</Button></Box>}
       {mode === "procuro" && <>
+        <Alert severity="info" sx={{ mb: 2 }}>Seu currículo <b>não fica público</b>. Ele passa por aprovação e, depois de aprovado, você recebe por e-mail as oportunidades cadastradas (emprego fixo ou diária).</Alert>
+        <Box sx={{ mb: 2 }}><Button variant="contained" onClick={() => { setPf(me ? { ...me, consent: true } : { consent: false, kind: "EMPREGO" }); setPOpen(true); }}>{me ? "Editar meu cadastro" : "Cadastrar meu currículo / serviço"}</Button></Box>
         <Typography sx={{ fontWeight: 800, mb: 1 }}>Vagas abertas ({openings.length})</Typography>
         {openings.length === 0 ? <Alert severity="info">Nenhuma vaga com esses filtros.</Alert> : openings.map((o) => (
           <Paper key={o.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 3 }}>
-            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}><Chip size="small" label={ROLE[o.role] || o.role} /><Chip size="small" variant="outlined" label={`${o.city}/${o.state}`} />{o.contract && <Chip size="small" variant="outlined" label={o.contract} />}</Box>
+            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}><Chip size="small" label={ROLE[o.role] || o.role} /><Chip size="small" variant="outlined" label={`${o.city}/${o.state}`} />{o.contract && <Chip size="small" variant="outlined" label={o.contract === "DIARIA" ? "Diária" : o.contract} />}</Box>
             <Typography sx={{ fontWeight: 800, mt: 0.5 }}>{o.title}</Typography><Typography variant="body2" color="text.secondary">{o.contactName}</Typography>
             <Typography variant="body2" sx={{ my: 1, whiteSpace: "pre-wrap" }}>{o.description}</Typography>
-            {!o.mine && <Button size="small" variant="contained" onClick={() => confirm("Enviar meu currículo para esta vaga", () => MarketApi.apply(o.id).then(() => note("Candidatura enviada. A clínica foi avisada por e-mail.")).catch(fail))}>Candidatar-me</Button>}
+            {!o.mine && <Box sx={{ display: "flex", gap: 1 }}>
+              <Button size="small" variant="contained" onClick={() => confirm("Enviar meu cadastro para esta vaga", () => MarketApi.apply(o.id).then(() => note("Candidatura enviada. A clínica foi avisada por e-mail.")).catch(fail))}>Candidatar-me</Button>
+              <Button size="small" color="error" onClick={() => denunciar("opening", o.id, fail, note)}>Denunciar</Button></Box>}
           </Paper>))}
       </>}
-      {mode === "ofereco" && <>
-        <Typography sx={{ fontWeight: 800, mb: 1 }}>Currículos ({profiles.length})</Typography>
-        {profiles.length === 0 ? <Alert severity="info">Nenhum currículo com esses filtros.</Alert> : profiles.map((p) => (
-          <Paper key={p.id} variant="outlined" sx={{ p: 1.5, mb: 1, borderRadius: 3, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-            <Typography sx={{ fontWeight: 800, minWidth: 110 }}>{p.firstName}</Typography>
-            <Typography sx={{ flex: 1, minWidth: 150 }}>{p.city} / {p.state}</Typography>
-            <Chip size="small" label={ROLE[p.role] || p.role} /><Chip size="small" variant="outlined" label={`${p.years} ano(s)`} />
-            <Button size="small" variant="contained" onClick={() => confirm("Ver o contato deste candidato", () => MarketApi.profileContact(p.id).then((c) => window.alert(`${c.name}\nWhatsApp: ${c.whatsapp}\nE-mail: ${c.email}\n\nO candidato foi avisado por e-mail. Registramos este acesso.`)).catch(fail))}>Ver contato</Button>
-          </Paper>))}
+      {mode === "vaga" && <>
+        <Alert severity="info" sx={{ mb: 2 }}>Sua vaga é publicada depois da aprovação do CompletoDonto. Os candidatos compatíveis recebem a vaga por e-mail. Vale para emprego fixo ou diária.</Alert>
+        <Box sx={{ mb: 2 }}><Button variant="contained" disabled={ov.usage.jobs >= ov.usage.jobsLimit} onClick={() => { setOf({}); setOAck(false); setOOpen(true); }}>{ov.usage.jobs >= ov.usage.jobsLimit ? "Limite de vagas do mês" : "Anunciar vaga"}</Button></Box>
+        <Typography sx={{ fontWeight: 800, mb: 1 }}>Quem está disponível ({avail.length})</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Por segurança, só aparecem a área de atuação e o tipo. Nomes e contatos não são mostrados: publique a vaga e os candidatos compatíveis recebem por e-mail.</Typography>
+        {avail.length === 0 ? <Alert severity="info">Ainda não há cadastros aprovados.</Alert> : <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>{avail.filter((a) => !f.role || a.role === f.role).map((a) => <Chip key={a.id} label={`${ROLE[a.role] || a.role} • ${a.areas || "área não informada"} • ${KIND[a.kind] || a.kind}`} />)}</Box>}
       </>}
       <Dialog open={Boolean(ask)} onClose={() => setAsk(null)} maxWidth="sm" fullWidth>
         <DialogTitle>{ask?.title}</DialogTitle>
-        <DialogContent><MarketWarning /><Typography variant="body2" sx={{ mb: 1 }}>Seus dados e este acesso ficam registrados e o CompletoDonto recebe um e-mail de acompanhamento. São permitidos até 10 contatos por dia.</Typography>
+        <DialogContent><MarketWarning /><Typography variant="body2" sx={{ mb: 1 }}>Seus dados e este acesso ficam registrados e o CompletoDonto recebe um e-mail de acompanhamento.</Typography>
           <FormControlLabel control={<Checkbox checked={askOk} onChange={(e) => setAskOk(e.target.checked)} />} label="Li o aviso e estou ciente. Não vou pagar nem cobrar taxa de ninguém por meio desta tela." /></DialogContent>
         <DialogActions><Button onClick={() => setAsk(null)}>Cancelar</Button><Button variant="contained" disabled={!askOk} onClick={() => { const r = ask?.run; setAsk(null); r?.(); }}>Continuar</Button></DialogActions>
       </Dialog>
       <Dialog open={pOpen} onClose={() => setPOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Currículo simplificado</DialogTitle>
         <DialogContent><Box sx={{ display: "grid", gap: 1.5, pt: 1 }}>
+          <TextField select label="O que você procura?" value={pf.kind || "EMPREGO"} onChange={(e) => setPf({ ...pf, kind: e.target.value })}><MenuItem value="EMPREGO">Emprego fixo</MenuItem><MenuItem value="DIARIA">Prestar serviço por diária</MenuItem><MenuItem value="AMBOS">Os dois</MenuItem></TextField>
+          <TextField label="Especialidade ou área de atuação (única parte que aparece)" value={pf.areas || ""} onChange={(e) => setPf({ ...pf, areas: e.target.value })} />
+          {pf.kind && pf.kind !== "EMPREGO" && <TextField label="Valor da diária (R$, opcional)" value={pf.dailyRate || ""} onChange={(e) => setPf({ ...pf, dailyRate: money(e.target.value) })} />}
           <TextField label="Nome completo" value={pf.name || ""} onChange={(e) => setPf({ ...pf, name: e.target.value })} />
           <TextField select label="Cargo pretendido" value={pf.role || ""} onChange={(e) => setPf({ ...pf, role: e.target.value })}>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
           <TextField label="E-mail" value={pf.email || ""} onChange={(e) => setPf({ ...pf, email: e.target.value })} />
@@ -211,8 +219,7 @@ function Jobs({ ov, note, fail }: P) {
           <TextField label="Conselho (CRO/CRT, opcional)" value={pf.council || ""} onChange={(e) => setPf({ ...pf, council: e.target.value })} />
           <TextField label="Disponibilidade (ex.: manhã, integral)" value={pf.availability || ""} onChange={(e) => setPf({ ...pf, availability: e.target.value })} />
           <TextField label="Resumo da experiência" multiline minRows={3} value={pf.experience || ""} onChange={(e) => setPf({ ...pf, experience: e.target.value })} />
-          <FormControlLabel control={<Checkbox checked={pf.visible !== false} onChange={(e) => setPf({ ...pf, visible: e.target.checked })} />} label="Deixar meu currículo visível para clínicas" />
-          <FormControlLabel control={<Checkbox checked={Boolean(pf.consent)} onChange={(e) => setPf({ ...pf, consent: e.target.checked })} />} label="Autorizo mostrar meu currículo a clínicas. Meu contato só aparece quando elas pedirem, e eu serei avisado." />
+          <FormControlLabel control={<Checkbox checked={Boolean(pf.consent)} onChange={(e) => setPf({ ...pf, consent: e.target.checked })} />} label="Autorizo o uso dos meus dados para receber oportunidades por e-mail. Meu nome e contato não ficam públicos; só a área de atuação aparece." />
         </Box></DialogContent>
         <DialogActions><Button onClick={() => setPOpen(false)}>Cancelar</Button><Button variant="contained" onClick={() => MarketApi.saveProfile({ ...pf, years: Number(pf.years) || 0 }).then(() => { setPOpen(false); note("Currículo salvo."); load(); }).catch(fail)}>Salvar</Button></DialogActions>
       </Dialog>
@@ -225,13 +232,13 @@ function Jobs({ ov, note, fail }: P) {
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 80px 1fr", gap: 1.5 }}>
             <TextField label="Cidade" value={of.city || ""} onChange={(e) => setOf({ ...of, city: e.target.value })} />
             <TextField label="UF" value={of.state || ""} onChange={(e) => setOf({ ...of, state: e.target.value.toUpperCase().slice(0, 2) })} />
-            <TextField select label="Contrato" value={of.contract || ""} onChange={(e) => setOf({ ...of, contract: e.target.value })}><MenuItem value="CLT">CLT</MenuItem><MenuItem value="PJ">PJ</MenuItem><MenuItem value="TEMPORARIO">Temporário</MenuItem><MenuItem value="ESTAGIO">Estágio</MenuItem></TextField>
+            <TextField select label="Contrato" value={of.contract || ""} onChange={(e) => setOf({ ...of, contract: e.target.value })}><MenuItem value="CLT">CLT</MenuItem><MenuItem value="PJ">PJ</MenuItem><MenuItem value="TEMPORARIO">Temporário</MenuItem><MenuItem value="DIARIA">Diária</MenuItem><MenuItem value="ESTAGIO">Estágio</MenuItem></TextField>
           </Box>
           <TextField label="E-mail que recebe as candidaturas" value={of.contactEmail || ""} onChange={(e) => setOf({ ...of, contactEmail: e.target.value })} />
           <MarketWarning />
           <FormControlLabel control={<Checkbox checked={oAck} onChange={(e) => setOAck(e.target.checked)} />} label="Li o aviso. Não vou cobrar taxa nem pedir pagamento de candidatos." />
         </Box></DialogContent>
-        <DialogActions><Button onClick={() => setOOpen(false)}>Cancelar</Button><Button variant="contained" disabled={!oAck} onClick={() => MarketApi.createOpening(of).then(() => { setOOpen(false); note("Vaga publicada."); load(); }).catch(fail)}>Publicar</Button></DialogActions>
+        <DialogActions><Button onClick={() => setOOpen(false)}>Cancelar</Button><Button variant="contained" disabled={!oAck} onClick={() => MarketApi.createOpening(of).then(() => { setOOpen(false); note("Vaga enviada para aprovação. Você receberá um e-mail com o resultado."); load(); }).catch(fail)}>Publicar</Button></DialogActions>
       </Dialog>
     </Box>
   );

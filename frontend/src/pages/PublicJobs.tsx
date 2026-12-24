@@ -11,7 +11,7 @@ type Opening = { id: string; role: string; title: string; description: string; c
 // Tela pública (sem login): quem procura emprego vê as vagas e manda o currículo simplificado.
 export default function PublicJobs() {
   const [openings, setOpenings] = useState<Opening[]>([]);
-  const [form, setForm] = useState<Record<string, string>>({ role: "AUXILIAR" });
+  const [form, setForm] = useState<Record<string, string>>({ role: "AUXILIAR", kind: "EMPREGO" });
   const [consent, setConsent] = useState(false);
   const [openingId, setOpeningId] = useState("");
   const [captcha, setCaptcha] = useState<{ question: string; token: string } | null>(null);
@@ -34,12 +34,12 @@ export default function PublicJobs() {
       setDone(true);
     } finally { setBusy(false); }
   };
-  if (done) return <Box sx={{ maxWidth: 560, mx: "auto", p: 3 }}><Alert severity="success">Currículo enviado! Enviamos a confirmação para o seu e-mail. As clínicas que se interessarem vão falar com você.</Alert></Box>;
+  if (done) return <Box sx={{ maxWidth: 560, mx: "auto", p: 3 }}><Alert severity="success">Cadastro recebido! Ele passa por aprovação. Depois de aprovado, você recebe por e-mail as oportunidades cadastradas. Seus dados não ficam públicos.</Alert></Box>;
   return (
     <Box sx={{ maxWidth: 820, mx: "auto", p: { xs: 1.5, md: 3 } }}>
       <Typography variant="h4" sx={{ fontWeight: 800 }}>Empregos na odontologia</Typography>
       <MarketWarning />
-      <Typography color="text.secondary" sx={{ mb: 2 }}>Auxiliares, dentistas, protéticos, marketing, administração e contabilidade. Mande seu currículo simplificado, de graça.</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>Auxiliares, dentistas, protéticos, marketing, administração e contabilidade. Cadastre-se de graça: seu currículo não fica público e, depois de aprovado, você recebe as vagas por e-mail. Também dá para oferecer seu serviço por diária.</Typography>
       {openings.length > 0 && <Box sx={{ mb: 3 }}>
         <Typography sx={{ fontWeight: 800, mb: 1 }}>Vagas abertas</Typography>
         {openings.map((o) => (
@@ -47,12 +47,16 @@ export default function PublicJobs() {
             <Typography sx={{ fontWeight: 700 }}>{o.title} <Typography component="span" variant="body2" color="text.secondary">• {ROLES[o.role] || o.role} • {o.city}/{o.state}{o.contract ? ` • ${o.contract}` : ""}</Typography></Typography>
             <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", my: 0.5 }}>{o.description}</Typography>
             <Button size="small" variant={openingId === o.id ? "contained" : "outlined"} onClick={() => { setOpeningId(openingId === o.id ? "" : o.id); set("role", o.role); }}>{openingId === o.id ? "Candidatura selecionada" : "Quero me candidatar"}</Button>
+            <Button size="small" color="error" sx={{ ml: 1 }} onClick={() => { const reason = window.prompt("Conte o motivo da denúncia (golpe, cobrança de taxa, dados falsos...):"); if (reason) fetch(`${API}/public/market/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "opening", id: o.id, reason }) }).then((r) => window.alert(r.ok ? "Denúncia enviada. Obrigado." : "Não foi possível enviar.")).catch(() => undefined); }}>Denunciar</Button>
           </Paper>))}
       </Box>}
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
         <Typography sx={{ fontWeight: 800, mb: 1 }}>Seu currículo simplificado</Typography>
         {err && <Alert severity="error" sx={{ mb: 1 }}>{err}</Alert>}
         <Box sx={{ display: "grid", gap: 1.5 }}>
+          <TextField select label="O que você procura?" value={form.kind} onChange={(e) => set("kind", e.target.value)}><MenuItem value="EMPREGO">Emprego fixo</MenuItem><MenuItem value="DIARIA">Prestar serviço por diária</MenuItem><MenuItem value="AMBOS">Os dois</MenuItem></TextField>
+          <TextField label="Especialidade ou área de atuação" value={form.areas || ""} onChange={(e) => set("areas", e.target.value)} />
+          {form.kind !== "EMPREGO" && <TextField label="Valor da diária (R$, opcional)" value={form.dailyRate || ""} onChange={(e) => set("dailyRate", e.target.value.replace(/[^\d,]/g, ""))} />}
           <TextField label="Nome completo" value={form.name || ""} onChange={(e) => set("name", e.target.value)} />
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             <TextField label="E-mail" value={form.email || ""} onChange={(e) => set("email", e.target.value)} />
@@ -69,7 +73,7 @@ export default function PublicJobs() {
           <TextField label="Experiência (resumo)" multiline minRows={3} value={form.experience || ""} onChange={(e) => set("experience", e.target.value)} />
           <input type="text" name="site" tabIndex={-1} autoComplete="off" style={{ position: "absolute", left: -9999 }} />
           <TextField label={captcha ? `Anti-robô: quanto é ${captcha.question}?` : "Anti-robô"} value={answer} onChange={(e) => setAnswer(e.target.value.replace(/\D/g, ""))} />
-          <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="Autorizo mostrar meu currículo a clínicas e o contato (e-mail e WhatsApp) quando elas pedirem. Posso pedir para sair a qualquer momento." />
+          <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="Autorizo o uso dos meus dados para receber oportunidades por e-mail e para me candidatar às vagas que eu escolher. Meu nome e contato não ficam públicos. Posso pedir para sair a qualquer momento." />
           <Button variant="contained" disabled={busy || !consent || !captcha} onClick={() => void send()}>{openingId ? "Enviar currículo e candidatura" : "Enviar currículo"}</Button>
         </Box>
       </Paper>
