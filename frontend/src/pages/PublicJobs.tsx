@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { getCaptcha } from "../services/SubscriptionApi";
+import { MarketWarning } from "./Market";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
@@ -27,7 +28,7 @@ export default function PublicJobs() {
     if (!captcha) return;
     setBusy(true); setErr("");
     try {
-      const r = await fetch(`${API}/public/market/candidate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, consent, openingId: openingId || undefined, captchaToken: captcha.token, captchaAnswer: answer, site: "" }) });
+      const r = await fetch(`${API}/public/market/candidate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, consent, ack: consent, openingId: openingId || undefined, captchaToken: captcha.token, captchaAnswer: answer, site: "" }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(d?.error || "Não foi possível enviar."); getCaptcha().then(setCaptcha).catch(() => undefined); setAnswer(""); return; }
       setDone(true);
@@ -37,6 +38,7 @@ export default function PublicJobs() {
   return (
     <Box sx={{ maxWidth: 820, mx: "auto", p: { xs: 1.5, md: 3 } }}>
       <Typography variant="h4" sx={{ fontWeight: 800 }}>Empregos na odontologia</Typography>
+      <MarketWarning />
       <Typography color="text.secondary" sx={{ mb: 2 }}>Auxiliares, dentistas, protéticos, marketing, administração e contabilidade. Mande seu currículo simplificado, de graça.</Typography>
       {openings.length > 0 && <Box sx={{ mb: 3 }}>
         <Typography sx={{ fontWeight: 800, mb: 1 }}>Vagas abertas</Typography>

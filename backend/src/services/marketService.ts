@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma'
-import { brtDay, sendMail } from './followUpService'
+import { brtDay, sendMail as rawSend } from './followUpService'
+import { writeAudit } from './auditService'
 import { call, ensureCustomer } from './platformBillingService'
 
 // Mercado CompletoDonto (decisão do Robson, 23/12/2026): classificados de consultório (venda e locação) e banco de empregos.
@@ -11,6 +12,11 @@ import { call, ensureCustomer } from './platformBillingService'
 // o webhook da plataforma chama `activateFromPayment` quando o Asaas confirma.
 
 export const OWNER_EMAIL = 'contato@dentalpos.com.br'
+export const WARNING = 'ATENÇÃO: o CompletoDonto NÃO COBRA, NÃO PEDE TAXA, NÃO INTERMEDIA e NÃO SE RESPONSABILIZA por anúncios, vagas, currículos ou negociações. Nunca pague nada adiantado nem envie dinheiro para quem você não conhece. Desconfie de pedidos de pagamento, taxa ou depósito. Em caso de suspeita, avise contato@dentalpos.com.br.'
+// Todo e-mail do Mercado leva o aviso.
+const sendMail = (to: string, subject: string, body: string) => rawSend(to, subject, `${body}\n\n---\n${WARNING}`)
+const needAck = (b: any) => { if (b?.ack !== true) throw new MarketError('Leia o aviso e marque que está ciente: o CompletoDonto não cobra, não pede taxa, não intermedia e não se responsabiliza.') }
+const DAILY_CONTACTS = 10
 export const PLANS = { SEMESTRAL: { months: 6, price: 100, label: 'Semestral (6 meses)' }, ANUAL: { months: 12, price: 190, label: 'Anual (12 meses)' } } as const
 export const SUBSCRIBER_DISCOUNT = 0.5
 export const MONTHLY_ADS = 2
@@ -154,6 +160,7 @@ export async function activateFromPayment(payment: any) {
 const KINDS = ['CONSULTORIO_VENDA', 'CONSULTORIO_LOCACAO']
 
 export async function createListing(u: { id: string; clinicId: string; tenantId: string }, b: any) {
+  needAck(b)
   await requirePlan(u.clinicId)
   const use = await usage(u.clinicId)
   if (use.ads >= MONTHLY_ADS) throw new MarketError(`Você já publicou os ${MONTHLY_ADS} anúncios deste mês. Eles voltam no mês que vem.`, 409)
@@ -170,7 +177,7 @@ export async function createListing(u: { id: string; clinicId: string; tenantId:
   await notify([u.clinicId], `Seu anúncio foi publicado: ${title}`, [`Anúncio: ${title}`, `Tipo: ${kind === 'CONSULTORIO_VENDA' ? 'Venda de consultório' : 'Locação de consultório'}`, `Valor: ${brl(priceCents / 100)}`, `Local: ${city}/${state}`, `Anúncios usados neste mês: ${use.ads + 1} de ${MONTHLY_ADS}.`])
   return row
 }
-const publicListing = (r: any, mine: boolean) => ({ id: r.id, kind: r.kind, title: r.title, description: r.description, city: r.city, state: r.state, priceCents: r.priceCents, rentUnit: r.rentUnit, status: r.status, contactName: r.contactName, contactPhone: r.contactPhone, createdAt: r.createdAt, mine })
+const publicListing = (r: any, mine: boolean) => ({ id: r.id, kind: r.kind, title: r.title, description: r.description, city: r.city, state: r.state, priceCents: r.priceCents, rentUnit: r.rentUnit, status: r.status, contactName: r.contactName, contactPhone: mine ? r.contactPhone : null, createdAt: r.createdAt, mine })
 
 // Ver os anúncios é livre para quem está logado; publicar exige o plano.
 export async function listListings(u: { clinicId: string }, q: any) {
@@ -185,6 +192,20 @@ export async function listListings(u: { clinicId: string }, q: any) {
 export async function myListings(u: { clinicId: string }) {
   const rows = await prisma.marketListing.findMany({ where: { clinicId: u.clinicId, status: { not: 'REMOVIDO' } }, orderBy: { createdAt: 'desc' }, take: 100 })
   return rows.map((r) => publicListing(r, true))
+}
+// Telefone do anunciante só abre com o aviso aceito; fica registrado e o CompletoDonto recebe e-mail.
+export async function requestListingContact(u: { id: string; clinicId: string; tenantId: string; email?: string }, id: string, b: any) {
+  needAck(b)
+  const l = await prisma.marketListing.findFirst({ where: { id, status: 'ATIVO' } })
+  if (!l) throw new MarketError('Anúncio não encontrado.', 404)
+  const since = new Date(Date.now() - 24 * 3600000)
+  const today = await prisma.auditLog.count({ where: { clinicId: u.clinicId, module: 'MERCADO', action: 'CONTATO_ANUNCIO', createdAt: { gte: since } } }).catch(() => 0)
+  if (today >= DAILY_CONTACTS) throw new MarketError(`Limite de ${DAILY_CONTACTS} contatos por dia atingido. Tente amanhã.`, 429)
+  const c = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true, phone: true } })
+  const who = c?.displayName || c?.name || 'Uma clínica'
+  await writeAudit({ clinicId: u.clinicId, tenantId: u.tenantId, actorId: u.id, module: 'MERCADO', action: 'CONTATO_ANUNCIO', entityType: 'MarketListing', entityId: l.id, summary: `${who} abriu o contato do anúncio "${l.title}"`, metadata: { ciente: true, solicitante: u.email || null } })
+  await sendMail(OWNER_EMAIL, `[Acompanhamento] Contato de anúncio aberto: ${l.title}`, [`Anúncio: ${l.title} (${l.city}/${l.state})`, `Anunciante: ${l.contactName}`, `Quem abriu: ${who} (${c?.email || '-'}, ${c?.phone || '-'}), usuário ${u.email || '-'}`, 'Confirmou ter lido o aviso.'].join('\n')).catch(() => false)
+  return { contactName: l.contactName, contactPhone: l.contactPhone }
 }
 export async function setListingStatus(u: { clinicId: string }, id: string, status: string) {
   if (!['ATIVO', 'PAUSADO', 'VENDIDO', 'REMOVIDO'].includes(status)) throw new MarketError('Situação inválida.')
@@ -213,6 +234,7 @@ export async function saveProfile(u: { id: string; clinicId: string; tenantId: s
 // Tela pública /empregos: candidato sem conta no sistema. Currículo guardado com clinicId 'PUBLICO' (sem vínculo com clínica).
 const PUBLIC_ID = 'PUBLICO'
 export async function savePublicProfile(b: any) {
+  needAck(b)
   const role = t(b.role, 20).toUpperCase()
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo pretendido.')
   const name = t(b.name, 120), email = t(b.email, 160).toLowerCase(), whatsapp = digits(b.whatsapp)
@@ -257,17 +279,24 @@ export async function listProfiles(u: { clinicId: string }, q: any) {
   return rows.map((p) => ({ id: p.id, firstName: p.name.split(' ')[0], role: p.role, city: p.city, state: p.state, years: p.years, council: p.council, availability: p.availability, experience: p.experience }))
 }
 // O contato só abre por pedido explícito; o candidato é avisado (com cópia ao dono).
-export async function requestProfileContact(u: { id: string; clinicId: string }, id: string) {
+export async function requestProfileContact(u: { id: string; clinicId: string; tenantId: string; email?: string }, id: string, b: any) {
+  needAck(b)
   await requirePlan(u.clinicId)
   const p = await prisma.marketJobProfile.findFirst({ where: { id, visible: true } })
   if (!p) throw new MarketError('Currículo não encontrado.', 404)
-  const c = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true } })
+  // Proteção contra captura em massa: no máximo 10 contatos por clínica por dia.
+  const since = new Date(Date.now() - 24 * 3600000)
+  const today = await prisma.auditLog.count({ where: { clinicId: u.clinicId, module: 'MERCADO', action: 'CONTATO_ABERTO', createdAt: { gte: since } } }).catch(() => 0)
+  if (today >= DAILY_CONTACTS) throw new MarketError(`Limite de ${DAILY_CONTACTS} contatos por dia atingido. Tente amanhã.`, 429)
+  const c = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true, email: true } })
   const who = c?.displayName || c?.name || 'Uma clínica'
-  await sendMail(p.email, `${who} quer falar com você`, [`Olá, ${p.name.split(' ')[0]}!`, '', `${who} abriu seu contato no Mercado CompletoDonto (cargo: ${p.role}).`, 'Ela poderá chamar você no WhatsApp. Se não quiser mais receber contatos, oculte seu currículo no sistema.', '', 'Mercado CompletoDonto'].join('\n')).catch(() => false)
-  await sendMail(OWNER_EMAIL, `[Cópia] Contato de currículo aberto por ${who}`, [`Candidato: ${p.name} (${p.role}, ${p.city}/${p.state})`, `Clínica: ${who}`].join('\n')).catch(() => false)
+  await writeAudit({ clinicId: u.clinicId, tenantId: u.tenantId, actorId: u.id, module: 'MERCADO', action: 'CONTATO_ABERTO', entityType: 'MarketJobProfile', entityId: p.id, summary: `${who} abriu o contato de um currículo (${p.role}, ${p.city}/${p.state})`, metadata: { ciente: true, solicitante: u.email || null, clinica: who, candidato: p.email } })
+  await sendMail(p.email, `${who} quer falar com você`, [`Olá, ${p.name.split(' ')[0]}!`, '', `${who} abriu seu contato no Mercado CompletoDonto (cargo: ${p.role}).`, 'Ela poderá chamar você no WhatsApp. Se não quiser mais receber contatos, oculte seu currículo no sistema.', 'Nenhuma empresa séria pede dinheiro para contratar.'].join('\n')).catch(() => false)
+  await sendMail(OWNER_EMAIL, `[Acompanhamento] Contato de currículo aberto por ${who}`, [`Candidato: ${p.name} (${p.role}, ${p.city}/${p.state}) — ${p.email}`, `Clínica: ${who} (${c?.email || 's/ e-mail'}, ${c?.phone || 's/ telefone'})`, `Usuário: ${u.email || '-'}`, 'A clínica confirmou ter lido o aviso.'].join('\n')).catch(() => false)
   return { name: p.name, whatsapp: p.whatsapp, email: p.email }
 }
 export async function createOpening(u: { id: string; clinicId: string; tenantId: string }, b: any) {
+  needAck(b)
   await requirePlan(u.clinicId)
   const use = await usage(u.clinicId)
   if (use.jobs >= MONTHLY_JOBS) throw new MarketError(`Você já publicou as ${MONTHLY_JOBS} vagas deste mês. Elas voltam no mês que vem.`, 409)
@@ -288,7 +317,8 @@ export async function listOpenings(u: { clinicId: string }, q: any) {
   const rows = await prisma.marketJobOpening.findMany({ where, orderBy: { createdAt: 'desc' }, take: 100 })
   return rows.map((o) => ({ id: o.id, role: o.role, title: o.title, description: o.description, city: o.city, state: o.state, contract: o.contract, contactName: o.contactName, createdAt: o.createdAt, mine: o.clinicId === u.clinicId }))
 }
-export async function applyToOpening(u: { id: string; clinicId: string }, id: string) {
+export async function applyToOpening(u: { id: string; clinicId: string; tenantId?: string }, id: string, b: any) {
+  needAck(b)
   const o = await prisma.marketJobOpening.findFirst({ where: { id, status: 'ABERTA' } })
   if (!o) throw new MarketError('Vaga não encontrada.', 404)
   const p = await myProfile(u)

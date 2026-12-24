@@ -8,6 +8,19 @@ const ROLE: Record<string, string> = { AUXILIAR: "Auxiliar", DENTISTA: "Dentista
 const UNIT: Record<string, string> = { DIA: "dia", HORA: "hora", MES: "mês" };
 const money = (v: string) => v.replace(/[^\d,]/g, "");
 
+export function MarketWarning() {
+  return (
+    <Alert severity="error" icon={false} sx={{ mb: 2, border: "3px solid #c62828", "& .MuiAlert-message": { width: "100%" } }}>
+      <Typography sx={{ fontWeight: 900, fontSize: { xs: 20, md: 26 }, lineHeight: 1.2, textAlign: "center" }}>
+        O COMPLETODONTO NÃO COBRA, NÃO PEDE TAXA, NÃO INTERMEDIA E NÃO SE RESPONSABILIZA
+      </Typography>
+      <Typography sx={{ mt: 1, fontWeight: 700, textAlign: "center" }}>
+        Nunca pague nada adiantado nem envie dinheiro a quem você não conhece. Desconfie de pedido de taxa, depósito ou Pix. Suspeitou de golpe? Avise contato@dentalpos.com.br.
+      </Typography>
+    </Alert>
+  );
+}
+
 // Classificados de consultório (venda e locação) e banco de empregos, por assinatura. Sem marketplace.
 export default function Market() {
   const [ov, setOv] = useState<Overview | null>(null);
@@ -28,6 +41,7 @@ export default function Market() {
   return (
     <Box sx={{ p: { xs: 1, md: 2 } }}>
       <PageHeader title="Mercado CompletoDonto" description="Classificados de consultório (venda e locação) e banco de empregos." />
+      <MarketWarning />
       {err && <Alert severity="error" sx={{ mb: 1 }} onClose={() => setErr("")}>{err}</Alert>}
       {msg && <Alert severity="success" sx={{ mb: 1 }} onClose={() => setMsg("")}>{msg}</Alert>}
       <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3 }}>
@@ -63,6 +77,7 @@ function Listings({ ov, note, fail }: P) {
   const [f, setF] = useState({ kind: "", state: "", city: "", q: "" });
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [lAck, setLAck] = useState(false);
   const load = useCallback(() => {
     MarketApi.listings(f).then(setRows).catch(fail);
     MarketApi.myListings().then(setMine).catch(() => undefined);
@@ -79,7 +94,7 @@ function Listings({ ov, note, fail }: P) {
         <TextField size="small" label="UF" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase().slice(0, 2) })} sx={{ width: 80 }} />
         <TextField size="small" label="Cidade" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
         <TextField size="small" label="Buscar" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-        <Button variant="contained" disabled={!ov.plan.active || full} onClick={() => { setForm({ kind: "CONSULTORIO_VENDA" }); setOpen(true); }}>{full ? "Limite do mês atingido" : "Anunciar"}</Button>
+        <Button variant="contained" disabled={!ov.plan.active || full} onClick={() => { setForm({ kind: "CONSULTORIO_VENDA" }); setLAck(false); setOpen(true); }}>{full ? "Limite do mês atingido" : "Anunciar"}</Button>
       </Box>
       {rows.length === 0 && <Alert severity="info">Nenhum anúncio com esses filtros ainda.</Alert>}
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
@@ -92,7 +107,7 @@ function Listings({ ov, note, fail }: P) {
             <Typography sx={{ fontWeight: 800 }}>{l.title}</Typography>
             <Typography variant="h6" color="primary">{brl(l.priceCents)}{l.kind === "CONSULTORIO_LOCACAO" ? ` / ${UNIT[l.rentUnit || ""] || ""}` : ""}</Typography>
             <Typography variant="body2" sx={{ my: 1, whiteSpace: "pre-wrap" }}>{l.description}</Typography>
-            <Typography variant="body2">{l.mine ? "Seu anúncio" : `Contato: ${l.contactName}${l.contactPhone ? ` • ${l.contactPhone}` : ""}`}</Typography>
+            {l.mine ? <Typography variant="body2">Seu anúncio</Typography> : <Button size="small" variant="contained" onClick={() => { if (window.confirm("ATENÇÃO: o CompletoDonto NÃO COBRA, NÃO PEDE TAXA, NÃO INTERMEDIA e NÃO SE RESPONSABILIZA. Nunca pague adiantado. Este acesso fica registrado. Você leu e está ciente?")) MarketApi.listingContact(l.id).then((c) => window.alert(`${c.contactName}\n${c.contactPhone || "Sem telefone informado"}`)).catch(fail); }}>Ver contato</Button>}
           </Paper>))}
       </Box>
       {mine.length > 0 && <><Typography sx={{ fontWeight: 800, mt: 3, mb: 1 }}>Meus anúncios</Typography>
@@ -113,16 +128,17 @@ function Listings({ ov, note, fail }: P) {
           </Box>
           {form.kind === "CONSULTORIO_LOCACAO" && <TextField select label="Locação por" value={form.rentUnit || ""} onChange={(e) => setForm({ ...form, rentUnit: e.target.value })}><MenuItem value="DIA">Dia</MenuItem><MenuItem value="HORA">Hora</MenuItem><MenuItem value="MES">Mês</MenuItem></TextField>}
           <TextField label="Telefone para contato" value={form.contactPhone || ""} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} />
-          <Alert severity="info">Os interessados falam direto com você. O CompletoDonto não participa da negociação.</Alert>
+          <MarketWarning />
+          <FormControlLabel control={<Checkbox checked={lAck} onChange={(e) => setLAck(e.target.checked)} />} label="Li o aviso. Os interessados falam direto comigo e não vou pedir pagamento adiantado." />
         </Box></DialogContent>
-        <DialogActions><Button onClick={() => setOpen(false)}>Cancelar</Button><Button variant="contained" onClick={() => void save()}>Publicar</Button></DialogActions>
+        <DialogActions><Button onClick={() => setOpen(false)}>Cancelar</Button><Button variant="contained" disabled={!lAck} onClick={() => void save()}>Publicar</Button></DialogActions>
       </Dialog>
     </Box>
   );
 }
 
 function Jobs({ ov, note, fail }: P) {
-  const [view, setView] = useState(0);
+  const [mode, setMode] = useState<"procuro" | "ofereco">("procuro");
   const [f, setF] = useState({ role: "", state: "", city: "" });
   const [openings, setOpenings] = useState<Opening[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -131,38 +147,55 @@ function Jobs({ ov, note, fail }: P) {
   const [pOpen, setPOpen] = useState(false);
   const [oOpen, setOOpen] = useState(false);
   const [of, setOf] = useState<Record<string, string>>({});
+  const [oAck, setOAck] = useState(false);
+  const [ask, setAsk] = useState<{ title: string; run: () => void } | null>(null);
+  const [askOk, setAskOk] = useState(false);
   const load = useCallback(() => {
     MarketApi.openings(f).then(setOpenings).catch(fail);
-    if (ov.plan.active) MarketApi.profiles(f).then(setProfiles).catch(fail);
+    MarketApi.profiles(f).then(setProfiles).catch(fail);
     MarketApi.myProfile().then(setMe).catch(() => undefined);
-  }, [f, fail, ov.plan.active]);
+  }, [f, fail]);
   useEffect(() => { load(); }, [load]);
+  const confirm = (title: string, run: () => void) => { setAskOk(false); setAsk({ title, run }); };
   return (
     <Box>
+      <Box sx={{ display: "flex", gap: 1, mb: 2 }}>
+        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "procuro" ? "contained" : "outlined"} onClick={() => setMode("procuro")}>Procuro emprego</Button>
+        <Button size="large" sx={{ flex: 1, fontWeight: 800 }} variant={mode === "ofereco" ? "contained" : "outlined"} onClick={() => setMode("ofereco")}>Ofereço vaga</Button>
+      </Box>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
         <TextField size="small" select label="Cargo" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} sx={{ minWidth: 170 }}><MenuItem value="">Todos</MenuItem>{ov.roles.map((r) => <MenuItem key={r} value={r}>{ROLE[r] || r}</MenuItem>)}</TextField>
         <TextField size="small" label="UF" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value.toUpperCase().slice(0, 2) })} sx={{ width: 80 }} />
         <TextField size="small" label="Cidade" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
-        <Button variant={view === 0 ? "contained" : "outlined"} onClick={() => setView(0)}>Vagas</Button>
-        <Button variant={view === 1 ? "contained" : "outlined"} onClick={() => setView(1)}>Currículos</Button>
-        <Button onClick={() => { setPf(me ? { ...me, consent: true } : { consent: false, visible: true }); setPOpen(true); }}>{me ? "Editar meu currículo" : "Criar meu currículo"}</Button>
-        <Button disabled={!ov.plan.active || ov.usage.jobs >= ov.usage.jobsLimit} onClick={() => { setOf({}); setOOpen(true); }}>{ov.usage.jobs >= ov.usage.jobsLimit && ov.plan.active ? "Limite de vagas do mês" : "Publicar vaga"}</Button>
       </Box>
-      {view === 0 && (openings.length === 0 ? <Alert severity="info">Nenhuma vaga com esses filtros.</Alert> : openings.map((o) => (
-        <Paper key={o.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 3 }}>
-          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}><Chip size="small" label={ROLE[o.role] || o.role} /><Chip size="small" variant="outlined" label={`${o.city}/${o.state}`} />{o.contract && <Chip size="small" variant="outlined" label={o.contract} />}</Box>
-          <Typography sx={{ fontWeight: 800, mt: 0.5 }}>{o.title}</Typography><Typography variant="body2" color="text.secondary">{o.contactName}</Typography>
-          <Typography variant="body2" sx={{ my: 1, whiteSpace: "pre-wrap" }}>{o.description}</Typography>
-          {!o.mine && <Button size="small" variant="contained" onClick={() => MarketApi.apply(o.id).then(() => note("Candidatura enviada. A clínica foi avisada por e-mail.")).catch(fail)}>Candidatar-me</Button>}
-        </Paper>)))}
-      {view === 1 && (!ov.plan.active ? <Alert severity="info">Assine o plano do Mercado para ver currículos e abrir contatos.</Alert> : profiles.length === 0 ? <Alert severity="info">Nenhum currículo com esses filtros.</Alert> : profiles.map((p) => (
-        <Paper key={p.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 3 }}>
-          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}><Chip size="small" label={ROLE[p.role] || p.role} /><Chip size="small" variant="outlined" label={`${p.city}/${p.state}`} /><Chip size="small" variant="outlined" label={`${p.years} ano(s)`} />{p.council && <Chip size="small" variant="outlined" label={p.council} />}</Box>
-          <Typography sx={{ fontWeight: 800, mt: 0.5 }}>{p.firstName}</Typography>
-          {p.availability && <Typography variant="body2">Disponibilidade: {p.availability}</Typography>}
-          <Typography variant="body2" sx={{ my: 1 }}>{p.experience}</Typography>
-          <Button size="small" variant="contained" onClick={() => MarketApi.profileContact(p.id).then((c) => window.alert(`${c.name}\nWhatsApp: ${c.whatsapp}\nE-mail: ${c.email}\n\nO candidato foi avisado por e-mail.`)).catch(fail)}>Ver contato</Button>
-        </Paper>)))}
+      {mode === "procuro" && <Box sx={{ mb: 2 }}><Button variant="contained" onClick={() => { setPf(me ? { ...me, consent: true } : { consent: false, visible: true }); setPOpen(true); }}>{me ? "Editar meu currículo" : "Criar meu currículo"}</Button></Box>}
+      {mode === "ofereco" && <Box sx={{ mb: 2 }}><Button variant="contained" disabled={ov.usage.jobs >= ov.usage.jobsLimit} onClick={() => { setOf({}); setOAck(false); setOOpen(true); }}>{ov.usage.jobs >= ov.usage.jobsLimit ? "Limite de vagas do mês" : "Publicar vaga"}</Button></Box>}
+      {mode === "procuro" && <>
+        <Typography sx={{ fontWeight: 800, mb: 1 }}>Vagas abertas ({openings.length})</Typography>
+        {openings.length === 0 ? <Alert severity="info">Nenhuma vaga com esses filtros.</Alert> : openings.map((o) => (
+          <Paper key={o.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 3 }}>
+            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}><Chip size="small" label={ROLE[o.role] || o.role} /><Chip size="small" variant="outlined" label={`${o.city}/${o.state}`} />{o.contract && <Chip size="small" variant="outlined" label={o.contract} />}</Box>
+            <Typography sx={{ fontWeight: 800, mt: 0.5 }}>{o.title}</Typography><Typography variant="body2" color="text.secondary">{o.contactName}</Typography>
+            <Typography variant="body2" sx={{ my: 1, whiteSpace: "pre-wrap" }}>{o.description}</Typography>
+            {!o.mine && <Button size="small" variant="contained" onClick={() => confirm("Enviar meu currículo para esta vaga", () => MarketApi.apply(o.id).then(() => note("Candidatura enviada. A clínica foi avisada por e-mail.")).catch(fail))}>Candidatar-me</Button>}
+          </Paper>))}
+      </>}
+      {mode === "ofereco" && <>
+        <Typography sx={{ fontWeight: 800, mb: 1 }}>Currículos ({profiles.length})</Typography>
+        {profiles.length === 0 ? <Alert severity="info">Nenhum currículo com esses filtros.</Alert> : profiles.map((p) => (
+          <Paper key={p.id} variant="outlined" sx={{ p: 1.5, mb: 1, borderRadius: 3, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+            <Typography sx={{ fontWeight: 800, minWidth: 110 }}>{p.firstName}</Typography>
+            <Typography sx={{ flex: 1, minWidth: 150 }}>{p.city} / {p.state}</Typography>
+            <Chip size="small" label={ROLE[p.role] || p.role} /><Chip size="small" variant="outlined" label={`${p.years} ano(s)`} />
+            <Button size="small" variant="contained" onClick={() => confirm("Ver o contato deste candidato", () => MarketApi.profileContact(p.id).then((c) => window.alert(`${c.name}\nWhatsApp: ${c.whatsapp}\nE-mail: ${c.email}\n\nO candidato foi avisado por e-mail. Registramos este acesso.`)).catch(fail))}>Ver contato</Button>
+          </Paper>))}
+      </>}
+      <Dialog open={Boolean(ask)} onClose={() => setAsk(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>{ask?.title}</DialogTitle>
+        <DialogContent><MarketWarning /><Typography variant="body2" sx={{ mb: 1 }}>Seus dados e este acesso ficam registrados e o CompletoDonto recebe um e-mail de acompanhamento. São permitidos até 10 contatos por dia.</Typography>
+          <FormControlLabel control={<Checkbox checked={askOk} onChange={(e) => setAskOk(e.target.checked)} />} label="Li o aviso e estou ciente. Não vou pagar nem cobrar taxa de ninguém por meio desta tela." /></DialogContent>
+        <DialogActions><Button onClick={() => setAsk(null)}>Cancelar</Button><Button variant="contained" disabled={!askOk} onClick={() => { const r = ask?.run; setAsk(null); r?.(); }}>Continuar</Button></DialogActions>
+      </Dialog>
       <Dialog open={pOpen} onClose={() => setPOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Currículo simplificado</DialogTitle>
         <DialogContent><Box sx={{ display: "grid", gap: 1.5, pt: 1 }}>
@@ -195,8 +228,10 @@ function Jobs({ ov, note, fail }: P) {
             <TextField select label="Contrato" value={of.contract || ""} onChange={(e) => setOf({ ...of, contract: e.target.value })}><MenuItem value="CLT">CLT</MenuItem><MenuItem value="PJ">PJ</MenuItem><MenuItem value="TEMPORARIO">Temporário</MenuItem><MenuItem value="ESTAGIO">Estágio</MenuItem></TextField>
           </Box>
           <TextField label="E-mail que recebe as candidaturas" value={of.contactEmail || ""} onChange={(e) => setOf({ ...of, contactEmail: e.target.value })} />
+          <MarketWarning />
+          <FormControlLabel control={<Checkbox checked={oAck} onChange={(e) => setOAck(e.target.checked)} />} label="Li o aviso. Não vou cobrar taxa nem pedir pagamento de candidatos." />
         </Box></DialogContent>
-        <DialogActions><Button onClick={() => setOOpen(false)}>Cancelar</Button><Button variant="contained" onClick={() => MarketApi.createOpening(of).then(() => { setOOpen(false); note("Vaga publicada."); load(); }).catch(fail)}>Publicar</Button></DialogActions>
+        <DialogActions><Button onClick={() => setOOpen(false)}>Cancelar</Button><Button variant="contained" disabled={!oAck} onClick={() => MarketApi.createOpening(of).then(() => { setOOpen(false); note("Vaga publicada."); load(); }).catch(fail)}>Publicar</Button></DialogActions>
       </Dialog>
     </Box>
   );

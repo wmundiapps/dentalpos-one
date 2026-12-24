@@ -4,7 +4,7 @@ import type { Request } from 'express'
 import * as M from '../services/marketService'
 import { checkCaptcha } from './quickSignupController'
 
-const u = (req: AuthRequest) => ({ id: req.user!.id, clinicId: req.user!.clinicId, tenantId: req.user!.tenantId })
+const u = (req: AuthRequest) => ({ id: req.user!.id, clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, email: req.user!.email })
 const run = (fn: (req: AuthRequest) => Promise<unknown>) => async (req: AuthRequest, res: Response) => {
   try { return res.json(await fn(req)) }
   catch (e) {
@@ -21,13 +21,14 @@ export const listings = run((req) => M.listListings(u(req), req.query))
 export const myListings = run((req) => M.myListings(u(req)))
 export const createListing = run((req) => M.createListing(u(req), req.body || {}))
 export const listingStatus = run((req) => M.setListingStatus(u(req), id(req), String(req.body?.status || '')))
+export const listingContact = run((req) => M.requestListingContact(u(req), id(req), req.body || {}))
 export const myProfile = run((req) => M.myProfile(u(req)))
 export const saveProfile = run((req) => M.saveProfile(u(req), req.body || {}))
 export const profiles = run((req) => M.listProfiles(u(req), req.query))
-export const profileContact = run((req) => M.requestProfileContact(u(req), id(req)))
+export const profileContact = run((req) => M.requestProfileContact(u(req), id(req), req.body || {}))
 export const openings = run((req) => M.listOpenings(u(req), req.query))
 export const createOpening = run((req) => M.createOpening(u(req), req.body || {}))
-export const applyOpening = run((req) => M.applyToOpening(u(req), id(req)))
+export const applyOpening = run((req) => M.applyToOpening(u(req), id(req), req.body || {}))
 
 // Tela pública /empregos (sem login): ver vagas e mandar currículo.
 export const publicOpenings = async (req: Request, res: Response) => {
