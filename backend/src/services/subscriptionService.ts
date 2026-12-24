@@ -256,6 +256,11 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     return starter
   })
 
+  // O banco tem um gatilho (promo_natal_novos, 10/12/2026) que troca promoCycles 12 por 3 em todo INSERT novo. O RECEPINT é exceção decidida pelo Robson:
+  // regravamos o valor do cupom logo depois (o gatilho de UPDATE só mexe em 3 -> 4 quando o cartão é cadastrado).
+  if (codePromo && codePromo.promoCycles !== 3) {
+    await prisma.platformSubscription.update({ where: { id: subscriptionId }, data: { promoCycles: codePromo.promoCycles } })
+  }
   if (trialCode) {
     const freeMonths = COUPON_FREE_MONTHS[trialCode.code] || 0
     const freeUntil = freeMonths ? new Date(now.getTime() + freeMonths * 30 * DAY_MS) : null
