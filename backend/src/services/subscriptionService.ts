@@ -20,7 +20,12 @@ export const PROMO_CYCLES = 12
 // Cada código pode também dar desconto: promoCycles meses com promoPercent% de redução na mensalidade (depois, valor cheio).
 export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string; promoCycles?: number; promoPercent?: number }> = {
   NATAL: { trialDays: 30, untilEnv: 'TRIAL_CODE_NATAL_UNTIL', promoCycles: 3, promoPercent: 50 },
+  // RECEPINT (pedido do Robson, 24/12/2026): alunos do curso Recepção Inteligente. 30 dias grátis (sem cartão), depois 50% por 12 meses no plano escolhido;
+  // agenda e Mercado gratuitos por 12 meses (registrado na flag SIGNUP_COUPON). Só para novos cadastros.
+  RECEPINT: { trialDays: 30, promoCycles: 12, promoPercent: 50 },
 }
+// Cupons que também liberam agenda e Mercado grátis por N meses.
+export const COUPON_FREE_MONTHS: Record<string, number> = { RECEPINT: 12 }
 export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number } | null {
   const code = String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (!code) return null
@@ -250,6 +255,15 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+
+  if (trialCode) {
+    const freeMonths = COUPON_FREE_MONTHS[trialCode.code] || 0
+    const freeUntil = freeMonths ? new Date(now.getTime() + freeMonths * 30 * DAY_MS) : null
+    await prisma.tenantFeatureFlag.upsert({
+      where: { clinicId_key: { clinicId: created.clinicId, key: 'SIGNUP_COUPON' } }, update: {},
+      create: { clinicId: created.clinicId, tenantId, key: 'SIGNUP_COUPON', enabled: true, rolloutStage: 'GA', metadata: { code: trialCode.code, appliedAt: now.toISOString(), trialDays: trialCode.trialDays, promoCycles: trialCode.promoCycles, promoPercent: trialCode.promoPercent, freeModulesUntil: freeUntil ? freeUntil.toISOString() : null } as never },
+    }).catch((e) => console.error('Falha ao registrar cupom:', e instanceof Error ? e.message : e))
+  }
 
   // Sem cartao: o teste ja comeca liberado. O cartao e cadastrado depois, em Configuracoes > Minha assinatura.
   if (!hasCard) {

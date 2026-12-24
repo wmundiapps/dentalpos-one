@@ -121,7 +121,7 @@ export async function instantSignup(req: Request, res: Response) {
     const last = parts.slice(1).join(' ') || '-'
     const result = await startTrial({
       quick: true, instant: true, plan: 'BASIC', clinicName: `Consultório de ${first}`, firstName: first, lastName: last,
-      phone: zap, email, password: randomBytes(18).toString('base64url'), cro: '', state: 'NA', city: 'Não informada', acceptTerms: true,
+      phone: zap, email, password: randomBytes(18).toString('base64url'), cro: '', state: 'NA', city: 'Não informada', acceptTerms: true, promoCode: b.cupom,
     }, ip)
     const user = await prisma.user.findFirst({ where: { clinicId: result.clinicId, email }, select: { id: true, tenantId: true } })
     if (user) await prisma.tenantFeatureFlag.upsert({
