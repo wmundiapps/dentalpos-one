@@ -975,7 +975,7 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
 <div class="pl-h" aria-hidden="true"><label>Site<input id="pl-hp" tabindex="-1" autocomplete="off"></label></div>
 <div class="pl-e" id="pl-e" hidden></div>
 <button type="submit" id="pl-b">Abrir o sistema agora</button>
-<p style="margin:12px 0 0;text-align:center"><a href="#" id="pl-skip" style="color:#6B6660;font-size:13.5px">Só quero ver a página primeiro</a></p></form></div>
+</form></div>
 <script>
 (function(){
   var APP="https://app.completodonto.com.br",API="https://api.dentalpos.com.br/api",g=document.getElementById("pl-gate"),CAP=null;
@@ -986,7 +986,6 @@ else if(h.indexOf('app.completodonto.com.br/cadastro')>-1)fbq('trackCustom','Cli
   function erro(m){er.textContent=m;er.hidden=false}
   function captcha(){document.getElementById("pl-q").value="";fetch(API+"/billing/captcha").then(function(r){return r.json()}).then(function(c){CAP=c;document.getElementById("pl-ql").textContent="Anti-robô: quanto é "+c.question+"?"}).catch(function(){CAP=null;document.getElementById("pl-ql").textContent="Anti-robô indisponível: atualize a página."})}
   captcha();
-  document.getElementById("pl-skip").addEventListener("click",function(e){e.preventDefault();try{sessionStorage.setItem("pl_skip","1")}catch(x){}g.hidden=true;document.documentElement.style.overflow=""});
   f.addEventListener("submit",function(ev){
     ev.preventDefault();er.hidden=true;
     var q=new URLSearchParams(location.search);
