@@ -215,6 +215,7 @@ export const navigationGroups:NavigationGroup[] = [
     color:"#6366F1",
     items:alphabetical([
       item("Visão geral","/academico",<SpaceDashboardIcon/>),
+      item("Rede acadêmica","/rede",<GroupsIcon/>),
       item("Alunos","/academico?secao=alunos",<PeopleAltIcon/>),
       item("Cursos","/academico?secao=cursos",<SchoolIcon/>),
       item("Professores","/academico?secao=professores",<GroupsIcon/>),

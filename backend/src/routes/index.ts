@@ -109,6 +109,7 @@ import * as operationalAlertResolutionController from '../controllers/operationa
 import { prospectPublicRouter, prospectAdminRouter } from './prospectRoutes'
 import * as reportController5787 from '../controllers/reportController5787'
 import * as marketController from '../controllers/marketController'
+import * as socialController from '../controllers/socialController'
 
 const router = Router()
 
@@ -285,6 +286,29 @@ router.post('/market/report', marketController.report)
 router.get('/market/jobs/openings', marketController.openings)
 router.post('/market/jobs/openings', marketController.createOpening)
 router.post('/market/jobs/openings/:id/apply', marketController.applyOpening)
+// Rede acadêmica
+router.get('/social/me', socialController.me)
+router.put('/social/me', socialController.saveMe)
+router.get('/social/search', socialController.search)
+router.get('/social/counters', socialController.counters)
+router.get('/social/invites', socialController.pending)
+router.post('/social/invite/:id', socialController.invite)
+router.post('/social/invites/:id/accept', socialController.accept)
+router.post('/social/invites/:id/decline', socialController.decline)
+router.get('/social/friends', socialController.friends)
+router.delete('/social/friends/:id', socialController.removeFriend)
+router.get('/social/blocked', socialController.blocked)
+router.post('/social/block/:id', socialController.block)
+router.delete('/social/block/:id', socialController.unblock)
+router.get('/social/feed', socialController.feed)
+router.post('/social/posts', socialController.createPost)
+router.delete('/social/posts/:id', socialController.deletePost)
+router.post('/social/posts/:id/like', socialController.like)
+router.get('/social/posts/:id/comments', socialController.comments)
+router.post('/social/posts/:id/comments', socialController.addComment)
+router.get('/social/chats', socialController.conversations)
+router.get('/social/chats/:id', socialController.thread)
+router.post('/social/chats/:id', socialController.send)
 router.get('/growth', requirePermission('finance.view'), salesEngineController.growth)
 router.put('/growth/settings', requirePermission('settings.edit'), salesEngineController.saveGrowthSettings)
 router.post('/growth/send', requirePermission('settings.edit'), salesEngineController.sendGrowthNow)
