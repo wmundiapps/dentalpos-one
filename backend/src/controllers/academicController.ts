@@ -2,6 +2,7 @@ import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
 import { writeAudit } from '../services/auditService'
 import * as svc from '../services/academicService'
+import * as sales from '../services/courseSalesService'
 
 const ctx = (req: AuthRequest) => ({ clinicId: req.user!.clinicId, tenantId: req.user!.tenantId, actorId: req.user!.id })
 function fail(res: Response, error: unknown, fallback: string) {
@@ -70,4 +71,16 @@ export const deleteDoc = async (req: AuthRequest, res: Response) => {
     await writeAudit({ ...ctx(req), module: 'academic', action: 'ENROLLMENT_DOC_DELETE', entityType: 'AcademicEnrollment', entityId: String(req.params.id), summary: 'Anexo removido' } as never)
     return res.json(r)
   } catch (e) { return fail(res, e, 'Erro ao remover o anexo.') }
+}
+
+export const courseSeller = async (req: AuthRequest, res: Response) => { try { return res.json(await sales.sellerStatus(ctx(req).clinicId)) } catch (e) { return fail(res, e, 'Erro ao carregar o cadastro de autor.') } }
+export const saveCourseSeller = async (req: AuthRequest, res: Response) => {
+  try {
+    const out = await sales.saveSeller(ctx(req), req.body || {})
+    await writeAudit({ ...ctx(req), module: 'academic', action: 'COURSE_SELLER', entityType: 'Clinic', entityId: ctx(req).clinicId, summary: 'Carteira Asaas do autor de cursos cadastrada/alterada' } as any)
+    return res.json(out)
+  } catch (e) {
+    if (e instanceof sales.CourseError) return res.status(e.status).json({ error: e.message })
+    return fail(res, e, 'Erro ao salvar o cadastro de autor.')
+  }
 }

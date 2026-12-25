@@ -145,6 +145,8 @@ router.post('/billing/quick-signup', quickSignupController.quickSignup)
 router.post('/billing/instant-signup', quickSignupController.instantSignup)
 router.get('/public/market/openings', marketController.publicOpenings)
 router.get('/public/courses', courseSalesController.list)
+router.get('/public/courses/seller-review', courseSalesController.sellerReviewView)
+router.post('/public/courses/seller-review', courseSalesController.sellerReviewDo)
 router.post('/public/courses/:id/checkout', courseSalesController.checkout)
 router.post('/public/market/report', marketController.publicReport)
 router.get('/market/review', marketController.reviewView)
@@ -561,6 +563,8 @@ router.post('/smart-scheduling/decisions/:id/override', requirePermission('agend
 // ======================
 
 router.get('/academic/courses', requirePermission('documents.view'), academicController.courses)
+router.get('/academic/course-seller', requirePermission('documents.view'), academicController.courseSeller)
+router.put('/academic/course-seller', requirePermission('documents.edit'), academicController.saveCourseSeller)
 router.post('/academic/courses', requirePermission('documents.edit'), academicController.saveCourse)
 router.put('/academic/courses/:id', requirePermission('documents.edit'), academicController.saveCourse)
 router.get('/academic/enrollments', requirePermission('documents.view'), academicController.enrollments)
