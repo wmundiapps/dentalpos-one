@@ -11,14 +11,19 @@ const ACTIVE = ['PENDENTE', 'VENCIDO']
 type Ctx = { clinicId: string; tenantId: string; actorId: string }
 const bad = (message: string, status = 400) => Object.assign(new Error(message), { status })
 
-export const courseRow = (c: { id: string; name: string; category: string; workloadHours: number | null; price: unknown; maxInstallments: number; description: string | null; isActive: boolean }) =>
-  ({ id: c.id, name: c.name, category: c.category, workloadHours: c.workloadHours, price: money(c.price), maxInstallments: c.maxInstallments, description: c.description, isActive: c.isActive })
+export const courseRow = (c: { id: string; name: string; category: string; workloadHours: number | null; price: unknown; maxInstallments: number; description: string | null; isActive: boolean; publicSale?: boolean; headline?: string | null; bannerUrl?: string | null; checkoutUrl?: string | null; accessUrl?: string | null }) =>
+  ({ publicSale: Boolean(c.publicSale), headline: c.headline || null, bannerUrl: c.bannerUrl || null, checkoutUrl: c.checkoutUrl || null, accessUrl: c.accessUrl || null, id: c.id, name: c.name, category: c.category, workloadHours: c.workloadHours, price: money(c.price), maxInstallments: c.maxInstallments, description: c.description, isActive: c.isActive })
 
 export async function listCourses(c: Ctx) {
   const rows = await prisma.academicCourse.findMany({ where: { clinicId: c.clinicId, tenantId: c.tenantId }, orderBy: [{ isActive: 'desc' }, { name: 'asc' }] })
   return rows.map(courseRow)
 }
 
+function httpsUrl(v: unknown, label: string) {
+  const raw = String(v || '').trim()
+  if (!raw) return null
+  try { const u = new URL(raw); if (u.protocol !== 'https:') throw new Error('x'); return u.toString().slice(0, 500) } catch { throw bad(`O link de ${label} precisa começar com https://`) }
+}
 export async function saveCourse(c: Ctx, id: string | null, b: any) {
   const name = String(b?.name || '').trim()
   if (name.length < 3) throw bad('Informe o nome do curso.')
@@ -29,6 +34,8 @@ export async function saveCourse(c: Ctx, id: string | null, b: any) {
     workloadHours: b?.workloadHours ? Math.max(1, Math.round(Number(b.workloadHours))) : null,
     price, maxInstallments: Math.min(60, Math.max(1, Math.round(Number(b?.maxInstallments || 12)))),
     description: String(b?.description || '').trim() || null, isActive: b?.isActive === undefined ? true : Boolean(b.isActive),
+    publicSale: Boolean(b?.publicSale), headline: String(b?.headline || '').trim().slice(0, 200) || null,
+    bannerUrl: httpsUrl(b?.bannerUrl, 'banner'), checkoutUrl: httpsUrl(b?.checkoutUrl, 'checkout'), accessUrl: httpsUrl(b?.accessUrl, 'conteúdo'),
   }
   if (id) {
     const own = await prisma.academicCourse.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId } })

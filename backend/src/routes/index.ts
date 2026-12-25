@@ -109,6 +109,7 @@ import * as operationalAlertResolutionController from '../controllers/operationa
 import { prospectPublicRouter, prospectAdminRouter } from './prospectRoutes'
 import * as reportController5787 from '../controllers/reportController5787'
 import * as marketController from '../controllers/marketController'
+import * as courseSalesController from '../controllers/courseSalesController'
 import * as socialController from '../controllers/socialController'
 
 const router = Router()
@@ -143,6 +144,8 @@ router.get('/billing/captcha', quickSignupController.captcha)
 router.post('/billing/quick-signup', quickSignupController.quickSignup)
 router.post('/billing/instant-signup', quickSignupController.instantSignup)
 router.get('/public/market/openings', marketController.publicOpenings)
+router.get('/public/courses', courseSalesController.list)
+router.post('/public/courses/:id/checkout', courseSalesController.checkout)
 router.post('/public/market/report', marketController.publicReport)
 router.get('/market/review', marketController.reviewView)
 router.post('/market/review', marketController.reviewDo)

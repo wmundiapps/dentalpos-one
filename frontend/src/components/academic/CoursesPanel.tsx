@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
+import { useSearchParams } from "react-router-dom";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from "@mui/material";
 import { AcademicApi, type AcademicCourse } from "../../services/AcademicApi";
 import { brl, parseMoney } from "./moneyInput";
 
-const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true };
+const CATEGORIES = ["Especialização", "Aperfeiçoamento", "Imersão", "Extensão", "Treinamento", "Manuais", "Artigos"];
+const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true, publicSale: false, headline: "", bannerUrl: "", checkoutUrl: "", accessUrl: "" };
 
 export default function CoursesPanel() {
   const [rows, setRows] = useState<AcademicCourse[] | null>(null);
@@ -12,12 +14,20 @@ export default function CoursesPanel() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { AcademicApi.courses().then((r) => { setRows(r); setError(""); }).catch((e) => setError(e instanceof Error ? e.message : "Erro ao carregar os cursos.")); }, []);
   useEffect(() => { load(); }, [load]);
+  // O botão do topo da página manda ?novo=...: abre o cadastro e limpa o parâmetro.
+  const [params, setParams] = useSearchParams();
+  const novo = params.get("novo");
+  useEffect(() => {
+    if (!novo) return;
+    setEdit({ id: null, f: { ...BLANK } });
+    const next = new URLSearchParams(params); next.delete("novo"); setParams(next, { replace: true });
+  }, [novo, params, setParams]);
 
   const save = async () => {
     if (!edit) return;
     setBusy(true);
     try {
-      await AcademicApi.saveCourse(edit.id, { name: edit.f.name, category: edit.f.category, workloadHours: edit.f.workloadHours ? Number(edit.f.workloadHours) : null, price: parseMoney(edit.f.price) || 0, maxInstallments: Number(edit.f.maxInstallments) || 12, description: edit.f.description, isActive: edit.f.isActive });
+      await AcademicApi.saveCourse(edit.id, { name: edit.f.name, category: edit.f.category, workloadHours: edit.f.workloadHours ? Number(edit.f.workloadHours) : null, price: parseMoney(edit.f.price) || 0, maxInstallments: Number(edit.f.maxInstallments) || 12, description: edit.f.description, isActive: edit.f.isActive, publicSale: edit.f.publicSale, headline: edit.f.headline, bannerUrl: edit.f.bannerUrl, checkoutUrl: edit.f.checkoutUrl, accessUrl: edit.f.accessUrl });
       setEdit(null); load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
   };
@@ -25,7 +35,7 @@ export default function CoursesPanel() {
   return (
     <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos de especialização</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos</Typography>
         <Button variant="contained" onClick={() => setEdit({ id: null, f: { ...BLANK } })}>Cadastrar curso</Button>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -35,7 +45,7 @@ export default function CoursesPanel() {
           <Typography variant="body2">{c.workloadHours ? `${c.workloadHours} h` : "—"}</Typography>
           <Typography sx={{ fontWeight: 800 }}>{brl(c.price)}</Typography>
           <Typography variant="body2">até {c.maxInstallments}x</Typography>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>{!c.isActive && <Chip size="small" label="Inativo" />}<Button size="small" onClick={() => setEdit({ id: c.id, f: { name: c.name, category: c.category, workloadHours: c.workloadHours ? String(c.workloadHours) : "", price: String(c.price).replace(".", ","), maxInstallments: String(c.maxInstallments), description: c.description || "", isActive: c.isActive } })}>Editar</Button></Box>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>{!c.isActive && <Chip size="small" label="Inativo" />}<Button size="small" onClick={() => setEdit({ id: c.id, f: { name: c.name, category: c.category, workloadHours: c.workloadHours ? String(c.workloadHours) : "", price: String(c.price).replace(".", ","), maxInstallments: String(c.maxInstallments), description: c.description || "", isActive: c.isActive, publicSale: Boolean(c.publicSale), headline: c.headline || "", bannerUrl: c.bannerUrl || "", checkoutUrl: c.checkoutUrl || "", accessUrl: c.accessUrl || "" } })}>Editar</Button></Box>
         </Box>
       ))}
       <Dialog open={Boolean(edit)} onClose={() => !busy && setEdit(null)} fullWidth maxWidth="sm">
@@ -44,12 +54,20 @@ export default function CoursesPanel() {
           {edit && (<>
             <TextField label="Nome do curso" value={edit.f.name} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, name: e.target.value } })} required />
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-              <TextField label="Categoria" value={edit.f.category} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, category: e.target.value } })} />
+              <TextField select label="Tipo do curso" value={edit.f.category} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, category: e.target.value } })}>{(CATEGORIES.includes(edit.f.category) ? CATEGORIES : [edit.f.category, ...CATEGORIES]).map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}</TextField>
               <TextField label="Carga horária (horas)" value={edit.f.workloadHours} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, workloadHours: e.target.value.replace(/\D/g, "") } })} />
               <TextField label="Valor do curso (R$)" value={edit.f.price} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, price: e.target.value.replace(/[^\d.,]/g, "") } })} />
               <TextField label="Máximo de parcelas" value={edit.f.maxInstallments} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, maxInstallments: e.target.value.replace(/\D/g, "") } })} />
             </Box>
             <TextField label="Descrição (opcional)" value={edit.f.description} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, description: e.target.value } })} multiline minRows={2} />
+            <FormControlLabel control={<Switch checked={edit.f.publicSale} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, publicSale: e.target.checked } })} />} label="Vender na vitrine pública (/cursos): aparecem só o banner, o que resolve e a descrição" />
+            {edit.f.publicSale && (<>
+              <TextField label="O que este curso resolve (frase curta)" value={edit.f.headline} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, headline: e.target.value } })} />
+              <TextField label="Link da imagem do banner (https://...)" value={edit.f.bannerUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, bannerUrl: e.target.value.trim() } })} />
+              <TextField label="Link do conteúdo (enviado por e-mail só depois do pagamento)" value={edit.f.accessUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, accessUrl: e.target.value.trim() } })} />
+              <TextField label="Checkout externo (opcional: Mercado Pago, Stripe, Hotmart)" value={edit.f.checkoutUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, checkoutUrl: e.target.value.trim() } })} helperText="Deixe em branco para cobrar pelo Asaas da WMundi (Pix, boleto e cartão)." />
+              {edit.id && <Alert severity="info">Link para as campanhas: https://app.completodonto.com.br/cursos?c={edit.id}&utm_source=meta&utm_campaign=NOME</Alert>}
+            </>)}
             <FormControlLabel control={<Switch checked={edit.f.isActive} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, isActive: e.target.checked } })} />} label="Curso ativo (aparece nas matrículas)" />
           </>)}
         </DialogContent>

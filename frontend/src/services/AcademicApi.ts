@@ -11,7 +11,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return d as T;
 }
 
-export interface AcademicCourse { id: string; name: string; category: string; workloadHours: number | null; price: number; maxInstallments: number; description: string | null; isActive: boolean }
+export interface AcademicCourse { id: string; name: string; category: string; workloadHours: number | null; price: number; maxInstallments: number; description: string | null; isActive: boolean; publicSale?: boolean; headline?: string | null; bannerUrl?: string | null; checkoutUrl?: string | null; accessUrl?: string | null }
 export interface AcademicInstallment { id: string; number: number; amount: number; dueDate: string; status: "PENDING" | "PAID" | "CANCELLED"; paidAt?: string | null; hasBoleto: boolean; bankSlipUrl?: string | null }
 export interface AcademicEnrollment {
   id: string; courseId: string; courseName: string; workloadHours: number | null; cohort: string | null; studentName: string; cpf: string; rg: string | null; email: string | null; phone: string | null;

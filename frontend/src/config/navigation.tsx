@@ -218,6 +218,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Rede acadêmica","/rede",<GroupsIcon/>),
       item("Alunos","/academico?secao=alunos",<PeopleAltIcon/>),
       item("Cursos","/academico?secao=cursos",<SchoolIcon/>),
+      item("Cursos à venda","/cursos",<SchoolIcon/>),
       item("Professores","/academico?secao=professores",<GroupsIcon/>),
       item("Turmas","/academico?secao=turmas",<EventIcon/>),
       item("Financeiro acadêmico","/academico?secao=financeiro",<PaymentsIcon/>),
