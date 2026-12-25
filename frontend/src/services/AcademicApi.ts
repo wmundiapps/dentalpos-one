@@ -24,6 +24,8 @@ export interface AcademicDoc { id: string; kind: string; name: string; mime: str
 
 export const AcademicApi = {
   courses: () => call<AcademicCourse[]>("/academic/courses"),
+  courseSeller: () => call<{ own: boolean; percent: number; walletId: string; approved: boolean }>("/academic/course-seller"),
+  saveCourseSeller: (walletId: string) => call<{ own: boolean; percent: number; walletId: string; approved: boolean }>("/academic/course-seller", "PUT", { walletId, ack: true }),
   saveCourse: (id: string | null, data: Partial<AcademicCourse>) => call<AcademicCourse>(id ? `/academic/courses/${id}` : "/academic/courses", id ? "PUT" : "POST", data),
   enrollments: () => call<AcademicEnrollment[]>("/academic/enrollments"),
   enroll: (data: Record<string, unknown>) => call<AcademicEnrollment>("/academic/enrollments", "POST", data),

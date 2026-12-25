@@ -37,6 +37,14 @@ export async function saveCourse(c: Ctx, id: string | null, b: any) {
     publicSale: Boolean(b?.publicSale), headline: String(b?.headline || '').trim().slice(0, 200) || null,
     bannerUrl: httpsUrl(b?.bannerUrl, 'banner'), checkoutUrl: httpsUrl(b?.checkoutUrl, 'checkout'), accessUrl: httpsUrl(b?.accessUrl, 'conteúdo'),
   }
+  if (data.publicSale || data.checkoutUrl) {
+    const { sellerStatus } = await import('./courseSalesService')
+    const seller = await sellerStatus(c.clinicId)
+    if (!seller.own) {
+      if (!seller.walletId) throw bad('Para vender cursos, cadastre antes a sua carteira Asaas (80% do valor líquido para você, 20% para o CompletoDonto).')
+      if (data.checkoutUrl) throw bad('Autores usam o checkout do CompletoDonto (Asaas), que faz a divisão automática. Deixe o checkout externo em branco.')
+    }
+  }
   if (id) {
     const own = await prisma.academicCourse.findFirst({ where: { id, clinicId: c.clinicId, tenantId: c.tenantId } })
     if (!own) throw bad('Curso não encontrado.', 404)
