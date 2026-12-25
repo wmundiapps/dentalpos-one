@@ -24,3 +24,10 @@ CREATE INDEX IF NOT EXISTS "CourseOrder_course_idx" ON "CourseOrder"("courseId",
 CREATE INDEX IF NOT EXISTS "CourseOrder_payment_idx" ON "CourseOrder"("asaasPaymentId");
 ALTER TABLE "CourseOrder" ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON "CourseOrder" FROM anon, authenticated;
+
+-- Curso inicial: Recepção Inteligente (valor e carga horária ficam para editar na tela; não é vendido na vitrine até ligar "Vender na vitrine").
+INSERT INTO "AcademicCourse" ("id","clinicId","tenantId","name","category","workloadHours","price","maxInstallments","description","isActive","createdAt","updatedAt")
+SELECT 'curso_recepint_' || c.id, c.id, c."tenantId", 'Recepção Inteligente', 'Treinamento', NULL, 0, 1, 'Curso de capacitação de recepção para clínicas odontológicas.', true, now(), now()
+FROM "Clinic" c
+WHERE c.id IN ('cmu2rt54z0001nta95jn2544c','cmu3c94uw0001n3be855rxf1b')
+  AND NOT EXISTS (SELECT 1 FROM "AcademicCourse" a WHERE a."clinicId" = c.id AND a.name = 'Recepção Inteligente');

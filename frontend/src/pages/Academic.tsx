@@ -89,7 +89,7 @@ export default function Academic() {
         description="Gestão acadêmica, cursos, professores, turmas, alunos, frequência, documentos e financeiro em um único ambiente."
         actionLabel="Cadastrar curso"
         actionIcon={<AddIcon />}
-        onAction={() => selectSection("cursos")}
+        onAction={() => setParams({ secao: "cursos", novo: String(Date.now()) })}
       />
 
       <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 3, mb: 3 }}>

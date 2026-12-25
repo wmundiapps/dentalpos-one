@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
+import { useSearchParams } from "react-router-dom";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from "@mui/material";
 import { AcademicApi, type AcademicCourse } from "../../services/AcademicApi";
 import { brl, parseMoney } from "./moneyInput";
 
+const CATEGORIES = ["Especialização", "Aperfeiçoamento", "Imersão", "Extensão", "Treinamento", "Manuais", "Artigos"];
 const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true, publicSale: false, headline: "", bannerUrl: "", checkoutUrl: "", accessUrl: "" };
 
 export default function CoursesPanel() {
@@ -12,6 +14,14 @@ export default function CoursesPanel() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { AcademicApi.courses().then((r) => { setRows(r); setError(""); }).catch((e) => setError(e instanceof Error ? e.message : "Erro ao carregar os cursos.")); }, []);
   useEffect(() => { load(); }, [load]);
+  // O botão do topo da página manda ?novo=...: abre o cadastro e limpa o parâmetro.
+  const [params, setParams] = useSearchParams();
+  const novo = params.get("novo");
+  useEffect(() => {
+    if (!novo) return;
+    setEdit({ id: null, f: { ...BLANK } });
+    const next = new URLSearchParams(params); next.delete("novo"); setParams(next, { replace: true });
+  }, [novo, params, setParams]);
 
   const save = async () => {
     if (!edit) return;
@@ -25,7 +35,7 @@ export default function CoursesPanel() {
   return (
     <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos de especialização</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos</Typography>
         <Button variant="contained" onClick={() => setEdit({ id: null, f: { ...BLANK } })}>Cadastrar curso</Button>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -44,7 +54,7 @@ export default function CoursesPanel() {
           {edit && (<>
             <TextField label="Nome do curso" value={edit.f.name} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, name: e.target.value } })} required />
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-              <TextField label="Categoria" value={edit.f.category} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, category: e.target.value } })} />
+              <TextField select label="Tipo do curso" value={edit.f.category} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, category: e.target.value } })}>{(CATEGORIES.includes(edit.f.category) ? CATEGORIES : [edit.f.category, ...CATEGORIES]).map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}</TextField>
               <TextField label="Carga horária (horas)" value={edit.f.workloadHours} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, workloadHours: e.target.value.replace(/\D/g, "") } })} />
               <TextField label="Valor do curso (R$)" value={edit.f.price} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, price: e.target.value.replace(/[^\d.,]/g, "") } })} />
               <TextField label="Máximo de parcelas" value={edit.f.maxInstallments} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, maxInstallments: e.target.value.replace(/\D/g, "") } })} />
