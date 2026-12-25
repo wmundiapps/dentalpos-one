@@ -104,6 +104,14 @@ export async function handlePlatformWebhook(body: any) {
     }
     return { handled: true }
   }
+  // Curso vendido na vitrine pública (referencia course:<pedido>).
+  if (ref.startsWith("course:")) {
+    if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED") {
+      const { confirmPayment } = await import("./courseSalesService")
+      return confirmPayment(payment)
+    }
+    return { handled: true }
+  }
   if (!ref.startsWith("credit:")) return { handled: false, reason: "NAO_E_CREDITO" }
 
   const purchase = await prisma.creditPurchase.findFirst({ where: { id: ref.slice(7) } })

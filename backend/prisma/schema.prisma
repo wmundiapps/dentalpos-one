@@ -3460,6 +3460,11 @@ model AcademicCourse {
   maxInstallments Int     @default(12)
   description    String?
   isActive       Boolean  @default(true)
+  publicSale     Boolean  @default(false) // aparece na vitrine pública /cursos
+  headline       String?  // o que o curso resolve (vitrine)
+  bannerUrl      String?  // imagem do banner (link https)
+  checkoutUrl    String?  // checkout externo opcional (Mercado Pago, Stripe, Hotmart); vazio = Asaas da WMundi
+  accessUrl      String?  // link do conteúdo, enviado por e-mail só depois do pagamento
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -4013,4 +4018,24 @@ model SocialMessage {
 
   @@index([recipientId, readAt])
   @@index([senderId, recipientId, createdAt])
+}
+
+model CourseOrder {
+  id           String    @id @default(cuid())
+  courseId     String
+  clinicId     String
+  buyerName    String
+  buyerEmail   String
+  buyerWhatsapp String?
+  buyerDocument String
+  valueCents   Int
+  asaasPaymentId String?
+  source       String?   // utm_source / utm_campaign da campanha de origem
+  status       String    @default("PENDENTE") // PENDENTE | PAGO
+  paidAt       DateTime?
+  accessSentAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([courseId, status])
+  @@index([asaasPaymentId])
 }

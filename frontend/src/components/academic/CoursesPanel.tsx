@@ -3,7 +3,7 @@ import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogT
 import { AcademicApi, type AcademicCourse } from "../../services/AcademicApi";
 import { brl, parseMoney } from "./moneyInput";
 
-const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true };
+const BLANK = { name: "", category: "Especialização", workloadHours: "", price: "", maxInstallments: "12", description: "", isActive: true, publicSale: false, headline: "", bannerUrl: "", checkoutUrl: "", accessUrl: "" };
 
 export default function CoursesPanel() {
   const [rows, setRows] = useState<AcademicCourse[] | null>(null);
@@ -17,7 +17,7 @@ export default function CoursesPanel() {
     if (!edit) return;
     setBusy(true);
     try {
-      await AcademicApi.saveCourse(edit.id, { name: edit.f.name, category: edit.f.category, workloadHours: edit.f.workloadHours ? Number(edit.f.workloadHours) : null, price: parseMoney(edit.f.price) || 0, maxInstallments: Number(edit.f.maxInstallments) || 12, description: edit.f.description, isActive: edit.f.isActive });
+      await AcademicApi.saveCourse(edit.id, { name: edit.f.name, category: edit.f.category, workloadHours: edit.f.workloadHours ? Number(edit.f.workloadHours) : null, price: parseMoney(edit.f.price) || 0, maxInstallments: Number(edit.f.maxInstallments) || 12, description: edit.f.description, isActive: edit.f.isActive, publicSale: edit.f.publicSale, headline: edit.f.headline, bannerUrl: edit.f.bannerUrl, checkoutUrl: edit.f.checkoutUrl, accessUrl: edit.f.accessUrl });
       setEdit(null); load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
   };
@@ -35,7 +35,7 @@ export default function CoursesPanel() {
           <Typography variant="body2">{c.workloadHours ? `${c.workloadHours} h` : "—"}</Typography>
           <Typography sx={{ fontWeight: 800 }}>{brl(c.price)}</Typography>
           <Typography variant="body2">até {c.maxInstallments}x</Typography>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>{!c.isActive && <Chip size="small" label="Inativo" />}<Button size="small" onClick={() => setEdit({ id: c.id, f: { name: c.name, category: c.category, workloadHours: c.workloadHours ? String(c.workloadHours) : "", price: String(c.price).replace(".", ","), maxInstallments: String(c.maxInstallments), description: c.description || "", isActive: c.isActive } })}>Editar</Button></Box>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>{!c.isActive && <Chip size="small" label="Inativo" />}<Button size="small" onClick={() => setEdit({ id: c.id, f: { name: c.name, category: c.category, workloadHours: c.workloadHours ? String(c.workloadHours) : "", price: String(c.price).replace(".", ","), maxInstallments: String(c.maxInstallments), description: c.description || "", isActive: c.isActive, publicSale: Boolean(c.publicSale), headline: c.headline || "", bannerUrl: c.bannerUrl || "", checkoutUrl: c.checkoutUrl || "", accessUrl: c.accessUrl || "" } })}>Editar</Button></Box>
         </Box>
       ))}
       <Dialog open={Boolean(edit)} onClose={() => !busy && setEdit(null)} fullWidth maxWidth="sm">
@@ -50,6 +50,14 @@ export default function CoursesPanel() {
               <TextField label="Máximo de parcelas" value={edit.f.maxInstallments} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, maxInstallments: e.target.value.replace(/\D/g, "") } })} />
             </Box>
             <TextField label="Descrição (opcional)" value={edit.f.description} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, description: e.target.value } })} multiline minRows={2} />
+            <FormControlLabel control={<Switch checked={edit.f.publicSale} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, publicSale: e.target.checked } })} />} label="Vender na vitrine pública (/cursos): aparecem só o banner, o que resolve e a descrição" />
+            {edit.f.publicSale && (<>
+              <TextField label="O que este curso resolve (frase curta)" value={edit.f.headline} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, headline: e.target.value } })} />
+              <TextField label="Link da imagem do banner (https://...)" value={edit.f.bannerUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, bannerUrl: e.target.value.trim() } })} />
+              <TextField label="Link do conteúdo (enviado por e-mail só depois do pagamento)" value={edit.f.accessUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, accessUrl: e.target.value.trim() } })} />
+              <TextField label="Checkout externo (opcional: Mercado Pago, Stripe, Hotmart)" value={edit.f.checkoutUrl} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, checkoutUrl: e.target.value.trim() } })} helperText="Deixe em branco para cobrar pelo Asaas da WMundi (Pix, boleto e cartão)." />
+              {edit.id && <Alert severity="info">Link para as campanhas: https://app.completodonto.com.br/cursos?c={edit.id}&utm_source=meta&utm_campaign=NOME</Alert>}
+            </>)}
             <FormControlLabel control={<Switch checked={edit.f.isActive} onChange={(e) => setEdit({ ...edit, f: { ...edit.f, isActive: e.target.checked } })} />} label="Curso ativo (aparece nas matrículas)" />
           </>)}
         </DialogContent>

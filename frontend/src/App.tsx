@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import PublicBooking from "./pages/PublicBooking";
 import SignupTrial from "./pages/SignupTrial";
 import PublicJobs from "./pages/PublicJobs";
+import PublicCourses from "./pages/PublicCourses";
 import ProfessionalFinder from "./pages/ProfessionalFinder";
 import TalkToUs from "./pages/TalkToUs";
 import Privacy from "./pages/Privacy";
@@ -100,7 +101,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (appPath !== "/agendamento-online" && appPath !== "/agendar" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/empregos" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
+    if (appPath !== "/agendamento-online" && appPath !== "/agendar" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/empregos" && appPath !== "/cursos" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
   }, [appPath]);
 
   if (appPath.startsWith("/avaliar/")) {
@@ -121,6 +122,10 @@ export default function App() {
 
   if (appPath === "/demo" || appPath === "/experience" || appPath === "/cadastro") {
     return <SignupTrial />;
+  }
+
+  if (appPath === "/cursos") {
+    return <PublicCourses />;
   }
 
   if (appPath === "/empregos") {
