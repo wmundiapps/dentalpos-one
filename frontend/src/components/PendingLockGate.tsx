@@ -17,7 +17,7 @@ export default function PendingLockGate({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     if (!localStorage.getItem("dentalpos.token")) return;
-    try { setData(await loadPendingAlerts()); } catch { /* o aviso nunca atrapalha o uso */ }
+    try { const next = await loadPendingAlerts(); setData((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next)); } catch { /* o aviso nunca atrapalha o uso */ }
   }, []);
   useEffect(() => {
     void load();
