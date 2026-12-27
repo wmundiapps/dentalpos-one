@@ -45,7 +45,10 @@ export default function CoursesPanel() {
     <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 2 }}>
         <Typography variant="h5" sx={{ fontWeight: 900 }}>Cursos</Typography>
-        <Button variant="contained" onClick={() => setEdit({ id: null, f: { ...BLANK } })}>Cadastrar curso</Button>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button variant="outlined" component="a" href="/cursos" target="_blank" rel="noopener">Ver vitrine</Button>
+          <Button variant="contained" onClick={() => setEdit({ id: null, f: { ...BLANK } })}>Cadastrar curso</Button>
+        </Box>
       </Box>
       {seller && !seller.own && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3 }}>
