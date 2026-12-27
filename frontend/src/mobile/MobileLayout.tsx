@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Alert, AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Toolbar, Typography } from "@mui/material";
+import { Alert, AppBar, Badge, BottomNavigation, BottomNavigationAction, Box, Button, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Toolbar, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -14,6 +14,9 @@ import { navigationGroups } from "../config/navigation";
 import { pathAllowed, useMenuAccess } from "../config/menuAccess";
 import ToastHost from "../components/ToastHost";
 import UnbilledCheckHost from "../components/UnbilledCheckHost";
+import MobileVoiceNote from "./MobileVoiceNote";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+import { useCriticalAlerts } from "../hooks/useCriticalAlerts";
 import { setVersao } from "./useDevice";
 
 const TABS = [
@@ -28,6 +31,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const loc = useLocation();
   const menuAccess = useMenuAccess();
+  const { alerts } = useCriticalAlerts();
   const [open, setOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState("");
   const blocked = !pathAllowed(loc.pathname, menuAccess);
@@ -41,9 +45,11 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
           <IconButton edge="start" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon /></IconButton>
           <IconButton onClick={() => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav("/"); }} aria-label="Voltar para a página anterior" sx={{ border: "1px solid", borderColor: "divider" }}><ArrowBackIcon /></IconButton>
           <Typography sx={{ fontWeight: 900, flex: 1 }} noWrap>{clinic}</Typography>
+          <IconButton onClick={() => nav("/avisos")} aria-label="Notificações"><Badge color="error" badgeContent={alerts.length} max={99}><NotificationsNoneIcon /></Badge></IconButton>
         </Toolbar>
       </AppBar>
       <ToastHost />
+      <MobileVoiceNote />
       <UnbilledCheckHost />
       <Box component="main" sx={{ p: 1.5 }}>
         {blocked ? <Alert severity="warning">Seu departamento não tem acesso a esta tela. Peça ao administrador para liberar em Configurações &gt; Permissões.</Alert> : children}
