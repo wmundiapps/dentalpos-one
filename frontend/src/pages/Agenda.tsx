@@ -1,6 +1,6 @@
 import { loadFinanceChecks, type FinanceCheck } from "../services/FinanceCheckApi";
 import { PENDING_ALERTS_EVENT } from "../services/PendingAlertsApi";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -326,6 +326,13 @@ function initialForm(dateISO: string, professionalName = ""): AppointmentForm {
     durationMinutes: 30,
     laboratoryName: "",
   };
+}
+
+// Com uma janela aberta (novo agendamento, edição...), a grade da agenda fica parada: cada letra digitada não redesenha a agenda inteira por trás.
+function FreezeWhen({ when, children }: { when: boolean; children: ReactNode }) {
+  const kept = useRef<ReactNode>(children);
+  if (!when) kept.current = children;
+  return <>{kept.current}</>;
 }
 
 export default function Agenda() {
@@ -710,10 +717,15 @@ export default function Agenda() {
   useEffect(() => {
     let active = true;
 
+    // Só atualiza a tela (e grava no aparelho) se a agenda mudou: evita redesenhar tudo a cada 10 s enquanto a pessoa digita.
+    let lastSignature = "";
     const refreshBackendAppointments = () => {
       void loadBackendAppointments()
         .then((appointments) => {
           if (!active) return;
+          const signature = JSON.stringify(appointments);
+          if (signature === lastSignature) return;
+          lastSignature = signature;
 
           const backendItems = appointments.map(mapBackendAppointment);
           saveAppointments(backendItems);
@@ -1302,6 +1314,7 @@ export default function Agenda() {
               </Button>
             ) : null}
           </Box>
+          <FreezeWhen when={open || Boolean(edit) || Boolean(moveReq) || compOpen || absenceOpen || settingsOpen || availabilitySettingsOpen || closeAgendaOpen || onlineSlotsOpen}>
           <AgendaMarkersContext.Provider value={markerDots}>
           <AgendaCalendarBoard
             view={view}
@@ -1340,6 +1353,7 @@ export default function Agenda() {
             }}
           />
           </AgendaMarkersContext.Provider>
+          </FreezeWhen>
         </Paper>
       </Box>
       <Collapse in={showMore} unmountOnExit>

@@ -76,7 +76,8 @@ export default function PatientFlow() {
     try {
       const all = await loadBackendAppointments();
       const today = new Date();
-      setItems(all.filter((a) => isFlowStatus(a.status) && sameLocalDay(a.scheduledAt, today)));
+      const next = all.filter((a) => isFlowStatus(a.status) && sameLocalDay(a.scheduledAt, today));
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar o painel.");

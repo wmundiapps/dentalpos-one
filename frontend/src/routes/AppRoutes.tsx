@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import AppErrorBoundary from "../components/AppErrorBoundary";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
@@ -126,8 +126,24 @@ function DemoInDevelopmentPage() {
   );
 }
 
+// Telas mais usadas são baixadas em segundo plano logo depois da entrada, para o clique abrir na hora (sem esperar o download).
+const PRELOAD = ["Agenda", "PatientFile", "ClinicalRecord", "TreatmentPlanning", "PriceTable", "PatientFlow", "Financial", "Patients", "SavedBudgets", "Settings"];
+let preloaded = false;
+function preloadPopularPages() {
+  if (preloaded) return;
+  preloaded = true;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return;
+  const loaders = import.meta.glob("../pages/*.tsx") as Record<string, () => Promise<unknown>>;
+  PRELOAD.forEach((name, i) => {
+    const load = loaders[`../pages/${name}.tsx`];
+    if (load) window.setTimeout(() => { void load().catch(() => undefined); }, 2500 + i * 1200);
+  });
+}
+
 export default function AppRoutes() {
   const location = useLocation();
+  useEffect(() => { preloadPopularPages(); }, []);
   const demo = readDemoAccess();
 
   if (demo?.isDemo) {
