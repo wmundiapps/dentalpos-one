@@ -134,6 +134,11 @@ export default function Sidebar(){
       window.location.href=publicBookingUrl(sessionUser?.clinicId);
       return;
     }
+    // A vitrine pública de cursos é uma página inteira (fora do sistema): abre em nova aba em vez de cair no painel.
+    if(path.split("?")[0]==="/cursos"){
+      window.open("/cursos","_blank","noopener");
+      return;
+    }
     if(isInDevelopment(path)){
       setShowInDevelopment(true);
       return;
