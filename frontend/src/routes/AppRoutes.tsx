@@ -3,6 +3,7 @@ import AppErrorBoundary from "../components/AppErrorBoundary";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 
+const SplitMode = lazy(() => import("../pages/SplitMode"));
 const Academic = lazy(() => import("../pages/Academic"));
 const FacialReception = lazy(() => import("../pages/FacialReception"));
 const StockPartners = lazy(() => import("../pages/StockPartners"));
@@ -368,6 +369,7 @@ export default function AppRoutes() {
       <Route path="/importar-dados" element={<ImportData />} />
       <Route path="/ordens-laboratorio" element={<LabServiceOrders />} />
       <Route path="/equipe" element={<Team />} />
+      <Route path="/modo-split" element={<SplitMode />} />
       <Route path="/permissoes" element={<Permissions />} />
       <Route path="/recebimentos-online" element={<OnlineReceipts />} />
       <Route path="/assinaturas" element={<Membership />} />
