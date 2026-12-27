@@ -22,3 +22,7 @@ export const checkout = async (req: Request, res: Response) => {
     return res.status(500).json({ error: 'Não foi possível concluir agora. Tente de novo.' })
   }
 }
+
+const html = (body: string) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;max-width:640px;margin:24px auto;padding:0 12px">${body}</body></html>`
+export const sellerReviewView = async (req: Request, res: Response) => { try { return res.type('html').send(html(await C.sellerReviewPage(req.query.t))) } catch { return res.status(500).type('html').send(html('<p>Erro.</p>')) } }
+export const sellerReviewDo = async (req: Request, res: Response) => { try { return res.type('html').send(html(`<h2>${await C.sellerReviewApply(req.body?.t, req.body?.a)}</h2>`)) } catch { return res.status(500).type('html').send(html('<p>Erro.</p>')) } }
