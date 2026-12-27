@@ -29,6 +29,7 @@ export type PlanResult = {
   lines: Array<{ procedureId: string; name: string; teeth: number[]; qty: number; priority: string; phase: number; base: number; implantMode: string | null; material: string | null }>;
   scenarios: Array<{ key: string; label: string; lineCount: number; baseTotal: number; matrix: PlanMatrix }>;
   phases: Array<{ phase: number; procedures: string[]; baseTotal: number; matrix: PlanMatrix }>;
+  procedures: Array<{ index: number; name: string; teeth: number[]; qty: number; priority: string; baseTotal: number; matrix: PlanMatrix }>;
   implants: Array<{ name: string; teeth: number[]; mode: string; material: string | null; title: string; notIncluded: string[]; warning: string }>;
 };
 export type PlanLineIn = { procedureId: string; teeth: number[]; priority: string; phase: number | null; extraDiscountPct: number; implantMode: string | null; material: string | null };
@@ -36,7 +37,7 @@ export type PlanLineIn = { procedureId: string; teeth: number[]; priority: strin
 export const PricingApi = {
   plan: (items: PlanLineIn[]) => call<PlanResult>("/pricing/plan", "POST", { items }),
   savePlan: (b: { patientId: string; items: PlanLineIn[]; notes?: string; implantConfirmed?: boolean }) => call<{ id: string; plan: PlanResult }>("/pricing/plan/save", "POST", b),
-  choosePlan: (id: string, b: { scenario?: string; phase?: number; profile: string; method: string; installments: number }) => call<{ chosen: unknown }>(`/pricing/plan/${id}/choose`, "POST", b),
+  choosePlan: (id: string, b: { source: { type: string; key?: string; phase?: number; indexes?: number[] }; atendimento: string; method: string; installments: number; entry: number }) => call<{ chosen: unknown }>(`/pricing/plan/${id}/choose`, "POST", b),
   overview: () => call<{ access: PriceAccess; settings: PriceSettings; procedures: PriceProcedure[] }>("/pricing"),
   seed: () => call<{ imported: number }>("/pricing/seed", "POST"),
   createProcedure: (b: Partial<PriceProcedure>) => call<PriceProcedure>("/pricing/procedures", "POST", b),

@@ -156,7 +156,7 @@ export async function createBudget(req: AuthRequest, res: Response) {
 }
 
 // ---------- Gerador de orçamento completo (25/12/2026) ----------
-import { buildPlan } from '../services/pricingPlanService'
+import { ATENDIMENTO, buildPlan, composeFinal } from '../services/pricingPlanService'
 
 export async function planPreview(req: AuthRequest, res: Response) {
   try { return res.json(await buildPlan(req.user!.clinicId, await pricingAccess(req.user!), req.body || {})) } catch (e) { return fail(res, e, 'Erro ao montar o orçamento.') }
@@ -188,22 +188,29 @@ export async function planSave(req: AuthRequest, res: Response) {
   } catch (e) { return fail(res, e, 'Erro ao guardar o orçamento.') }
 }
 
-// Registra a opção que o paciente aprovou (cenário + perfil + forma de pagamento + parcelas, ou só uma fase).
+// Registra a opção que o paciente aprovou: parte (cenário, fase ou procedimentos), atendimento, forma de pagamento, entrada e parcelas.
 export async function planChoose(req: AuthRequest, res: Response) {
   try {
     const { clinicId } = req.user!; const b = req.body || {}
     const row = await prisma.budget.findFirst({ where: { id: String(req.params.id), clinicId } })
     const oj = (row?.optionsJson || {}) as any
     if (!row || oj.source !== 'PRICE_PLAN') return res.status(404).json({ error: 'Orçamento não encontrado.' })
-    const src = b.phase ? oj.plan.phases.find((p: any) => p.phase === Number(b.phase)) : oj.plan.scenarios.find((s: any) => s.key === b.scenario)
-    const m = src?.matrix.find((x: any) => x.profile === b.profile)?.methods.find((x: any) => x.method === b.method)
-    if (!m) return res.status(400).json({ error: 'Opção inválida.' })
-    if (m.blocked) return res.status(403).json({ error: 'Esta condição fica abaixo do preço mínimo autorizado. Peça autorização à direção.' })
-    const n = Math.min(Math.max(1, Math.floor(Number(b.installments) || 1)), m.maxInstallments)
-    const opt = m.options[n - 1]
-    const chosen = { scenario: b.phase ? null : b.scenario, phase: b.phase ? Number(b.phase) : null, profile: b.profile, method: b.method, installments: n, installment: opt.installment, totalPaid: opt.totalPaid, interest: opt.interest, ratePct: opt.ratePct, at: new Date().toISOString(), by: (await actorOf(req)).name }
-    const methodName = ({ DINHEIRO: 'Dinheiro', PIX: 'PIX', DEBITO: 'Débito', CREDITO: 'Cartão', BOLETO: 'Boleto' } as Record<string, string>)[b.method] || 'PIX'
-    await prisma.budget.update({ where: { id: row.id }, data: { totalAmount: opt.totalPaid, installments: n, installmentValue: opt.installment, paymentMethod: methodName, version: row.version + 1, optionsJson: { ...oj, chosen, chosenHistory: [...(oj.chosenHistory || []), chosen] } as never } })
+    const at = ATENDIMENTO[String(b.atendimento)]
+    if (!at) return res.status(400).json({ error: 'Escolha quem vai atender: particular, convênio ou curso.' })
+    const src = b.source || {}
+    const idx: number[] = Array.isArray(src.indexes) ? src.indexes.map(Number) : []
+    const pieces: any[] = src.type === 'phase' ? [oj.plan.phases.find((p: any) => p.phase === Number(src.phase))]
+      : src.type === 'procedures' ? idx.map((i) => oj.plan.procedures[i])
+      : [oj.plan.scenarios.find((s: any) => s.key === src.key)]
+    if (!pieces.length || pieces.some((x) => !x)) return res.status(400).json({ error: 'Opção inválida.' })
+    const parts = pieces.map((x) => x.matrix.find((m: any) => m.profile === at.profile)?.methods.find((m: any) => m.method === b.method))
+    if (parts.some((x) => !x)) return res.status(400).json({ error: 'Forma de pagamento inválida.' })
+    const f = composeFinal(parts, Number(b.installments) || 1, num(b.entry))
+    if (f.blocked) return res.status(403).json({ error: 'Esta condição fica abaixo do preço mínimo autorizado. Peça autorização à direção.' })
+    const label = src.type === 'phase' ? `Fase ${src.phase}` : src.type === 'procedures' ? `Por procedimento: ${pieces.map((x) => x.name).join(', ')}` : oj.plan.scenarios.find((s: any) => s.key === src.key).label
+    const chosen = { option: label, source: src, atendimento: b.atendimento, team: at.team, ...f, at: new Date().toISOString(), by: (await actorOf(req)).name }
+    const methodName = ({ DINHEIRO: 'Dinheiro', PIX: 'PIX', DEBITO: 'Débito', CREDITO: 'Cartão', BOLETO: 'Boleto' } as Record<string, string>)[f.method] || 'PIX'
+    await prisma.budget.update({ where: { id: row.id }, data: { totalAmount: f.totalPaid, installments: f.installments, installmentValue: f.installment || f.total, entryAmount: f.entry, paymentMethod: methodName, version: row.version + 1, optionsJson: { ...oj, chosen, chosenHistory: [...(oj.chosenHistory || []), chosen] } as never } })
     await writeAudit({ clinicId, tenantId: req.user!.tenantId, actorId: req.user!.id, module: 'budgets', action: 'choose_plan_option', entityType: 'Budget', entityId: row.id, afterData: chosen } as never).catch(() => undefined)
     return res.json({ chosen })
   } catch (e) { return fail(res, e, 'Erro ao registrar a opção aprovada.') }
