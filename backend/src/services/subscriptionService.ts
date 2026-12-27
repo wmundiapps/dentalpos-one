@@ -23,7 +23,13 @@ export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string;
   // RECEPINT (pedido do Robson, 24/12/2026): alunos do curso Recepção Inteligente. 30 dias grátis (sem cartão), depois 50% por 12 meses no plano escolhido;
   // agenda e Mercado gratuitos por 12 meses (registrado na flag SIGNUP_COUPON). Só para novos cadastros.
   RECEPINT: { trialDays: 30, promoCycles: 12, promoPercent: 50 },
+  // RAVEL2027 (pedido do Robson, 25/12/2026): quem adquirir qualquer material nosso (Implantodontia sem Retalho, Aperfeiçoamento em Ortodontia,
+  // Guia de Toxina Botulínica, Recepção Inteligente, Marketing Odontológico). 30 dias grátis sem cartão; agenda e Mercado (empregos) grátis até 25/12/2027
+  // (flag SIGNUP_COUPON, freeModulesUntil); depois, plano pago. Sem desconto na mensalidade. Só para novos cadastros.
+  RAVEL2027: { trialDays: 30 },
 }
+// Cupons com data fixa de fim da gratuidade da agenda e do Mercado.
+export const COUPON_FREE_UNTIL: Record<string, string> = { RAVEL2027: '2027-12-25T23:59:59-03:00' }
 // Cupons que também liberam agenda e Mercado grátis por N meses.
 export const COUPON_FREE_MONTHS: Record<string, number> = { RECEPINT: 12 }
 export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number } | null {
@@ -263,7 +269,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   }
   if (trialCode) {
     const freeMonths = COUPON_FREE_MONTHS[trialCode.code] || 0
-    const freeUntil = freeMonths ? new Date(now.getTime() + freeMonths * 30 * DAY_MS) : null
+    const fixedUntil = COUPON_FREE_UNTIL[trialCode.code]
+    const freeUntil = fixedUntil ? new Date(fixedUntil) : freeMonths ? new Date(now.getTime() + freeMonths * 30 * DAY_MS) : null
     await prisma.tenantFeatureFlag.upsert({
       where: { clinicId_key: { clinicId: created.clinicId, key: 'SIGNUP_COUPON' } }, update: {},
       create: { clinicId: created.clinicId, tenantId, key: 'SIGNUP_COUPON', enabled: true, rolloutStage: 'GA', metadata: { code: trialCode.code, appliedAt: now.toISOString(), trialDays: trialCode.trialDays, promoCycles: trialCode.promoCycles, promoPercent: trialCode.promoPercent, freeModulesUntil: freeUntil ? freeUntil.toISOString() : null } as never },

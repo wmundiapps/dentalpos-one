@@ -74,6 +74,17 @@ const tile = (icon: ReactNode, color: string): ReactNode => (
  */
 export const navigationGroups:NavigationGroup[] = [
   {
+    // Orçamento é o mecanismo de venda da clínica: grupo próprio, no topo, de fácil acesso (27/12/2026).
+    label:"Orçamentos",
+    icon:tile(<RequestQuoteIcon/>,"#16A34A"),
+    color:"#16A34A",
+    items:[
+      item("Novo orçamento","/tabela-precos?novo=1",<RequestQuoteIcon/>),
+      item("Central de orçamentos","/orcamentos-salvos",<RequestQuoteIcon/>),
+      item("Tabela de preços","/tabela-precos",<RequestQuoteIcon/>),
+    ]
+  },
+  {
     label:"Recepção",
     icon:tile(<SupportAgentIcon/>,"#3B6FE0"),
     color:"#3B6FE0",

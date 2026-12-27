@@ -6,6 +6,7 @@ import StockLowAlert from "../components/StockLowAlert";
 import UnscheduledPatientsCard from "../components/UnscheduledPatientsCard";
 import DueRemindersCard from "../components/DueRemindersCard";
 import DashboardResults from "../components/DashboardResults";
+import PendingBudgetsCard from "../components/budget/PendingBudgetsCard";
 import DashboardNumbers, { ListDialog, loadNumbers, type Block } from "../components/DashboardNumbers";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -127,6 +128,7 @@ export default function Dashboard() {
 
       </Box>
 
+      <Box sx={{ mt: 3 }}><PendingBudgetsCard reception /></Box>
       <Box sx={{ mt: 3 }}><DashboardResults /></Box>
       <Box sx={{ mt: 3 }}><DashboardNumbers /></Box>
 

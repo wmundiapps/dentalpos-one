@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, Switch, TextField, Typography } from "@mui/material";
+import PendingBudgetsCard from "../components/budget/PendingBudgetsCard";
 import PageHeader from "../components/PageHeader";
 import UnscheduledPatientsCard from "../components/UnscheduledPatientsCard";
 import { appointmentFlowAction, loadBackendAppointments, type BackendAppointment, type FlowAction } from "../services/AppointmentApi";
@@ -75,7 +76,8 @@ export default function PatientFlow() {
     try {
       const all = await loadBackendAppointments();
       const today = new Date();
-      setItems(all.filter((a) => isFlowStatus(a.status) && sameLocalDay(a.scheduledAt, today)));
+      const next = all.filter((a) => isFlowStatus(a.status) && sameLocalDay(a.scheduledAt, today));
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar o painel.");
@@ -143,6 +145,7 @@ export default function PatientFlow() {
         title="Painel de Atendimento"
         description="Fila do dia por consultório. A recepção confirma a chegada do paciente e cada atendimento finalizado atualiza apenas a fila do seu consultório."
       />
+      <Box sx={{ mb: 2 }}><PendingBudgetsCard reception /></Box>
       <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center", mb: 2 }}>
         <Chip label={`Aguardando: ${count("WAITING")}`} sx={{ bgcolor: COLORS.WAITING.fundo, color: COLORS.WAITING.texto, fontWeight: 700 }} />
         <Chip label={`Em atendimento: ${count("IN_PROGRESS")}`} sx={{ bgcolor: COLORS.IN_PROGRESS.fundo, color: COLORS.IN_PROGRESS.texto, fontWeight: 700 }} />

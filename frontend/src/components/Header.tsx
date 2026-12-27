@@ -35,7 +35,7 @@ import EmojiObjectsOutlinedIcon from "@mui/icons-material/EmojiObjectsOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import FeedbackDialog from "./FeedbackDialog";
 import LocalHospitalOutlinedIcon from "@mui/icons-material/LocalHospitalOutlined";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import BrandName from "./BrandName";
 import { appConfig } from "../config/app";
@@ -102,20 +102,25 @@ export default function Header() {
     loadBackendPatients().then(setPatients).catch(() => setPatients([])).finally(() => { patientsLoading.current = false; });
   }, [search, patients, demo?.isDemo]);
 
+  // Nomes sem acento são calculados uma vez por lista (e não a cada letra digitada), e a busca acompanha a digitação sem travar o campo.
+  const normText = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const patientIndex = useMemo(() => (patients || []).map((pt) => ({ pt, name: normText(pt.fullName || ""), cpf: String(pt.cpf || "").replace(/\D/g, ""), phone: String(pt.phone || "").replace(/\D/g, "") })), [patients]);
+  const deferredSearch = useDeferredValue(search);
   const patientResults = useMemo(() => {
-    const raw = search.trim();
+    const raw = deferredSearch.trim();
     if (raw.length < 2 || !patients) return [];
-    const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
-    const q = norm(raw);
+    const q = normText(raw);
     const digits = raw.replace(/\D/g, "");
     const words = q.split(/\s+/).filter(Boolean);
-    return patients.filter((pt) => {
-      const name = norm(pt.fullName || "");
-      if (words.every((w) => name.includes(w))) return true;
-      if (digits.length >= 3 && (String(pt.cpf || "").replace(/\D/g, "").includes(digits) || String(pt.phone || "").replace(/\D/g, "").includes(digits) || String(pt.recordNumber ?? "") === digits)) return true;
-      return false;
-    }).slice(0, 6);
-  }, [search, patients]);
+    const out: BackendPatient[] = [];
+    for (const row of patientIndex) {
+      if (words.every((w) => row.name.includes(w)) || (digits.length >= 3 && (row.cpf.includes(digits) || row.phone.includes(digits) || String(row.pt.recordNumber ?? "") === digits))) {
+        out.push(row.pt);
+        if (out.length >= 6) break;
+      }
+    }
+    return out;
+  }, [deferredSearch, patients, patientIndex]);
 
   const results = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");

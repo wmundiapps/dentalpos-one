@@ -21,7 +21,23 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return d as T;
 }
 
+export type PlanOption = { installments: number; installment: number; totalPaid: number; interest: boolean; ratePct: number };
+export type PlanMethod = { method: string; label: string; total: number; blocked: boolean; belowMin: boolean; cashOption: PlanOption; freeMax: number; freeOption: PlanOption; maxInstallments: number; maxOption: PlanOption; options: PlanOption[] };
+export type PlanMatrix = Array<{ profile: string; label: string; methods: PlanMethod[] }>;
+export type PlanResult = {
+  generatedAt: string; settings: Record<string, any>; notIncluded: string[]; warnings: { changeModality: string; schedule: string };
+  lines: Array<{ procedureId: string; name: string; teeth: number[]; qty: number; priority: string; phase: number; base: number; implantMode: string | null; material: string | null; reason?: string | null }>;
+  scenarios: Array<{ key: string; label: string; lineCount: number; baseTotal: number; matrix: PlanMatrix }>;
+  phases: Array<{ phase: number; procedures: string[]; baseTotal: number; matrix: PlanMatrix }>;
+  procedures: Array<{ index: number; name: string; teeth: number[]; qty: number; priority: string; baseTotal: number; matrix: PlanMatrix }>;
+  implants: Array<{ name: string; teeth: number[]; mode: string; material: string | null; title: string; notIncluded: string[]; warning: string }>;
+};
+export type PlanLineIn = { reason?: string | null; procedureId: string; teeth: number[]; priority: string; phase: number | null; extraDiscountPct: number; implantMode: string | null; material: string | null };
+
 export const PricingApi = {
+  plan: (items: PlanLineIn[]) => call<PlanResult>("/pricing/plan", "POST", { items }),
+  savePlan: (b: { patientId: string; items: PlanLineIn[]; notes?: string; implantConfirmed?: boolean }) => call<{ id: string; plan: PlanResult }>("/pricing/plan/save", "POST", b),
+  choosePlan: (id: string, b: { source: { type: string; key?: string; phase?: number; indexes?: number[] }; atendimento: string; method: string; installments: number; entry: number }) => call<{ chosen: unknown }>(`/pricing/plan/${id}/choose`, "POST", b),
   overview: () => call<{ access: PriceAccess; settings: PriceSettings; procedures: PriceProcedure[] }>("/pricing"),
   seed: () => call<{ imported: number }>("/pricing/seed", "POST"),
   createProcedure: (b: Partial<PriceProcedure>) => call<PriceProcedure>("/pricing/procedures", "POST", b),
