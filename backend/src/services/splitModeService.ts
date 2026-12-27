@@ -16,6 +16,11 @@ export const SPLIT_CATALOG: Array<{ module: string; label: string; hint: string 
   { module: 'accounting', label: 'Contábil e fiscal', hint: 'Notas, recibos, impostos e livro-caixa.' },
 ]
 
+// Preço do Split (decisão do Robson, 27/12/2026): R$ 19,90 por função, no máximo 5 funções (R$ 99,50 por mês, equivale ao plano básico do Split).
+// A partir da 6ª função vale um plano completo (Basic, Intermedium ou Plenum). A cobrança em si ainda NÃO está ligada ao Asaas (aguarda decisão).
+export const SPLIT_PRICE_CENTS = 1990
+export const SPLIT_MAX_MODULES = 5
+
 export type SplitState = { enabled: boolean; modules: string[] }
 
 export async function getSplit(clinicId: string): Promise<SplitState> {
@@ -29,6 +34,7 @@ export async function getSplit(clinicId: string): Promise<SplitState> {
 export async function saveSplit(clinicId: string, tenantId: string, input: { enabled?: unknown; modules?: unknown }): Promise<SplitState> {
   const valid = new Set(SPLIT_CATALOG.map((c) => c.module))
   const modules = Array.isArray(input.modules) ? Array.from(new Set(input.modules.map(String).filter((m) => valid.has(m)))) : []
+  if (modules.length > SPLIT_MAX_MODULES) throw new Error(`O Split vai até ${SPLIT_MAX_MODULES} funções. Para mais que isso, escolha um plano completo.`)
   const enabled = Boolean(input.enabled) && modules.length > 0
   await prisma.tenantFeatureFlag.upsert({
     where: { clinicId_key: { clinicId, key: SPLIT_KEY } },

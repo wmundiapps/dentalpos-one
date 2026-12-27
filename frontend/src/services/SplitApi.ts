@@ -1,5 +1,5 @@
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-export type SplitState = { enabled: boolean; modules: string[]; catalog: Array<{ module: string; label: string; hint: string }> };
+export type SplitState = { enabled: boolean; modules: string[]; priceCents: number; maxModules: number; catalog: Array<{ module: string; label: string; hint: string }> };
 function headers(json = false) {
   const token = localStorage.getItem("dentalpos.token") || "";
   const clinicId = localStorage.getItem("dentalpos.clinicId") || "";

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, Checkbox, Paper, Switch, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
 import { getSplit, saveSplit, type SplitState } from "../services/SplitApi";
+import { useNavigate } from "react-router-dom";
 import { resetMenuAccess } from "../config/menuAccess";
 
 // CompletoDonto Split: usar só as funções escolhidas, junto com o sistema que a clínica já tem. Nada é apagado; desligar volta tudo.
 export default function SplitMode() {
+  const navigate = useNavigate();
   const [state, setState] = useState<SplitState | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [mods, setMods] = useState<string[]>([]);
@@ -13,7 +15,10 @@ export default function SplitMode() {
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   useEffect(() => { getSplit().then((s) => { setState(s); setEnabled(s.enabled); setMods(s.modules); }).catch((e) => setMsg({ type: "error", text: e instanceof Error ? e.message : "Erro ao carregar." })); }, []);
 
-  const toggle = (m: string) => setMods((x) => (x.includes(m) ? x.filter((y) => y !== m) : [...x, m]));
+  const max = state?.maxModules ?? 5;
+  const price = (state?.priceCents ?? 1990) / 100;
+  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const toggle = (m: string) => setMods((x) => (x.includes(m) ? x.filter((y) => y !== m) : x.length >= max ? x : [...x, m]));
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
@@ -36,6 +41,11 @@ export default function SplitMode() {
         <Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} disabled={!state} />
       </Paper>
       <Typography sx={{ fontWeight: 900 }}>Quais funções você quer usar?</Typography>
+      <Alert severity="info" icon={false}>
+        <b>{brl(price)} por função</b>, até {max} funções ({brl(price * max)} por mês). Você marcou <b>{mods.length}</b>: <b>{brl(price * mods.length)}</b> por mês.
+        {" "}Precisa de mais de {max}? Aí vale um plano completo (Basic, Intermedium ou Plenum).
+        <Button size="small" onClick={() => navigate("/configuracoes")} sx={{ ml: 1 }}>Ver planos</Button>
+      </Alert>
       {(state?.catalog || []).map((c) => (
         <Paper key={c.module} variant="outlined" onClick={() => toggle(c.module)} sx={{ p: 1.5, borderRadius: 3, display: "flex", gap: 1, alignItems: "center", cursor: "pointer", borderColor: mods.includes(c.module) ? "primary.main" : "divider" }}>
           <Checkbox checked={mods.includes(c.module)} />
