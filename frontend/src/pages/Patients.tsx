@@ -13,6 +13,8 @@ import {
   Typography,
   Chip,
 } from "@mui/material";
+import EmailButton from "../components/EmailButton";
+import WhatsAppButton from "../components/WhatsAppButton";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import PersonSearchIcon from "@mui/icons-material/PersonSearch";
@@ -303,9 +305,13 @@ export default function Patients() {
                     {patient.cpf ? ` • CPF ${patient.cpf}` : ""}{patient.recordNumber!=null ? ` • Nº ${patient.recordNumber}` : ""}
                   </Typography>
                 </Box>
-                <Button size="small" startIcon={<EditIcon />} onClick={() => openEdit(patient)}>
-                  Editar
-                </Button>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                  <WhatsAppButton phone={patient.phone} />
+                  <EmailButton email={patient.email} />
+                  <Button size="small" startIcon={<EditIcon />} onClick={() => openEdit(patient)}>
+                    Editar
+                  </Button>
+                </Box>
               </Box>
 
               <Typography sx={{ mt: 1 }}>

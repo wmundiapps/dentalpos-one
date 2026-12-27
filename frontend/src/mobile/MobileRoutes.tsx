@@ -7,6 +7,7 @@ import MobilePatients from "./MobilePatients";
 import MobileFinance from "./MobileFinance";
 import MobileFlow from "./MobileFlow";
 import MobileFace from "./MobileFace";
+import MobilePatientFile from "./MobilePatientFile";
 
 const Financial = lazy(() => import("../pages/Financial"));
 
@@ -23,6 +24,7 @@ export default function MobileRoutes() {
       <Routes>
         <Route path="/agenda" element={<MobileAgenda />} />
         <Route path="/pacientes" element={<MobilePatients />} />
+        <Route path="/ficha-paciente" element={<MobilePatientFile />} />
         <Route path="/painel-atendimentos" element={<MobileFlow />} />
         <Route path="/chegada-por-rosto" element={<MobileFace />} />
         <Route path="/financeiro" element={<FinanceSwitch />} />

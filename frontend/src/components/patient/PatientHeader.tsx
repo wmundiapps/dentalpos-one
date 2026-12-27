@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import EmailButton from "../EmailButton";
 import { Alert, Avatar, Box, Chip, CircularProgress, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { clinicalFileAccess, listClinicalFiles, uploadClinicalFile } from "../../services/ClinicalFileService";
 import type { BackendPatient } from "../../services/PatientApi";
+import WhatsAppButton from "../WhatsAppButton";
 
 export type ClinicalAlerts = { allergies: string[]; diseases: string[]; medications: string[]; alerts: string[] };
 
@@ -86,6 +88,8 @@ export default function PatientHeader({ patient, alerts }: { patient: BackendPat
           <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap" }}>
             <Chip size="small" color={patient.status === "Inativo" ? "default" : "success"} label={patient.status || "Ativo"} />
             {patient.treatment && <Chip size="small" variant="outlined" label={patient.treatment} />}
+            <WhatsAppButton phone={patient.phone} label="Conversar" />
+            <EmailButton email={patient.email} label="E-mail" />
           </Box>
         </Box>
       </Box>

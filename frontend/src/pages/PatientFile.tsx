@@ -52,7 +52,7 @@ function dataHora(iso: string) {
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
-function Consultas({ rows, loading, agendar }: { rows: BackendAppointment[]; loading: boolean; agendar: () => void }) {
+export function Consultas({ rows, loading, agendar }: { rows: BackendAppointment[]; loading: boolean; agendar: () => void }) {
   if (loading) return <Box sx={{ display: "grid", placeItems: "center", minHeight: 200 }}><CircularProgress /></Box>;
   const agora = new Date().toISOString();
   const futuras = rows.filter((a) => a.scheduledAt >= agora && a.status !== "CANCELLED").sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
