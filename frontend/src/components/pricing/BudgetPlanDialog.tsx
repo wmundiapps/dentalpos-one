@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Autocomplete, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
+import TeethPicker from "../odontogram/TeethPicker";
+import { loadBackendPatients, type BackendPatient } from "../../services/PatientApi";
+import { PricingApi, type PlanLineIn, type PlanMatrix, type PlanResult, type PriceAccess, type PriceProcedure } from "../../services/PricingApi";
+
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const TEETH = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+const PRIO: Record<string, string> = { ALTA: "Alta", MEDIA: "Moderada", BAIXA: "Baixa" };
+const IMPLANT: Record<string, string> = { COMPLETO: "Implante, provisório e dentes definitivos", PROVISORIO: "Implante e provisório (definitivo não incluso)", SOMENTE: "Somente o implante (sem provisório nem definitivo)" };
+const MATERIAL = ["Zircônia", "Metalocerâmica", "Resina"];
+
+type Row = PlanLineIn & { key: number; name: string; isImplant: boolean };
+
+// "Gerar orçamento": odontograma, procedimentos linha por linha (preço copiado da tabela), prioridade e fase, e todas as condições de pagamento.
+export default function BudgetPlanDialog({ open, onClose, procs, access }: { open: boolean; onClose: () => void; procs: PriceProcedure[]; access: PriceAccess }) {
+  const [patients, setPatients] = useState<BackendPatient[]>([]);
+  const [patient, setPatient] = useState<BackendPatient | null>(null);
+  const [teeth, setTeeth] = useState<number[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [notes, setNotes] = useState("");
+  const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [savedId, setSavedId] = useState("");
+  const [confirmImplant, setConfirmImplant] = useState(false);
+  const [tab, setTab] = useState(0);
+  const [err, setErr] = useState("");
+  const [ok, setOk] = useState("");
+  const [chosen, setChosen] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) loadBackendPatients().then(setPatients).catch(() => undefined); }, [open]);
+
+  const add = (p: PriceProcedure) => {
+    const isImplant = /implante/i.test(p.name);
+    setRows((r) => [...r, { key: Date.now() + r.length, procedureId: p.id, name: p.name, teeth: [...teeth], priority: "ALTA", phase: null, extraDiscountPct: 0, implantMode: isImplant ? "COMPLETO" : null, material: isImplant ? "Zircônia" : null, isImplant }]);
+    setPlan(null); setSavedId(""); setChosen("");
+  };
+  const upd = (key: number, patch: Partial<Row>) => { setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x))); setPlan(null); setSavedId(""); setChosen(""); };
+  const items: PlanLineIn[] = useMemo(() => rows.map(({ key: _k, name: _n, isImplant: _i, ...l }) => l), [rows]);
+  const needConfirm = rows.some((r) => r.implantMode && r.implantMode !== "COMPLETO");
+
+  const calc = async () => { setErr(""); setBusy(true); try { setPlan(await PricingApi.plan(items)); setTab(0); } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao calcular."); } finally { setBusy(false); } };
+  const save = async () => {
+    if (!patient) return; setErr(""); setBusy(true);
+    try { const r = await PricingApi.savePlan({ patientId: patient.id, items, notes, implantConfirmed: confirmImplant }); setSavedId(r.id); setOk("Orçamento guardado na íntegra em Orçamentos salvos."); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Erro ao guardar."); } finally { setBusy(false); }
+  };
+  const choose = async (b: { scenario?: string; phase?: number; profile: string; method: string; installments: number }, label: string) => {
+    if (!savedId) { setErr("Guarde o orçamento antes de registrar a opção aprovada."); return; }
+    try { await PricingApi.choosePlan(savedId, b); setChosen(label); setOk("Opção aprovada pelo paciente registrada."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro."); }
+  };
+  const print = () => {
+    const el = document.getElementById("plan-print"); if (!el) return;
+    const w = window.open("", "_blank"); if (!w) return;
+    w.document.write(`<html><head><title>Orçamento</title><style>body{font-family:Arial;font-size:12px;padding:16px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #999;padding:4px;text-align:left}b{font-weight:800}</style></head><body><h2>Orçamento — ${patient?.fullName || ""}</h2>${el.innerHTML}</body></html>`);
+    w.document.close(); w.print();
+  };
+
+  const grid = (m: PlanMatrix, pick?: (profile: string, method: string, n: number, label: string) => void) => (
+    <Table size="small" sx={{ mb: 1 }}>
+      <TableHead><TableRow><TableCell>Forma de pagamento</TableCell>{m.map((p) => <TableCell key={p.profile}><b>{p.label}</b></TableCell>)}</TableRow></TableHead>
+      <TableBody>{m[0].methods.map((_, i) => (
+        <TableRow key={m[0].methods[i].method}>
+          <TableCell><b>{m[0].methods[i].label}</b></TableCell>
+          {m.map((p) => { const x = p.methods[i]; return (
+            <TableCell key={p.profile} sx={{ verticalAlign: "top", opacity: x.blocked ? 0.5 : 1 }}>
+              <Typography variant="body2">À vista: <b>{brl(x.cashOption.totalPaid)}</b></Typography>
+              {x.maxInstallments > 1 && <Typography variant="body2">Até {x.freeMax}x sem juros: <b>{x.freeMax}x de {brl(x.freeOption.installment)}</b></Typography>}
+              {x.maxInstallments > x.freeMax && <Typography variant="body2">Até {x.maxInstallments}x com juros ({x.maxOption.ratePct}% ao mês): <b>{x.maxInstallments}x de {brl(x.maxOption.installment)}</b> (total {brl(x.maxOption.totalPaid)})</Typography>}
+              {x.blocked && <Chip size="small" color="warning" label="Abaixo do mínimo: falar com a direção" />}
+              {pick && !x.blocked && <Button size="small" sx={{ mt: 0.5 }} onClick={() => pick(p.profile, x.method, 1, `${p.label} • ${x.label} à vista`)}>Paciente escolheu esta (à vista)</Button>}
+              {pick && !x.blocked && x.maxInstallments > 1 && <Button size="small" onClick={() => pick(p.profile, x.method, x.freeMax, `${p.label} • ${x.label} ${x.freeMax}x sem juros`)}>Escolheu {x.freeMax}x sem juros</Button>}
+              {pick && !x.blocked && x.maxInstallments > x.freeMax && <Button size="small" onClick={() => pick(p.profile, x.method, x.maxInstallments, `${p.label} • ${x.label} ${x.maxInstallments}x com juros`)}>Escolheu {x.maxInstallments}x com juros</Button>}
+            </TableCell>); })}
+        </TableRow>))}</TableBody>
+    </Table>
+  );
+
+  return (
+    <Dialog open={open} onClose={onClose} fullScreen>
+      <DialogTitle>Gerar orçamento</DialogTitle>
+      <DialogContent dividers>
+        {err && <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setErr("")}>{err}</Alert>}
+        {ok && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setOk("")}>{ok}</Alert>}
+        <Box sx={{ display: "grid", gap: 2 }}>
+          <Autocomplete options={patients} value={patient} getOptionLabel={(p) => p.fullName} onChange={(_, v) => setPatient(v)} renderInput={(p) => <TextField {...p} label="Paciente" />} />
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Typography sx={{ fontWeight: 800, mb: 1 }}>1. Odontograma: escolha os dentes do procedimento</Typography>
+            <TeethPicker teeth={TEETH} value={teeth} onChange={setTeeth} label="Dentes" />
+            <Autocomplete sx={{ mt: 2 }} options={procs} groupBy={(p) => p.specialty} getOptionLabel={(p) => `${p.name} — ${brl(p.basePrice)}`} value={null} onChange={(_, v) => { if (v) add(v); }} renderInput={(p) => <TextField {...p} label="2. Adicionar procedimento (usa os dentes escolhidos; preço copiado da tabela)" />} />
+          </Paper>
+          {rows.length > 0 && (
+            <Paper variant="outlined" sx={{ overflow: "auto" }}>
+              <Table size="small">
+                <TableHead><TableRow><TableCell>Procedimento</TableCell><TableCell>Dentes</TableCell><TableCell width={140}>Prioridade</TableCell><TableCell width={90}>Fase</TableCell>{access.canDiscount && <TableCell width={110}>Desc. extra %</TableCell>}<TableCell /></TableRow></TableHead>
+                <TableBody>{rows.map((r) => (
+                  <TableRow key={r.key}>
+                    <TableCell>{r.name}{r.isImplant && (
+                      <Box sx={{ mt: 1, display: "grid", gap: 1 }}>
+                        <TextField select size="small" label="Como oferecer o implante" value={r.implantMode || "COMPLETO"} onChange={(e) => upd(r.key, { implantMode: e.target.value })}>{Object.entries(IMPLANT).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
+                        {r.implantMode === "COMPLETO" && <TextField select size="small" label="Material do dente definitivo" value={r.material || "Zircônia"} onChange={(e) => upd(r.key, { material: e.target.value })}>{MATERIAL.map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}</TextField>}
+                      </Box>)}</TableCell>
+                    <TableCell>{r.teeth.length ? r.teeth.join(", ") : "—"}</TableCell>
+                    <TableCell><TextField select size="small" value={r.priority} onChange={(e) => upd(r.key, { priority: e.target.value })}>{Object.entries(PRIO).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField></TableCell>
+                    <TableCell><TextField size="small" placeholder="auto" value={r.phase ?? ""} onChange={(e) => upd(r.key, { phase: e.target.value ? Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) : null })} /></TableCell>
+                    {access.canDiscount && <TableCell><TextField size="small" value={r.extraDiscountPct || ""} placeholder="0" onChange={(e) => upd(r.key, { extraDiscountPct: Number(e.target.value.replace(",", ".").replace(/[^\d.]/g, "")) || 0 })} /></TableCell>}
+                    <TableCell><Button size="small" color="inherit" onClick={() => { setRows((a) => a.filter((x) => x.key !== r.key)); setPlan(null); }}>Tirar</Button></TableCell>
+                  </TableRow>))}</TableBody>
+              </Table>
+              <Typography variant="caption" color="text.secondary" sx={{ p: 1, display: "block" }}>Fase em branco: o sistema sugere pela prioridade (alta = fase 1, moderada = fase 2, baixa = fase 3). Você pode trocar.</Typography>
+            </Paper>
+          )}
+          {needConfirm && (
+            <Alert severity="warning">
+              <b>CONFIRME COM O PACIENTE:</b> neste orçamento há implante sem a prótese definitiva e/ou sem o provisório. O que não estiver incluso será cobrado quando for combinado e realizado.
+              <FormControlLabel control={<Checkbox checked={confirmImplant} onChange={(e) => setConfirmImplant(e.target.checked)} />} label="Confirmei com o paciente" />
+            </Alert>
+          )}
+          <TextField size="small" label="Observações (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Box><Button variant="contained" disabled={!rows.length || busy} onClick={() => void calc()}>Calcular orçamento (todas as condições)</Button></Box>
+
+          {plan && (
+            <Box id="plan-print" sx={{ display: "grid", gap: 2 }}>
+              <Alert severity="info" icon={false}><b>{plan.warnings.changeModality}</b><br /><b>{plan.warnings.schedule}</b></Alert>
+              {plan.implants.map((i, k) => <Alert key={k} severity={i.mode === "COMPLETO" ? "info" : "warning"}><b>{i.title}{i.teeth.length ? ` (dentes ${i.teeth.join(", ")})` : ""}{i.material ? ` — ${i.material}` : ""}:</b> <b>{i.warning}</b></Alert>)}
+              <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable">{plan.scenarios.map((s) => <Tab key={s.key} label={`${s.label} — base ${brl(s.baseTotal)}`} />)}<Tab label="Por fases" /></Tabs>
+              {tab < plan.scenarios.length && (() => { const s = plan.scenarios[tab]; return grid(s.matrix, (profile, method, n, label) => void choose({ scenario: s.key, profile, method, installments: n }, `${s.label}: ${label}`)); })()}
+              {tab === plan.scenarios.length && plan.phases.map((ph) => (
+                <Paper key={ph.phase} variant="outlined" sx={{ p: 1.5 }}>
+                  <Typography sx={{ fontWeight: 800 }}>Fase {ph.phase} — base {brl(ph.baseTotal)}</Typography>
+                  <Typography variant="body2" sx={{ mb: 1 }}>{ph.procedures.join("; ")}</Typography>
+                  {grid(ph.matrix, (profile, method, n, label) => void choose({ phase: ph.phase, profile, method, installments: n }, `Fase ${ph.phase}: ${label}`))}
+                </Paper>))}
+              <Typography variant="caption" color="text.secondary">{plan.settings.notes}</Typography>
+              {chosen && <Alert severity="success"><b>Opção aprovada pelo paciente:</b> {chosen}</Alert>}
+            </Box>
+          )}
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Fechar</Button>
+        <Button disabled={!plan} onClick={print}>Imprimir</Button>
+        <Button variant="contained" disabled={!plan || !patient || !!savedId || busy || (needConfirm && !confirmImplant)} onClick={() => void save()}>{savedId ? "Orçamento guardado" : "Guardar orçamento"}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
