@@ -74,11 +74,15 @@ export async function buildPlan(clinicId: string, access: { admin: boolean; canE
       if (!access.canDiscount) throw Object.assign(new Error('Você não tem permissão para dar desconto adicional.'), { status: 403 })
       if (!access.canEdit && extra > s.extraDiscountMaxPct) throw Object.assign(new Error(`Desconto adicional máximo para o seu perfil: ${s.extraDiscountMaxPct}%.`), { status: 403 })
     }
-    const phase = Math.max(1, Math.floor(Number(it.phase) || (priority === 'ALTA' ? 1 : priority === 'MEDIA' ? 2 : 3)))
+    const phase = Math.max(0, Math.floor(Number(it.phase) || 0))
     const implantMode = (IMPLANT_MODES as readonly string[]).includes(String(it.implantMode)) ? (it.implantMode as ImplantMode) : null
     const reason = (REASONS as readonly string[]).includes(String(it.reason)) ? String(it.reason) : null
     lines.push({ procedureId: p.id, name: p.name, specialty: p.specialty, unit: p.unit, base: reason === 'GARANTIA' ? 0 : Number(p.basePrice), min: reason === 'GARANTIA' ? null : p.minPrice !== null ? Number(p.minPrice) : null, qty, teeth, priority, phase, extra, implantMode, material: it.material ? String(it.material).slice(0, 40) : null, reason })
   }
+  // Fase sugerida (quando em branco): enxerto, depois implante, depois prótese; os demais seguem a prioridade (alta 1, moderada 2, baixa 3).
+  const rank = (n: string) => (/enxerto|sinus|seio maxilar|biomaterial/i.test(n) ? 1 : /implante/i.test(n) ? 2 : /pr[óo]tese|coroa|protocolo|faceta|zirc/i.test(n) ? 3 : 0)
+  const present = [...new Set(lines.filter((l) => !l.phase).map((l) => rank(l.name)).filter(Boolean))].sort()
+  for (const l of lines) if (!l.phase) l.phase = rank(l.name) && present.includes(rank(l.name)) ? present.indexOf(rank(l.name)) + 1 : l.priority === 'ALTA' ? 1 : l.priority === 'MEDIA' ? 2 : 3
   if (!lines.length) throw Object.assign(new Error('Escolha pelo menos um procedimento.'), { status: 400 })
 
   const subsets: Array<{ key: string; label: string; lines: Line[] }> = [
@@ -89,16 +93,40 @@ export async function buildPlan(clinicId: string, access: { admin: boolean; canE
   const scenarios: any[] = []
   for (const sub of subsets) {
     if (!sub.lines.length) continue
-    if (scenarios.length && scenarios[scenarios.length - 1].lineCount === sub.lines.length) continue // igual ao anterior: não repete
     scenarios.push({ key: sub.key, label: sub.label, lineCount: sub.lines.length, baseTotal: r2(sub.lines.reduce((a, l) => a + sumLine(l), 0)), matrix: matrix(sub.lines, s, access) })
   }
   const phaseNums = [...new Set(lines.map((l) => l.phase))].sort((a, b) => a - b)
   const phases = phaseNums.map((n) => { const ls = lines.filter((l) => l.phase === n); return { phase: n, procedures: ls.map((l) => `${l.name}${l.teeth.length ? ` (dentes ${l.teeth.join(', ')})` : ''}`), baseTotal: r2(ls.reduce((a, l) => a + sumLine(l), 0)), matrix: matrix(ls, s, access) } })
+  const procedures = lines.map((l, index) => ({ index, name: l.name, teeth: l.teeth, qty: l.qty, priority: l.priority, baseTotal: r2(sumLine(l)), matrix: matrix([l], s, access) }))
   const implants = lines.filter((l) => l.implantMode).map((l) => ({ procedureId: l.procedureId, name: l.name, teeth: l.teeth, mode: l.implantMode, material: l.material, ...IMPLANT_TEXT[l.implantMode!] }))
   const notIncluded = [...new Set(implants.flatMap((i) => i.notIncluded))]
   return {
     generatedAt: new Date().toISOString(), settings: { cardFreeMax: s.cardFreeMax, cardMax: s.cardMax, boletoFreeMax: s.boletoFreeMax, boletoMax: s.boletoMax, pixDiscount: s.pixDiscount, cashDiscount: s.cashDiscount, schoolDiscount: s.schoolDiscount, validityDays: s.validityDays, notes: s.notes },
-    lines: lines.map(({ min: _m, ...l }) => l), scenarios, phases, implants, notIncluded,
+    lines: lines.map(({ min: _m, ...l }) => l), scenarios, phases, procedures, implants, notIncluded,
     warnings: { changeModality: CHANGE_WARNING, schedule: SCHEDULE_WARNING },
   }
+}
+
+// ---------- Plano final (entrada + parcelas) ----------
+export const ATENDIMENTO: Record<string, { label: string; profile: string; team: string }> = {
+  PARTICULAR: { label: 'Particular', profile: 'PARTICULAR', team: 'Equipe particular (profissionais da clínica)' },
+  CONVENIO: { label: 'Convênio', profile: 'CONVENIO_ESCOLA', team: 'Equipe do convênio' },
+  CURSO: { label: 'Curso / Escola', profile: 'CONVENIO_ESCOLA', team: 'Alunos e professores do curso (clínica-escola)' },
+}
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const METHOD_NAME: Record<string, string> = { DINHEIRO: 'dinheiro', PIX: 'PIX', DEBITO: 'cartão de débito', CREDITO: 'cartão de crédito', BOLETO: 'boleto' }
+
+// Junta uma ou mais partes do orçamento (cenário, fase ou procedimentos) numa forma de pagamento, com entrada e parcelas. O juro é proporcional ao valor financiado.
+export function composeFinal(parts: any[], n: number, entryIn: number) {
+  const first = parts[0]
+  const total = r2(parts.reduce((a, m) => a + m.total, 0))
+  const k = Math.min(Math.max(1, Math.floor(n || 1)), first.maxInstallments)
+  const entry = Math.min(Math.max(0, r2(entryIn || 0)), Math.max(0, total - 0.01))
+  const o = first.options[k - 1]
+  const ratio = first.total > 0 ? o.installment / first.total : 1 / k
+  const financed = r2(total - entry)
+  const installment = r2(financed * ratio)
+  const totalPaid = r2(entry + installment * k)
+  const text = k === 1 && entry <= 0 ? `${brl(total)} à vista no ${METHOD_NAME[first.method] || first.method}` : `${entry > 0 ? `${brl(entry)} de entrada + ` : ''}${k}x de ${brl(installment)} no ${METHOD_NAME[first.method] || first.method}${k > 1 ? (o.interest ? ` (com juros de ${o.ratePct}% ao mês)` : ' (sem juros)') : ''}`
+  return { method: first.method, total, entry, installments: k, installment, totalPaid, interest: o.interest, ratePct: o.ratePct, text, blocked: parts.some((m) => m.blocked) }
 }
