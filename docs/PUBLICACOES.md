@@ -1,2 +1,3 @@
 - 2026-12-05: publicação do app pedida pelo Robson.
 - 2026-12-05: publicação do app pedida pelo Robson (Recebíveis, atrasadas e período).
+2026-12-27 app: publicação pedida pelo Robson (ficha e telas do celular)
