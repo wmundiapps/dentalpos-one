@@ -9,8 +9,10 @@ export type Priority = (typeof PRIORITIES)[number]
 export const IMPLANT_MODES = ['COMPLETO', 'PROVISORIO', 'SOMENTE'] as const
 export type ImplantMode = (typeof IMPLANT_MODES)[number]
 
-export type PlanLineIn = { procedureId: string; teeth?: number[]; qty?: number; priority?: string; phase?: number | null; extraDiscountPct?: number; implantMode?: string | null; material?: string | null }
+export type PlanLineIn = { procedureId: string; teeth?: number[]; qty?: number; priority?: string; phase?: number | null; extraDiscountPct?: number; implantMode?: string | null; material?: string | null; reason?: string | null }
 
+// Procedimento que já constava em orçamento anterior: manutenção (cobrada), garantia (não cobrada), troca de serviço ou serviço novo fora de garantia.
+export const REASONS = ['MANUTENCAO', 'GARANTIA', 'TROCA', 'NOVO_FORA_GARANTIA'] as const
 export const IMPLANT_TEXT: Record<ImplantMode, { title: string; notIncluded: string[]; warning: string }> = {
   COMPLETO: { title: 'Implante, provisório e dentes definitivos', notIncluded: [], warning: 'O orçamento inclui o implante, o provisório e a prótese definitiva (zircônia, metalocerâmica ou resina, conforme o material escolhido).' },
   PROVISORIO: { title: 'Implante e provisório', notIncluded: ['Prótese definitiva'], warning: 'ATENÇÃO: A PRÓTESE DEFINITIVA NÃO ESTÁ INCLUSA NESTE ORÇAMENTO. ELA SERÁ COBRADA NO MOMENTO COMBINADO, QUANDO FOR REALIZADA, COM OS VALORES VIGENTES NA DATA.' },
@@ -19,7 +21,7 @@ export const IMPLANT_TEXT: Record<ImplantMode, { title: string; notIncluded: str
 export const CHANGE_WARNING = 'SE O PACIENTE ESCOLHER O TRATAMENTO PELO CURSO/ESCOLA E DEPOIS DECIDIR TROCAR, POR QUALQUER MOTIVO, PARA CONVÊNIO OU PARTICULAR, TODOS OS VALORES SERÃO REAJUSTADOS PARA A NOVA MODALIDADE.'
 export const SCHEDULE_WARNING = 'O TEMPO DO TRATAMENTO SEGUIRÁ O CRONOGRAMA DE ACORDO COM A CONDIÇÃO DE PAGAMENTO ESCOLHIDA.'
 
-type Line = { procedureId: string; name: string; specialty: string; unit: string; base: number; min: number | null; qty: number; teeth: number[]; priority: Priority; phase: number; extra: number; implantMode: ImplantMode | null; material: string | null }
+type Line = { procedureId: string; name: string; specialty: string; unit: string; base: number; min: number | null; qty: number; teeth: number[]; priority: Priority; phase: number; extra: number; implantMode: ImplantMode | null; material: string | null; reason: string | null }
 
 const PROFILES: Array<{ key: string; label: string; clinicType: 'CONVENCIONAL' | 'ESCOLA' }> = [
   { key: 'PARTICULAR', label: 'Particular', clinicType: 'CONVENCIONAL' },
@@ -74,7 +76,8 @@ export async function buildPlan(clinicId: string, access: { admin: boolean; canE
     }
     const phase = Math.max(1, Math.floor(Number(it.phase) || (priority === 'ALTA' ? 1 : priority === 'MEDIA' ? 2 : 3)))
     const implantMode = (IMPLANT_MODES as readonly string[]).includes(String(it.implantMode)) ? (it.implantMode as ImplantMode) : null
-    lines.push({ procedureId: p.id, name: p.name, specialty: p.specialty, unit: p.unit, base: Number(p.basePrice), min: p.minPrice !== null ? Number(p.minPrice) : null, qty, teeth, priority, phase, extra, implantMode, material: it.material ? String(it.material).slice(0, 40) : null })
+    const reason = (REASONS as readonly string[]).includes(String(it.reason)) ? String(it.reason) : null
+    lines.push({ procedureId: p.id, name: p.name, specialty: p.specialty, unit: p.unit, base: reason === 'GARANTIA' ? 0 : Number(p.basePrice), min: reason === 'GARANTIA' ? null : p.minPrice !== null ? Number(p.minPrice) : null, qty, teeth, priority, phase, extra, implantMode, material: it.material ? String(it.material).slice(0, 40) : null, reason })
   }
   if (!lines.length) throw Object.assign(new Error('Escolha pelo menos um procedimento.'), { status: 400 })
 

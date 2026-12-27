@@ -178,7 +178,7 @@ export async function planSave(req: AuthRequest, res: Response) {
     const row = await prisma.budget.create({ data: {
       clinicId, tenantId, patientId: patient.id, description: desc, totalAmount: first.cashOption.totalPaid, installments: 1, installmentValue: first.cashOption.installment,
       status: 'PENDING', paymentMethod: 'Cartão', paymentProvider: 'MANUAL', validUntil: new Date(Date.now() + s.validityDays * 86400000),
-      optionsJson: { source: 'PRICE_PLAN', scope: 'PRICE_TABLE', plan, chosen: null, notes: b.notes ? String(b.notes).slice(0, 500) : null, createdBy: actor.name,
+      optionsJson: { source: 'PRICE_PLAN', scope: 'PRICE_TABLE', plan, chosen: null, notes: b.notes ? String(b.notes).slice(0, 500) : null, createdBy: actor.name, budgetDate: new Date().toISOString(),
         implantConfirmedAt: needConfirm ? new Date().toISOString() : null,
         // Memória do tratamento: o que ficou de fora e as fases combinadas. Alimenta avisos à recepção, ao prontuário, à equipe e ao paciente (etapa seguinte).
         memory: { notIncluded: plan.notIncluded, implants: plan.implants.map((i) => ({ name: i.name, teeth: i.teeth, mode: i.mode, material: i.material })), phases: plan.phases.map((p) => ({ phase: p.phase, procedures: p.procedures, baseTotal: p.baseTotal, done: false })), remindersPending: true } } as never,

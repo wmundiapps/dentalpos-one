@@ -62,7 +62,9 @@ export function buildMessage(step: number, ctx: { first: string; clinic: string;
   const opt = `\n\nSe não quiser mais receber estes avisos, responda SAIR.`
   if (step === 1) return { subject: `${first}, o seu orçamento na ${clinic}`, text: `Olá, ${first}! Aqui é da ${clinic}.\n\nSeparamos o orçamento do seu tratamento:\n${list}\n\nValor total: ${pay}.\nValidade: ${validUntil.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Também temos desconto no PIX e condições especiais de parcelamento.\n\n${invite}${opt}` }
   if (step === 2) return { subject: `${first}, o seu orçamento continua reservado`, text: `Olá, ${first}! Passando para lembrar que o seu orçamento (${pay}) continua reservado, mas a validade é até ${validUntil.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.\n\nSe ficou alguma dúvida sobre o tratamento ou sobre o pagamento, é só falar com a gente: tiramos todas as dúvidas sem compromisso.\n\n${invite}${opt}` }
-  const idx = step - 3
+  // Mensagem 8 (uma semana depois): pergunta o que faltou para fechar e convida a voltar para ajustar o tratamento.
+  if (step === 8) return { subject: `${first}, o que faltou para você começar o seu tratamento?`, text: `Olá, ${first}! Aqui é da ${clinic}.\n\nJá faz uma semana que preparamos o seu orçamento (${pay}) e queremos entender o que faltou para você contratar:\n\n• O valor ficou pesado? Podemos alongar o prazo ou tratar por fases, pagando só a etapa que você começar.\n• Ficou com dúvida sobre algum procedimento?\n• Prefere outro dia, horário ou profissional?\n• Quer uma segunda opinião ou ajustar o que foi proposto?\n\nVolte à clínica para ajustarmos o orçamento do jeito que cabe em você. ${contact}.${opt}` }
+  const idx = step > 8 ? step - 4 : step - 3
   const item = items.length ? items[idx % items.length] : { name: 'seu tratamento' }
   const info = infoFor(item.name)
   const kind = idx % 4
@@ -96,7 +98,6 @@ export async function dueBudgetMessages(c: Clinic, s: BudgetFollowSettings, now 
     const lastDay = last ? brtDay(new Date(last.at)) : ''
     if (lastDay === today) continue
     if (!last && now.getTime() - b.createdAt.getTime() < 20 * 3600000) continue // 1ª mensagem: a partir do dia seguinte
-    if (last && f.sent.length === 1 && now.getTime() - new Date(last.at).getTime() < 2 * DAY - 3 * 3600000) continue // reforço: 2 dias depois
     const step = f.sent.length + 1
     const msg = buildMessage(step, { first: b.patient.fullName.split(' ')[0], clinic: c.name, phone: c.phone, total: b.totalAmount, installments: b.installments, installmentValue: b.installmentValue, items: budgetItems(b), validUntil: b.validUntil })
     out.push({ budgetId: b.id, patientId: b.patientId, name: b.patient.fullName, email: b.patient.email, phone: b.patient.phone, step, total: b.totalAmount, ...msg })

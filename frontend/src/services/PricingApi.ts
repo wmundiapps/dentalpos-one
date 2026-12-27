@@ -31,7 +31,7 @@ export type PlanResult = {
   phases: Array<{ phase: number; procedures: string[]; baseTotal: number; matrix: PlanMatrix }>;
   implants: Array<{ name: string; teeth: number[]; mode: string; material: string | null; title: string; notIncluded: string[]; warning: string }>;
 };
-export type PlanLineIn = { procedureId: string; teeth: number[]; priority: string; phase: number | null; extraDiscountPct: number; implantMode: string | null; material: string | null };
+export type PlanLineIn = { reason?: string | null; procedureId: string; teeth: number[]; priority: string; phase: number | null; extraDiscountPct: number; implantMode: string | null; material: string | null };
 
 export const PricingApi = {
   plan: (items: PlanLineIn[]) => call<PlanResult>("/pricing/plan", "POST", { items }),
