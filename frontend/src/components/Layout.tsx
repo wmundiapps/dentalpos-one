@@ -6,6 +6,7 @@ import { syncProcedureDurations } from "../services/ProcedureDurations";
 
 import DemoBanner from "./DemoBanner";
 import SubscriptionBanner from "./SubscriptionBanner";
+import FeatureTrialBanner from "./FeatureTrialBanner";
 import AccountSetupDialog from "./AccountSetupDialog";
 import EvaluationWidget from "./EvaluationWidget";
 import Footer from "./Footer";
@@ -50,7 +51,7 @@ export default function Layout({
       >
         <Header />
         <Box className="no-print"><DemoBanner /></Box>
-        <Box className="no-print"><SubscriptionBanner /></Box>
+        <Box className="no-print"><SubscriptionBanner /><FeatureTrialBanner /></Box>
         <ToastHost />
         <AccountSetupDialog />
 

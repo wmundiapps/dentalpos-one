@@ -16,6 +16,7 @@ import { processMarket } from './marketService'
 import { processNatalLeads } from './natalLeadsService'
 import { processOrcamentoAviso } from './orcamentoAvisoService'
 import { processEmailsMensais } from './emailsMensaisService'
+import { processFeatureTrials } from './featureTrialService'
 
 // Acompanhamento de pacientes sem agendar e de pacientes devendo:
 // - lista semanal por e-mail (segunda-feira) e nos painéis da recepção e clínico;
@@ -491,5 +492,6 @@ export async function processFollowUps(now = new Date()) {
     await processNatalLeads(now).catch((e) => console.error('Presente de Natal:', e))
     await processOrcamentoAviso(now).catch((e) => console.error('Aviso do orçamento:', e))
     await processEmailsMensais(now).catch((e) => console.error('E-mails mensais:', e))
+    await processFeatureTrials(now).catch((e) => console.error('Rodízio de funções:', e))
   } finally { running = false }
 }
