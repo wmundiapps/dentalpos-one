@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Paper, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import MobileFinanceSummary from "./MobileFinanceSummary";
 import { loadFinancialDashboard, type FinancialDashboard } from "../services/FinancialApi";
 
 // Resumo do financeiro no celular: números do mês e vencimentos dos próximos 7 dias.
@@ -20,6 +21,7 @@ export default function MobileFinance() {
   );
   return (
     <Box sx={{ display: "grid", gap: 1.2 }}>
+      <MobileFinanceSummary />
       {error && <Alert severity="error">{error}</Alert>}
       {!d && !error && <Typography color="text.secondary">Carregando…</Typography>}
       {d && (
