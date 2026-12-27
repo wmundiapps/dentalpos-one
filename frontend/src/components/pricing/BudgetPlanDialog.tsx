@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
 import TeethPicker from "../odontogram/TeethPicker";
 import { loadBackendPatients, type BackendPatient } from "../../services/PatientApi";
+import { approveBudget, listBudgets, type BudgetRow } from "../../services/BudgetApi";
 import { PricingApi, type PlanLineIn, type PlanMatrix, type PlanMethod, type PlanResult, type PriceAccess, type PriceProcedure } from "../../services/PricingApi";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -10,10 +11,12 @@ const PRIO: Record<string, string> = { ALTA: "Alta", MEDIA: "Moderada", BAIXA: "
 const IMPLANT: Record<string, string> = { COMPLETO: "Implante, provisório e dentes definitivos", PROVISORIO: "Implante e provisório (definitivo não incluso)", SOMENTE: "Somente o implante (sem provisório nem definitivo)" };
 const MATERIAL = ["Zircônia", "Metalocerâmica", "Resina"];
 
-type Row = PlanLineIn & { key: number; name: string; isImplant: boolean };
+type Row = PlanLineIn & { key: number; name: string; isImplant: boolean; previous?: string };
+const REASON: Array<[string, string]> = [["MANUTENCAO", "Manutenção (cobrada)"], ["GARANTIA", "Garantia (não cobrada)"], ["TROCA", "Troca de serviço"], ["NOVO_FORA_GARANTIA", "Serviço novo fora de garantia"]];
+const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 // "Gerar orçamento": odontograma, procedimentos linha por linha (preço copiado da tabela), prioridade e fase, e todas as condições de pagamento.
-export default function BudgetPlanDialog({ open, onClose, procs, access }: { open: boolean; onClose: () => void; procs: PriceProcedure[]; access: PriceAccess }) {
+export default function BudgetPlanDialog({ open, onClose, procs, access, initialPatientId = "" }: { open: boolean; onClose: () => void; procs: PriceProcedure[]; access: PriceAccess; initialPatientId?: string }) {
   const [patients, setPatients] = useState<BackendPatient[]>([]);
   const [patient, setPatient] = useState<BackendPatient | null>(null);
   const [teeth, setTeeth] = useState<number[]>([]);
@@ -27,15 +30,24 @@ export default function BudgetPlanDialog({ open, onClose, procs, access }: { ope
   const [ok, setOk] = useState("");
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) loadBackendPatients().then(setPatients).catch(() => undefined); }, [open]);
+  const [past, setPast] = useState<BudgetRow[]>([]);
+  useEffect(() => { if (open) loadBackendPatients().then((l) => { setPatients(l); if (initialPatientId) setPatient((p) => p || l.find((x) => x.id === initialPatientId) || null); }).catch(() => undefined); }, [open, initialPatientId]);
+  // Orçamentos anteriores do paciente (aprovados ou em aberto): avisa quando um procedimento já constava, para classificar.
+  useEffect(() => { if (patient) listBudgets().then((r) => setPast((r as BudgetRow[]).filter((b) => b.patientId === patient.id && b.status !== "CANCELLED"))).catch(() => setPast([])); else setPast([]); }, [patient]);
+  const previousOf = (name: string) => {
+    const n = norm(name);
+    const b = past.find((x) => norm(`${x.description} ${((x as any).optionsJson?.priceItems || []).map((i: any) => i.name).join(" ")}`).includes(n));
+    return b ? `${new Date((b as any).createdAt || b.validUntil).toLocaleDateString("pt-BR")} (${b.status === "APPROVED" ? "aprovado" : "em aberto"})` : "";
+  };
 
   const add = (p: PriceProcedure) => {
     const isImplant = /implante/i.test(p.name);
-    setRows((r) => [...r, { key: Date.now() + r.length, procedureId: p.id, name: p.name, teeth: [...teeth], priority: "ALTA", phase: null, extraDiscountPct: 0, implantMode: isImplant ? "COMPLETO" : null, material: isImplant ? "Zircônia" : null, isImplant }]);
+    setRows((r) => [...r, { key: Date.now() + r.length, procedureId: p.id, name: p.name, teeth: [...teeth], priority: "ALTA", phase: null, extraDiscountPct: 0, implantMode: isImplant ? "COMPLETO" : null, material: isImplant ? "Zircônia" : null, isImplant, previous: previousOf(p.name), reason: null }]);
     setPlan(null); setSavedId(""); setChosen("");
   };
   const upd = (key: number, patch: Partial<Row>) => { setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x))); setPlan(null); setSavedId(""); setChosen(""); };
-  const items: PlanLineIn[] = useMemo(() => rows.map(({ key: _k, name: _n, isImplant: _i, ...l }) => l), [rows]);
+  const items: PlanLineIn[] = useMemo(() => rows.map(({ key: _k, name: _n, isImplant: _i, previous: _p, ...l }) => l), [rows]);
+  const missingReason = rows.some((r) => r.previous && !r.reason);
   const needConfirm = rows.some((r) => r.implantMode && r.implantMode !== "COMPLETO");
 
   const calc = async () => { setErr(""); setBusy(true); try { setPlan(await PricingApi.plan(items)); setTab(0); } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao calcular."); } finally { setBusy(false); } };
@@ -47,6 +59,12 @@ export default function BudgetPlanDialog({ open, onClose, procs, access }: { ope
   const choose = async (b: { source: { type: string; key?: string; phase?: number; indexes?: number[] }; atendimento: string; method: string; installments: number; entry: number }, label: string) => {
     if (!savedId) { setErr("Guarde o orçamento antes de registrar a opção aprovada."); return; }
     try { await PricingApi.choosePlan(savedId, b); setChosen(label); setOk("Opção aprovada pelo paciente registrada."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro."); }
+  };
+  const [approved, setApproved] = useState(false);
+  const approve = async () => {
+    if (!savedId || !chosen) return;
+    if (!window.confirm("APROVAR E AUTORIZAR este orçamento? Isso gera o financeiro (entrada e parcelas) com a opção que o paciente escolheu.")) return;
+    try { await approveBudget(savedId); setApproved(true); setOk("Orçamento aprovado e autorizado. O financeiro foi gerado."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao aprovar."); }
   };
   const print = () => {
     const el = document.getElementById("plan-print"); if (!el) return;
@@ -74,7 +92,10 @@ export default function BudgetPlanDialog({ open, onClose, procs, access }: { ope
                 <TableHead><TableRow><TableCell>Procedimento</TableCell><TableCell>Dentes</TableCell><TableCell width={140}>Prioridade</TableCell><TableCell width={90}>Fase</TableCell>{access.canDiscount && <TableCell width={110}>Desc. extra %</TableCell>}<TableCell /></TableRow></TableHead>
                 <TableBody>{rows.map((r) => (
                   <TableRow key={r.key}>
-                    <TableCell>{r.name}{r.isImplant && (
+                    <TableCell>{r.name}{r.previous && (
+                      <Alert severity="warning" sx={{ mt: 1 }}><b>ESTE PROCEDIMENTO JÁ CONSTAVA EM ORÇAMENTO DE {r.previous.toUpperCase()}. CONFIRME O QUE É:</b>
+                        <TextField select size="small" fullWidth sx={{ mt: 1 }} label="Manutenção, garantia, troca ou serviço novo?" value={r.reason || ""} onChange={(e) => upd(r.key, { reason: e.target.value || null })}>{REASON.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField></Alert>)}
+                    {r.isImplant && (
                       <Box sx={{ mt: 1, display: "grid", gap: 1 }}>
                         <TextField select size="small" label="Como oferecer o implante" value={r.implantMode || "COMPLETO"} onChange={(e) => upd(r.key, { implantMode: e.target.value })}>{Object.entries(IMPLANT).map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
                         {r.implantMode === "COMPLETO" && <TextField select size="small" label="Material do dente definitivo" value={r.material || "Zircônia"} onChange={(e) => upd(r.key, { material: e.target.value })}>{MATERIAL.map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}</TextField>}
@@ -96,7 +117,8 @@ export default function BudgetPlanDialog({ open, onClose, procs, access }: { ope
             </Alert>
           )}
           <TextField size="small" label="Observações (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <Box><Button variant="contained" disabled={!rows.length || busy} onClick={() => void calc()}>Calcular orçamento (todas as condições)</Button></Box>
+          <Typography variant="body2" color="text.secondary">Data do orçamento: <b>{new Date().toLocaleDateString("pt-BR")}</b></Typography>
+          <Box><Button variant="contained" disabled={!rows.length || busy || missingReason} onClick={() => void calc()}>Calcular orçamento (todas as condições)</Button>{missingReason && <Typography variant="caption" color="error" sx={{ ml: 1 }}>Classifique os procedimentos que já constavam em orçamento anterior.</Typography>}</Box>
 
           {plan && (
             <Box id="plan-print" sx={{ display: "grid", gap: 2 }}>
@@ -120,6 +142,7 @@ export default function BudgetPlanDialog({ open, onClose, procs, access }: { ope
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Fechar</Button>
+        <Button variant="contained" color="success" size="large" sx={{ fontWeight: 900 }} disabled={!savedId || !chosen || approved} onClick={() => void approve()}>{approved ? "Orçamento aprovado" : "Aprovar e autorizar orçamento"}</Button>
         <Button disabled={!plan} onClick={print}>Imprimir</Button>
         <Button variant="contained" disabled={!plan || !patient || !!savedId || busy || (needConfirm && !confirmImplant)} onClick={() => void save()}>{savedId ? "Orçamento guardado" : "Guardar orçamento"}</Button>
       </DialogActions>

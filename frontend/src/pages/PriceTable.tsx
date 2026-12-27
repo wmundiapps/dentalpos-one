@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
 import PageHeader from "../components/PageHeader";
 import { loadBackendPatients, type BackendPatient } from "../services/PatientApi";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PricingApi, type PriceAccess, type PriceLog, type PriceProcedure, type PriceSettings, type QuoteResult, type SavedQuote } from "../services/PricingApi";
 import { buildQuotePdf } from "../utils/pricingPdf";
 import BudgetPlanDialog from "../components/pricing/BudgetPlanDialog";
@@ -21,7 +21,8 @@ export default function PriceTable() {
   const [procs, setProcs] = useState<PriceProcedure[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [planOpen, setPlanOpen] = useState(false);
+  const [params] = useSearchParams();
+  const [planOpen, setPlanOpen] = useState(params.get("novo") === "1");
 
   const load = useCallback(async () => {
     try { const d = await PricingApi.overview(); setAccess(d.access); setSettings(d.settings); setProcs(d.procedures); setError(""); }
@@ -37,7 +38,7 @@ export default function PriceTable() {
     <Box sx={{ p: { xs: 1, md: 2 } }}>
       <PageHeader title="Tabela de preços e orçamentos" description="Preços internos, negociação, parcelamento e orçamento em PDF. Clínica convencional e clínica-escola." />
       <Box sx={{ mb: 2 }}><Button variant="contained" size="large" onClick={() => setPlanOpen(true)} disabled={!access}>Gerar orçamento</Button></Box>
-      {access && <BudgetPlanDialog open={planOpen} onClose={() => setPlanOpen(false)} procs={procs.filter((p) => p.active)} access={access} />}
+      {access && <BudgetPlanDialog initialPatientId={params.get("paciente") || ""} open={planOpen} onClose={() => setPlanOpen(false)} procs={procs.filter((p) => p.active)} access={access} />}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice("")}>{notice}</Alert>}
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" sx={{ mb: 2 }}>{tabs.map((t) => <Tab key={t} label={t} />)}</Tabs>

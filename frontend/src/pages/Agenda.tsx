@@ -39,6 +39,8 @@ import LinkIcon from "@mui/icons-material/Link";
 import TuneIcon from "@mui/icons-material/Tune";
 
 import PageHeader from "../components/PageHeader";
+import NewBudgetButton from "../components/budget/NewBudgetButton";
+import PendingBudgetsCard from "../components/budget/PendingBudgetsCard";
 import ExportMenu from "../components/ExportMenu";
 import AgendaCalendarBoard from "../components/AgendaCalendarBoard";
 import ProcedurePicker from "../components/ProcedurePicker";
@@ -1152,6 +1154,7 @@ export default function Agenda() {
       />
       )}
       <AbsenceRecallDialog open={absenceOpen} onClose={() => setAbsenceOpen(false)} />
+      {!isMobile && <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap", mb: 1 }}><NewBudgetButton size="small" /><Box sx={{ flex: 1, minWidth: 260 }}><PendingBudgetsCard /></Box></Box>}
       <AgendaPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} items={items} professionals={professionals} defaultView={view} dateISO={date} defaultProfessional={professional} />
       <CloseAgendaDialog open={closeAgendaOpen} onClose={() => setCloseAgendaOpen(false)} doctors={backendDoctors} defaultDoctorId={selectedBackendDoctorId} defaultDate={date} appointments={items} onSaved={refreshAgendaConfiguration} />
       {holdTarget && <FinancialHoldDialog patientId={holdTarget.id} patientName={holdTarget.name} open onClose={() => setHoldTarget(null)} onResolved={(id) => { holdResolvedFor.current = id; }} onScheduleAnyway={holdTarget.retry ? () => { setHoldTarget(null); void saveWith(true); } : undefined} />}
