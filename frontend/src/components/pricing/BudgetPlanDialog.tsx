@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
 import TeethPicker from "../odontogram/TeethPicker";
 import { loadBackendPatients, type BackendPatient } from "../../services/PatientApi";
+import { buildContractText } from "../../utils/contractText";
+import { createClinicalDocument } from "../../services/ClinicalDocumentService";
+import { readSessionUser } from "../../services/DemoAccess";
 import { approveBudget, listBudgets, type BudgetRow } from "../../services/BudgetApi";
 import { PricingApi, type PlanLineIn, type PlanMatrix, type PlanMethod, type PlanResult, type PriceAccess, type PriceProcedure } from "../../services/PricingApi";
 
@@ -29,6 +32,7 @@ export default function BudgetPlanDialog({ open, onClose, procs, access, initial
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [chosen, setChosen] = useState("");
+  const [chosenSrc, setChosenSrc] = useState<{ source: { type: string; key?: string; phase?: number; indexes?: number[] }; atendimento: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [past, setPast] = useState<BudgetRow[]>([]);
   useEffect(() => { if (open) loadBackendPatients().then((l) => { setPatients(l); if (initialPatientId) setPatient((p) => p || l.find((x) => x.id === initialPatientId) || null); }).catch(() => undefined); }, [open, initialPatientId]);
@@ -58,13 +62,39 @@ export default function BudgetPlanDialog({ open, onClose, procs, access, initial
   };
   const choose = async (b: { source: { type: string; key?: string; phase?: number; indexes?: number[] }; atendimento: string; method: string; installments: number; entry: number }, label: string) => {
     if (!savedId) { setErr("Guarde o orçamento antes de registrar a opção aprovada."); return; }
-    try { await PricingApi.choosePlan(savedId, b); setChosen(label); setOk("Opção aprovada pelo paciente registrada."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro."); }
+    try { await PricingApi.choosePlan(savedId, b); setChosen(label); setChosenSrc({ source: b.source, atendimento: b.atendimento }); setOk("Opção aprovada pelo paciente registrada."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro."); }
   };
   const [approved, setApproved] = useState(false);
+  // Aprovar e autorizar: gera o financeiro e, junto, o contrato de prestação de serviços (rascunho em Documentos e Contratos) com a cláusula de personalização.
   const approve = async () => {
-    if (!savedId || !chosen) return;
-    if (!window.confirm("APROVAR E AUTORIZAR este orçamento? Isso gera o financeiro (entrada e parcelas) com a opção que o paciente escolheu.")) return;
-    try { await approveBudget(savedId); setApproved(true); setOk("Orçamento aprovado e autorizado. O financeiro foi gerado."); } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao aprovar."); }
+    if (!savedId || !chosen || !plan || !patient || !chosenSrc) return;
+    if (!window.confirm("APROVAR E AUTORIZAR este orçamento? Isso gera o financeiro (entrada e parcelas) e o contrato, com a opção que o paciente escolheu.")) return;
+    try {
+      const row = (await approveBudget(savedId)) as BudgetRow & { payments?: Array<{ installment: number; amount: number; dueDate: string }> };
+      setApproved(true);
+      try {
+        const src = chosenSrc.source;
+        const inc = plan.lines.filter((l, i) => src.type === "phase" ? l.phase === src.phase : src.type === "procedures" ? (src.indexes || []).includes(i) : src.key === "ALTA" ? l.priority === "ALTA" : src.key === "MEDIA_ALTA" ? l.priority !== "BAIXA" : true);
+        const user = readSessionUser();
+        const professional = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "Profissional responsável";
+        const items = inc.map((l) => ({ procedure: l.name, tooth: l.teeth.join(", "), planningData: { unitValue: l.base * l.qty } }));
+        const base = await buildContractText({ patient: patient as never, budget: row as never, items: items as never, professional });
+        const upper = (t: string) => t.toUpperCase();
+        const reasons = inc.filter((l) => l.reason).map((l) => `${l.name}: ${({ MANUTENCAO: "MANUTENÇÃO (COBRADA)", GARANTIA: "GARANTIA (NÃO COBRADA)", TROCA: "TROCA DE SERVIÇO", NOVO_FORA_GARANTIA: "SERVIÇO NOVO FORA DE GARANTIA" } as Record<string, string>)[l.reason!]}`);
+        const clause = [
+          "", "CLÁUSULA DE PERSONALIZAÇÃO DO ORÇAMENTO",
+          upper(`Este contrato foi personalizado a partir do orçamento de ${new Date().toLocaleDateString("pt-BR")}. Opção escolhida pelo paciente: ${chosen}.`),
+          upper(`Quem atende: ${({ PARTICULAR: "equipe particular", CONVENIO: "equipe do convênio", CURSO: "alunos e professores do curso (clínica-escola)" } as Record<string, string>)[chosenSrc.atendimento] || chosenSrc.atendimento}.`),
+          upper(plan.warnings.changeModality), upper(plan.warnings.schedule),
+          ...(plan.implants.length ? [upper(`Implantes: ${plan.implants.map((i) => `${i.title}${i.teeth.length ? ` (dentes ${i.teeth.join(", ")})` : ""}`).join("; ")}.`), ...plan.implants.filter((i) => i.mode !== "COMPLETO").map((i) => upper(i.warning))] : []),
+          ...(plan.notIncluded.length ? [upper(`Itens não incluídos neste orçamento, a serem cobrados quando combinados e realizados: ${plan.notIncluded.join(", ")}.`)] : []),
+          ...(plan.phases.length > 1 ? [upper(`Tratamento por fases: ${plan.phases.map((ph) => `fase ${ph.phase} (${ph.procedures.join(", ")})`).join("; ")}. Ao chegar o momento da próxima fase, os valores serão revisados e o financeiro apresentado ao paciente.`)] : []),
+          ...(reasons.length ? [upper(`Procedimentos já constantes em orçamento anterior: ${reasons.join("; ")}.`)] : []),
+        ].join("\n");
+        await createClinicalDocument({ patientId: patient.id, professionalName: professional, documentType: "CLINICAL_CONTRACT", title: `Contrato • ${patient.fullName} • ${new Date().toLocaleDateString("pt-BR")}`, content: `${base}\n${clause}`, templateId: undefined, status: "DRAFT" });
+        setOk("Orçamento aprovado e autorizado. O financeiro e o contrato (rascunho, em Documentos e Contratos) foram gerados. Revise o contrato antes de emitir.");
+      } catch { setOk("Orçamento aprovado e financeiro gerado, mas o contrato não pôde ser criado. Gere-o em Orçamentos e Tratamentos."); }
+    } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao aprovar."); }
   };
   const print = () => {
     const el = document.getElementById("plan-print"); if (!el) return;
