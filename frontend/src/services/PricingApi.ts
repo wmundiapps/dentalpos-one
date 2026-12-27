@@ -26,7 +26,7 @@ export type PlanMethod = { method: string; label: string; total: number; blocked
 export type PlanMatrix = Array<{ profile: string; label: string; methods: PlanMethod[] }>;
 export type PlanResult = {
   generatedAt: string; settings: Record<string, any>; notIncluded: string[]; warnings: { changeModality: string; schedule: string };
-  lines: Array<{ procedureId: string; name: string; teeth: number[]; qty: number; priority: string; phase: number; base: number; implantMode: string | null; material: string | null }>;
+  lines: Array<{ procedureId: string; name: string; teeth: number[]; qty: number; priority: string; phase: number; base: number; implantMode: string | null; material: string | null; reason?: string | null }>;
   scenarios: Array<{ key: string; label: string; lineCount: number; baseTotal: number; matrix: PlanMatrix }>;
   phases: Array<{ phase: number; procedures: string[]; baseTotal: number; matrix: PlanMatrix }>;
   procedures: Array<{ index: number; name: string; teeth: number[]; qty: number; priority: string; baseTotal: number; matrix: PlanMatrix }>;
