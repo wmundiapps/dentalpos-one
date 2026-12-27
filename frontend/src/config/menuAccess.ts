@@ -3,7 +3,7 @@ import { navigationItems, type NavigationItem } from "./navigation";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
-export interface MenuAccess { all: boolean; menuCodes: string[]; legacyModules: string[]; hasLegacy?: boolean; payables?: boolean }
+export interface MenuAccess { all: boolean; menuCodes: string[]; legacyModules: string[]; hasLegacy?: boolean; payables?: boolean; split?: string[] | null }
 
 /** Código de permissão de um item do menu. Ex.: "/financeiro?tipo=Receita" vira "menu.financeiro_tipo_receita". */
 export function menuCode(path: string): string {
@@ -26,7 +26,7 @@ const MODULE_BY_PREFIX: Array<[string, string]> = [
   ["/sales", "sales"], ["/estoque", "sales"],
   ["/painel-executivo", "settings"], ["/centro-de-comando", "settings"], ["/centro-de-inteligencia", "settings"], ["/indice-saude-clinica", "settings"], ["/benchmark", "settings"],
   ["/configuracoes", "settings"], ["/clinicas", "settings"], ["/integracoes", "settings"], ["/importar-pacientes", "settings"], ["/ponto-facial", "timeclock"], ["/importar-dados", "settings"],
-  ["/permissoes", "users"],
+  ["/permissoes", "users"], ["/modo-split", "users"],
 ];
 
 export function moduleOfPath(pathname: string): string | null {
@@ -37,7 +37,18 @@ export function moduleOfPath(pathname: string): string | null {
 // Telas pessoais: todo colaborador usa (cada um só vê os próprios dados).
 export const ALWAYS_ALLOWED = ["/meu-ponto"];
 
+// Modo Split: só as funções ligadas pela clínica aparecem (vale até para o administrador). Início, Configurações e a própria tela do Split ficam sempre abertos.
+const SPLIT_ALWAYS = ["/", "/modo-split", "/configuracoes", "/meu-ponto"];
+function splitBlocks(pathname: string, access: MenuAccess | null): boolean {
+  const modules = access?.split;
+  if (!modules || modules.length === 0) return false;
+  if (SPLIT_ALWAYS.includes(pathname)) return false;
+  const module = moduleOfPath(pathname);
+  return !module || !modules.includes(module);
+}
+
 export function itemAllowed(item: Pick<NavigationItem, "path">, access: MenuAccess | null): boolean {
+  if (splitBlocks(item.path.split("?")[0], access)) return false;
   if (!access || access.all || ALWAYS_ALLOWED.includes(item.path.split("?")[0])) return true;
   // Contas a pagar: só o setor Financeiro (permissão própria), mesmo que o item esteja marcado em outro departamento.
   if (item.path.split("?")[0] === "/financeiro" && /tipo=despesa/i.test(item.path) && access.payables !== true) return false;
@@ -50,6 +61,7 @@ export function itemAllowed(item: Pick<NavigationItem, "path">, access: MenuAcce
 
 /** Vale para a rota aberta no navegador (não só para o menu): quem digita o endereço também esbarra aqui. O servidor continua protegendo os dados. */
 export function pathAllowed(pathname: string, access: MenuAccess | null): boolean {
+  if (splitBlocks(pathname, access)) return false;
   if (!access || access.all || pathname === "/" || ALWAYS_ALLOWED.includes(pathname)) return true;
   const sameRoute = navigationItems.filter((i) => i.path.split("?")[0] === pathname);
   if (sameRoute.length) return sameRoute.some((i) => itemAllowed(i, access));

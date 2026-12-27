@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma'
 import { AuthRequest } from '../middleware/auth'
 import { createDefaultProfiles, getUserPermissionCodes, seedPermissionCatalog } from '../services/permissionService'
 import { writeAudit } from '../services/auditService'
+import { getSplit } from '../services/splitModeService'
 import { hashPassword } from '../services/userService'
 
 export async function catalog(_req: AuthRequest, res: Response) {
@@ -32,12 +33,14 @@ export async function myPermissions(req: AuthRequest, res: Response) {
 // Quais itens do menu o usuário pode ver. Perfil já configurado na tela de Permissões (tem códigos menu.*) vale pelos itens marcados;
 // perfil ainda não configurado vale pelas permissões de visualização de cada módulo (comportamento anterior).
 export async function myMenuAccess(req: AuthRequest, res: Response) {
-  if (req.user!.role === 'ADMIN') return res.json({ all: true, menuCodes: [], legacyModules: [] })
+  const split = await getSplit(req.user!.clinicId)
+  const splitModules = split.enabled ? split.modules : null
+  if (req.user!.role === 'ADMIN') return res.json({ all: true, menuCodes: [], legacyModules: [], split: splitModules })
   const memberships = await prisma.userAccessProfile.findMany({
     where: { userId: req.user!.id, profile: { isActive: true } },
     include: { profile: { include: { permissions: { include: { permission: true } } } } }
   })
-  if (memberships.some(m => m.profile.code === 'ADMIN')) return res.json({ all: true, menuCodes: [], legacyModules: [] })
+  if (memberships.some(m => m.profile.code === 'ADMIN')) return res.json({ all: true, menuCodes: [], legacyModules: [], split: splitModules })
   const menuCodes = new Set<string>()
   const legacyModules = new Set<string>()
   let hasLegacy = false
@@ -49,7 +52,7 @@ export async function myMenuAccess(req: AuthRequest, res: Response) {
   }
   // Contas a pagar só aparece para quem tem a permissão própria (setor Financeiro, gestor, administrador).
   const payables = memberships.some(m => m.profile.permissions.some(p => p.permission.code === 'finance.payables'))
-  return res.json({ all: false, menuCodes: [...menuCodes], legacyModules: [...legacyModules], hasLegacy: hasLegacy || memberships.length === 0, payables })
+  return res.json({ all: false, menuCodes: [...menuCodes], legacyModules: [...legacyModules], hasLegacy: hasLegacy || memberships.length === 0, payables, split: splitModules })
 }
 
 export async function assignProfile(req: AuthRequest, res: Response) {
