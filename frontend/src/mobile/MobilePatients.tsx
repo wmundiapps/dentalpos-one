@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { Alert, Box, Button, InputAdornment, Paper, TextField, Typography } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
@@ -39,6 +40,7 @@ export default function MobilePatients() {
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
               {phone && <Button variant="outlined" href={`tel:+55${phone}`}>Ligar</Button>}
               {phone && <Button variant="outlined" color="success" href={`https://wa.me/55${phone}`} target="_blank" rel="noreferrer">WhatsApp</Button>}
+              {p.email && <Button variant="outlined" href={`mailto:${p.email}`}>E-mail</Button>}
               <Button variant="contained" onClick={() => navigate(`/ficha-paciente?patientId=${encodeURIComponent(p.id)}`)}>Abrir ficha</Button>
             </Box>
           </Paper>
