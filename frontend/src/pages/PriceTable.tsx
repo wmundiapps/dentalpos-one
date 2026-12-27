@@ -5,6 +5,7 @@ import { loadBackendPatients, type BackendPatient } from "../services/PatientApi
 import { useNavigate } from "react-router-dom";
 import { PricingApi, type PriceAccess, type PriceLog, type PriceProcedure, type PriceSettings, type QuoteResult, type SavedQuote } from "../services/PricingApi";
 import { buildQuotePdf } from "../utils/pricingPdf";
+import BudgetPlanDialog from "../components/pricing/BudgetPlanDialog";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const METHODS: Array<[string, string]> = [["CARTAO", "Cartão de crédito"], ["PIX", "PIX"], ["DINHEIRO", "Dinheiro em espécie"], ["BOLETO", "Boleto"]];
@@ -20,6 +21,7 @@ export default function PriceTable() {
   const [procs, setProcs] = useState<PriceProcedure[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [planOpen, setPlanOpen] = useState(false);
 
   const load = useCallback(async () => {
     try { const d = await PricingApi.overview(); setAccess(d.access); setSettings(d.settings); setProcs(d.procedures); setError(""); }
@@ -34,6 +36,8 @@ export default function PriceTable() {
   return (
     <Box sx={{ p: { xs: 1, md: 2 } }}>
       <PageHeader title="Tabela de preços e orçamentos" description="Preços internos, negociação, parcelamento e orçamento em PDF. Clínica convencional e clínica-escola." />
+      <Box sx={{ mb: 2 }}><Button variant="contained" size="large" onClick={() => setPlanOpen(true)} disabled={!access}>Gerar orçamento</Button></Box>
+      {access && <BudgetPlanDialog open={planOpen} onClose={() => setPlanOpen(false)} procs={procs.filter((p) => p.active)} access={access} />}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice("")}>{notice}</Alert>}
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" sx={{ mb: 2 }}>{tabs.map((t) => <Tab key={t} label={t} />)}</Tabs>

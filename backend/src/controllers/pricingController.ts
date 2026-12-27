@@ -154,3 +154,57 @@ export async function createBudget(req: AuthRequest, res: Response) {
     return res.status(201).json({ id: row.id, quote: q })
   } catch (e) { return fail(res, e, 'Erro ao criar o orçamento.') }
 }
+
+// ---------- Gerador de orçamento completo (25/12/2026) ----------
+import { buildPlan } from '../services/pricingPlanService'
+
+export async function planPreview(req: AuthRequest, res: Response) {
+  try { return res.json(await buildPlan(req.user!.clinicId, await pricingAccess(req.user!), req.body || {})) } catch (e) { return fail(res, e, 'Erro ao montar o orçamento.') }
+}
+
+// Guarda o orçamento na íntegra (todos os cenários, perfis e formas de pagamento). A opção aprovada é gravada depois, em planChoose.
+export async function planSave(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId, tenantId } = req.user!; const b = req.body || {}
+    const patient = await prisma.patient.findFirst({ where: { id: String(b.patientId || ''), clinicId, tenantId }, select: { id: true } })
+    if (!patient) return res.status(404).json({ error: 'Escolha o paciente.' })
+    const plan = await buildPlan(clinicId, await pricingAccess(req.user!), b)
+    const needConfirm = plan.implants.some((i) => i.mode !== 'COMPLETO')
+    if (needConfirm && !b.implantConfirmed) return res.status(400).json({ error: 'Confirme com o paciente que o provisório ou a prótese definitiva não estão incluídos neste orçamento.' })
+    const first = plan.scenarios[0].matrix[0].methods.find((m: any) => m.method === 'CREDITO')
+    const desc = plan.lines.map((l: any) => `${l.qty > 1 ? `${l.qty}x ` : ''}${l.name}`).join(', ').slice(0, 480)
+    const s = await loadPriceSettings(clinicId)
+    const actor = await actorOf(req)
+    const row = await prisma.budget.create({ data: {
+      clinicId, tenantId, patientId: patient.id, description: desc, totalAmount: first.cashOption.totalPaid, installments: 1, installmentValue: first.cashOption.installment,
+      status: 'PENDING', paymentMethod: 'Cartão', paymentProvider: 'MANUAL', validUntil: new Date(Date.now() + s.validityDays * 86400000),
+      optionsJson: { source: 'PRICE_PLAN', scope: 'PRICE_TABLE', plan, chosen: null, notes: b.notes ? String(b.notes).slice(0, 500) : null, createdBy: actor.name,
+        implantConfirmedAt: needConfirm ? new Date().toISOString() : null,
+        // Memória do tratamento: o que ficou de fora e as fases combinadas. Alimenta avisos à recepção, ao prontuário, à equipe e ao paciente (etapa seguinte).
+        memory: { notIncluded: plan.notIncluded, implants: plan.implants.map((i) => ({ name: i.name, teeth: i.teeth, mode: i.mode, material: i.material })), phases: plan.phases.map((p) => ({ phase: p.phase, procedures: p.procedures, baseTotal: p.baseTotal, done: false })), remindersPending: true } } as never,
+    } })
+    await writeAudit({ clinicId, tenantId, actorId: req.user!.id, module: 'budgets', action: 'create_plan', entityType: 'Budget', entityId: row.id, afterData: { lines: plan.lines.length, scenarios: plan.scenarios.length, notIncluded: plan.notIncluded } } as never).catch(() => undefined)
+    return res.status(201).json({ id: row.id, plan })
+  } catch (e) { return fail(res, e, 'Erro ao guardar o orçamento.') }
+}
+
+// Registra a opção que o paciente aprovou (cenário + perfil + forma de pagamento + parcelas, ou só uma fase).
+export async function planChoose(req: AuthRequest, res: Response) {
+  try {
+    const { clinicId } = req.user!; const b = req.body || {}
+    const row = await prisma.budget.findFirst({ where: { id: String(req.params.id), clinicId } })
+    const oj = (row?.optionsJson || {}) as any
+    if (!row || oj.source !== 'PRICE_PLAN') return res.status(404).json({ error: 'Orçamento não encontrado.' })
+    const src = b.phase ? oj.plan.phases.find((p: any) => p.phase === Number(b.phase)) : oj.plan.scenarios.find((s: any) => s.key === b.scenario)
+    const m = src?.matrix.find((x: any) => x.profile === b.profile)?.methods.find((x: any) => x.method === b.method)
+    if (!m) return res.status(400).json({ error: 'Opção inválida.' })
+    if (m.blocked) return res.status(403).json({ error: 'Esta condição fica abaixo do preço mínimo autorizado. Peça autorização à direção.' })
+    const n = Math.min(Math.max(1, Math.floor(Number(b.installments) || 1)), m.maxInstallments)
+    const opt = m.options[n - 1]
+    const chosen = { scenario: b.phase ? null : b.scenario, phase: b.phase ? Number(b.phase) : null, profile: b.profile, method: b.method, installments: n, installment: opt.installment, totalPaid: opt.totalPaid, interest: opt.interest, ratePct: opt.ratePct, at: new Date().toISOString(), by: (await actorOf(req)).name }
+    const methodName = ({ DINHEIRO: 'Dinheiro', PIX: 'PIX', DEBITO: 'Débito', CREDITO: 'Cartão', BOLETO: 'Boleto' } as Record<string, string>)[b.method] || 'PIX'
+    await prisma.budget.update({ where: { id: row.id }, data: { totalAmount: opt.totalPaid, installments: n, installmentValue: opt.installment, paymentMethod: methodName, version: row.version + 1, optionsJson: { ...oj, chosen, chosenHistory: [...(oj.chosenHistory || []), chosen] } as never } })
+    await writeAudit({ clinicId, tenantId: req.user!.tenantId, actorId: req.user!.id, module: 'budgets', action: 'choose_plan_option', entityType: 'Budget', entityId: row.id, afterData: chosen } as never).catch(() => undefined)
+    return res.json({ chosen })
+  } catch (e) { return fail(res, e, 'Erro ao registrar a opção aprovada.') }
+}
