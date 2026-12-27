@@ -59,6 +59,7 @@ import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
 import * as managerResetController from '../controllers/managerResetController'
 import * as platformFeedbackController from '../controllers/platformFeedbackController'
+import * as featureTrialController from '../controllers/featureTrialController'
 import * as splitModeController from '../controllers/splitModeController'
 import * as accessController from '../controllers/accessController'
 import * as auditController from '../controllers/auditController'
@@ -237,6 +238,8 @@ router.post('/users-access', requirePermission('users.manage'), accessController
 router.post('/access-profiles/bootstrap', requirePermission('users.manage'), accessController.bootstrapProfiles)
 router.get('/me/permissions', accessController.myPermissions)
 router.get('/me/menu-access', accessController.myMenuAccess)
+router.get('/feature-trial', featureTrialController.status)
+router.post('/feature-trial/answer', featureTrialController.reply)
 router.get('/split', splitModeController.show)
 router.put('/split', requirePermission('users.manage'), splitModeController.save)
 router.get('/procedure-durations', requirePermission('agenda.view'), procedureDurationController.show)

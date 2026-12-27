@@ -1,3 +1,4 @@
+import { loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
@@ -46,9 +47,10 @@ export const TERMS_VERSION = '2026-10-31'
 const DAY_MS = 86_400_000
 
 export const PLANS: Record<string, { key: string; name: string; price: number }> = {
-  BASIC: { key: 'BASIC', name: 'Basic', price: 197 },
-  INTERMEDIUM: { key: 'INTERMEDIUM', name: 'Intermedium', price: 397 },
-  PLENUM: { key: 'PLENUM', name: 'Plenum', price: 597 },
+  // Preços de 27/12/2026 (pedido do Robson, para cobrir a concorrência). Quem já assinou mantém o valor que contratou.
+  BASIC: { key: 'BASIC', name: 'Basic', price: 97 },
+  INTERMEDIUM: { key: 'INTERMEDIUM', name: 'Intermedium', price: 197 },
+  PLENUM: { key: 'PLENUM', name: 'Plenum', price: 297 },
 }
 
 export class SubscriptionError extends Error {
@@ -666,22 +668,26 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
 
 // ---------- bloqueio depois do cancelamento (somente leitura) ----------
 
-const blockCache = new Map<string, { until: number; blocked: boolean }>()
+const blockCache = new Map<string, { until: number; blocked: boolean; open: string[] }>()
 
 // Modo Grátis (24/12/2026, decisão do Robson): agenda e pacientes (base da agenda) nunca ficam somente leitura; o Mercado não passa por este bloqueio.
-export const FREE_MODULES = ['agenda', 'patients']
+export const FREE_MODULES = ['agenda', 'patients', 'clinical']
 export async function subscriptionBlock(clinicId: string, action: string, module = '') {
   if (action === 'view') return null
   if (FREE_MODULES.includes(module)) return null
   const hit = blockCache.get(clinicId)
   let blocked: boolean
-  if (hit && hit.until > Date.now()) blocked = hit.blocked
+  let open: string[]
+  if (hit && hit.until > Date.now()) { blocked = hit.blocked; open = hit.open }
   else {
     // Se a tabela ainda nao existir (SQL nao rodou), nao bloqueia ninguem.
     const sub = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true, accessUntil: true, asaasSubscriptionId: true, trialEndsAt: true } }).catch(() => null)
     blocked = Boolean(sub && ((sub.status === 'CANCELADA' && sub.accessUntil && sub.accessUntil.getTime() < Date.now()) || (sub.status === 'TESTE' && !sub.asaasSubscriptionId && sub.trialEndsAt.getTime() < Date.now())))
-    blockCache.set(clinicId, { until: Date.now() + 60_000, blocked })
+    // Rodizio de funcoes (27/12/2026): funcao contratada ou aberta na janela de 10 dias continua editavel no modo Gratis.
+    open = blocked ? openModules(sub, await loadState(clinicId)) : []
+    blockCache.set(clinicId, { until: Date.now() + 60_000, blocked, open })
   }
+  if (blocked && open.includes(module)) return null
   if (!blocked) return null
   return { code: 'SUBSCRIPTION_ENDED', error: 'O período de teste ou o período pago terminou. Seus dados estão preservados e a conta está somente leitura. Cadastre o cartão em Configurações > Minha assinatura para continuar.' }
 }
