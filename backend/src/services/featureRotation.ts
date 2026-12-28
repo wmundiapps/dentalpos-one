@@ -88,8 +88,16 @@ export function windowFor(since: Date, state: RotationState, now = new Date(), c
   return { idx, module, start: start.toISOString(), end: end.toISOString() }
 }
 
+// Quem recebeu o e-mail de boas-vindas antigo (cadastro instantâneo de 24/12 a 28/12/2026), que prometia agenda e Mercado grátis
+// depois do teste, mantém a regra antiga (decisão do Robson, 28/12/2026). Os demais seguem o plano Start.
+export const WELCOME_PROMISE_FROM = new Date('2026-12-24T00:00:00Z')
+export const WELCOME_PROMISE_UNTIL = new Date('2026-12-28T12:00:00Z')
+
 export async function hasRotationFlag(clinicId: string) {
-  return Boolean(await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: ROTATION_KEY } }, select: { id: true } }).catch(() => null))
+  const flag = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: ROTATION_KEY } }, select: { id: true } }).catch(() => null)
+  if (flag) return true
+  const sub = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { createdAt: true, asaasSubscriptionId: true } }).catch(() => null)
+  return Boolean(sub && !sub.asaasSubscriptionId && sub.createdAt >= WELCOME_PROMISE_FROM && sub.createdAt < WELCOME_PROMISE_UNTIL)
 }
 
 // Funções abertas agora na degustação/rodízio: contratadas + a da janela atual.
