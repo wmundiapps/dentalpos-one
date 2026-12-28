@@ -15,8 +15,8 @@ export default function SplitMode() {
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   useEffect(() => { getSplit().then((s) => { setState(s); setEnabled(s.enabled); setMods(s.modules); }).catch((e) => setMsg({ type: "error", text: e instanceof Error ? e.message : "Erro ao carregar." })); }, []);
 
-  const max = state?.maxModules ?? 5;
-  const price = (state?.priceCents ?? 1990) / 100;
+  const max = state?.maxModules ?? 99;
+  const price = (state?.priceCents ?? 2190) / 100;
   const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const toggle = (m: string) => setMods((x) => (x.includes(m) ? x.filter((y) => y !== m) : x.length >= max ? x : [...x, m]));
   const save = async () => {
@@ -42,9 +42,9 @@ export default function SplitMode() {
       </Paper>
       <Typography sx={{ fontWeight: 900 }}>Quais funções você quer usar?</Typography>
       <Alert severity="info" icon={false}>
-        <b>{brl(price)} por função</b>, até {max} funções ({brl(price * max)} por mês). Você marcou <b>{mods.length}</b>: <b>{brl(price * mods.length)}</b> por mês.
-        {" "}Precisa de mais de {max}? Aí vale um plano completo (Basic, Intermedium ou Plenum).
-        <Button size="small" onClick={() => navigate("/configuracoes")} sx={{ ml: 1 }}>Ver planos</Button>
+        <b>{brl(price)} por mês durante 12 meses, com todas as funções liberadas.</b> Marque abaixo só o que quer ver no menu (dá para mudar quando quiser).
+        {" "}Use o cupom <b>SPLIT27</b> ao cadastrar o cartão em Configurações &gt; Minha assinatura. Depois dos 12 meses você escolhe entre Start, Basic, Intermedium e Plenum.
+        <Button size="small" onClick={() => navigate("/configuracoes")} sx={{ ml: 1 }}>Minha assinatura</Button>
       </Alert>
       {(state?.catalog || []).map((c) => (
         <Paper key={c.module} variant="outlined" onClick={() => toggle(c.module)} sx={{ p: 1.5, borderRadius: 3, display: "flex", gap: 1, alignItems: "center", cursor: "pointer", borderColor: mods.includes(c.module) ? "primary.main" : "divider" }}>

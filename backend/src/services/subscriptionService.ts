@@ -23,6 +23,8 @@ export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string;
   // START27 (pedido do Robson, 27/12/2026): plano Start a R$ 59 por mês nos 12 primeiros meses (depois, Basic). 30 dias grátis sem cartão.
   // Start = agenda, pacientes, prontuário e confirmação sempre abertos + degustação semanal de uma função; upgrade para o Basic libera tudo.
   START27: { trialDays: 30, promoCycles: 12, fixedPrice: START_PRICE },
+  // SPLIT27 (27/12/2026): CompletoDonto Split para quem já tem outro sistema: R$ 21,90 por mês nos 12 primeiros meses com tudo liberado (sem limite de funções); depois escolhe Start, Basic, Intermedium ou Plenum.
+  SPLIT27: { trialDays: 30, promoCycles: 12, fixedPrice: 21.9 },
   NATAL: { trialDays: 30, untilEnv: 'TRIAL_CODE_NATAL_UNTIL', promoCycles: 3, promoPercent: 50 },
   // RECEPINT (pedido do Robson, 24/12/2026): alunos do curso Recepção Inteligente. 30 dias grátis (sem cartão), depois 50% por 12 meses no plano escolhido;
   // agenda e Mercado gratuitos por 12 meses (registrado na flag SIGNUP_COUPON). Só para novos cadastros.
