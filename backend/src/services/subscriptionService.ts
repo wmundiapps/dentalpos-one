@@ -1,3 +1,4 @@
+import { WELCOME_SUMMARY } from './welcomeMailService'
 import { START_PRICE, hasRotationFlag, isStartPlan, loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
 import { Prisma } from '@prisma/client'
@@ -298,12 +299,13 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
         'Acesse: https://app.dentalpos.com.br/',
         `E-mail de login: ${email}`,
         ...(input.instant === true
-          ? ['Senha: você escolhe ao entrar no sistema (aparece um aviso para criar login e senha). Se fechar a página antes, use "Esqueci minha senha" na tela de entrada.', 'O modo de teste é gratuito e não tem cobrança. Depois dos 30 dias, a agenda e o Mercado continuam grátis.']
+          ? ['Senha: você escolhe ao entrar no sistema (aparece um aviso para criar login e senha). Se fechar a página antes, use "Esqueci minha senha" na tela de entrada.', 'O período de teste é gratuito e não tem cobrança.']
           : ['Senha: a que você cadastrou agora']),
         '',
         `Seu acesso grátis vai até ${brDate(trialEndsAt)}.`,
         `Para continuar depois do teste, cadastre o cartão em Configurações > Minha assinatura. Nada é cobrado antes de ${brDate(trialEndsAt)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
         'Sem fidelidade: você pode cancelar a qualquer momento. Vamos avisar por e-mail durante o teste.',
+        ...WELCOME_SUMMARY,
         SIGN,
       ].join('\n'),
     )
@@ -374,6 +376,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
       `Cobrança: nada é cobrado nos ${trialDays} dias de teste. A primeira cobrança será em ${brDate(trialEndsAt)}, no cartão final ${cardNumber.slice(-4)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
       `Sem fidelidade: você pode cancelar a qualquer momento em Configurações > Minha assinatura. Se cancelar até ${brDate(trialEndsAt)}, nada será cobrado.`,
       'Avisaremos por e-mail alguns dias antes da primeira cobrança.',
+      ...WELCOME_SUMMARY,
       SIGN,
     ].join('\n'),
   )
