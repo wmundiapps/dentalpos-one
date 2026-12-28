@@ -12,7 +12,7 @@ export default function SubscriptionCard() {
   const [reactivate, setReactivate] = useState(false);
   const [addCard, setAddCard] = useState(false);
   const [newCard, setNewCard] = useState(false);
-  const [extra, setExtra] = useState({ postalCode: "", addressNumber: "", cpfCnpj: "" });
+  const [extra, setExtra] = useState({ postalCode: "", addressNumber: "", cpfCnpj: "", promoCode: "" });
   const [card, setCard] = useState({ holderName: "", number: "", expiryMonth: "", expiryYear: "", ccv: "" });
 
   const load = useCallback(() => { getMySubscription().then(setSub).catch(() => setSub({ exists: false })); }, []);
@@ -99,6 +99,7 @@ export default function SubscriptionCard() {
             <TextField size="small" label="CPF ou CNPJ do titular do cartão" value={extra.cpfCnpj} onChange={(e) => setExtra((x) => ({ ...x, cpfCnpj: e.target.value }))} slotProps={{ htmlInput: { inputMode: "numeric" } }} />
             <TextField size="small" label="CEP de cobrança" value={extra.postalCode} onChange={(e) => setExtra((x) => ({ ...x, postalCode: e.target.value }))} />
             <TextField size="small" label="Número do endereço" value={extra.addressNumber} onChange={(e) => setExtra((x) => ({ ...x, addressNumber: e.target.value }))} />
+            <TextField size="small" label="Cupom (opcional, ex.: START27)" value={extra.promoCode} onChange={(e) => setExtra((x) => ({ ...x, promoCode: e.target.value.toUpperCase() }))} />
           </Box>
         </DialogContent>
         <DialogActions>

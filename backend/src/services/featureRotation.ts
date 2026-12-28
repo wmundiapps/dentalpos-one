@@ -7,6 +7,10 @@ import { prisma } from '../lib/prisma'
 export const ROTATION_KEY = 'FEATURE_ROTATION'
 export const CYCLE_DAYS = 30
 export const WINDOW_DAYS = 10
+// Plano Start (27/12/2026): R$ 59 por 12 meses (cupom START27); degustação de 1 semana, uma função por semana.
+export const START_PRICE = 59
+export const START_CYCLE_DAYS = 7
+export const START_WINDOW_DAYS = 7
 export const FUNCTION_PRICE = 19.9
 export const MAX_FUNCTIONS = 5
 export const ROTATION_ORDER = ['finance', 'marketing', 'accounting', 'laboratory', 'sales', 'hr']
@@ -42,6 +46,22 @@ export async function saveState(clinicId: string, tenantId: string, state: Rotat
   })
 }
 
+export type RotationSub = { status: string; accessUntil: Date | null; trialEndsAt: Date | null; asaasSubscriptionId: string | null; promoPrice?: unknown; promoCycles?: number | null; cyclesPaid?: number | null }
+
+// Plano Start: assinatura ATIVA com o preço promocional de R$ 59 ainda dentro dos 12 meses do cupom. Depois disso vira Basic completo.
+export function isStartPlan(sub: Partial<RotationSub> | null): boolean {
+  return Boolean(sub && sub.status === 'ATIVA' && Number(sub.promoPrice) === START_PRICE && (sub.promoCycles || 0) > 0 && (sub.cyclesPaid || 0) < (sub.promoCycles || 0))
+}
+
+export type RotationMode = { mode: 'START' | 'FREE'; since: Date; cycle: number; window: number }
+// Qual rodízio vale para a clínica: Start (degustação semanal) ou modo Grátis antigo (só para quem já foi avisado: hasFlag).
+export function rotationMode(sub: RotationSub | null, hasFlag: boolean): RotationMode | null {
+  if (!sub) return null
+  if (isStartPlan(sub) && sub.trialEndsAt) return { mode: 'START', since: sub.trialEndsAt, cycle: START_CYCLE_DAYS, window: START_WINDOW_DAYS }
+  const f = hasFlag ? freeSince(sub) : null
+  return f ? { mode: 'FREE', since: f, cycle: CYCLE_DAYS, window: WINDOW_DAYS } : null
+}
+
 // Início do modo Grátis: fim do teste sem cartão ou fim do período pago cancelado. Antes disso não há rodízio.
 export function freeSince(sub: { status: string; accessUntil: Date | null; trialEndsAt: Date | null; asaasSubscriptionId: string | null } | null): Date | null {
   if (!sub) return null
@@ -51,12 +71,12 @@ export function freeSince(sub: { status: string; accessUntil: Date | null; trial
 }
 
 // Qual janela de 10 dias vale hoje (null fora da janela ou com 5 funções contratadas). Só calcula; quem grava é ensureWindow.
-export function windowFor(since: Date, state: RotationState, now = new Date()): RotationWindow | null {
+export function windowFor(since: Date, state: RotationState, now = new Date(), cycleDays = CYCLE_DAYS, windowDays = WINDOW_DAYS): RotationWindow | null {
   if (state.contracted.length >= MAX_FUNCTIONS) return null
-  const idx = Math.floor((now.getTime() - since.getTime()) / (CYCLE_DAYS * DAY))
+  const idx = Math.floor((now.getTime() - since.getTime()) / (cycleDays * DAY))
   if (idx < 0) return null
-  const start = new Date(since.getTime() + idx * CYCLE_DAYS * DAY)
-  const end = new Date(start.getTime() + WINDOW_DAYS * DAY)
+  const start = new Date(since.getTime() + idx * cycleDays * DAY)
+  const end = new Date(start.getTime() + windowDays * DAY)
   if (now.getTime() >= end.getTime()) return null
   const known = state.windows.find((w) => w.idx === idx)
   if (known) return known
@@ -68,10 +88,14 @@ export function windowFor(since: Date, state: RotationState, now = new Date()): 
   return { idx, module, start: start.toISOString(), end: end.toISOString() }
 }
 
-// Funções abertas agora para a clínica no modo Grátis: contratadas + a da janela atual.
-export function openModules(sub: Parameters<typeof freeSince>[0], state: RotationState, now = new Date()): string[] {
-  const since = freeSince(sub)
-  if (!since) return []
-  const w = windowFor(since, state, now)
+export async function hasRotationFlag(clinicId: string) {
+  return Boolean(await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: ROTATION_KEY } }, select: { id: true } }).catch(() => null))
+}
+
+// Funções abertas agora na degustação/rodízio: contratadas + a da janela atual.
+export function openModules(sub: RotationSub | null, state: RotationState, hasFlag: boolean, now = new Date()): string[] {
+  const m = rotationMode(sub, hasFlag)
+  if (!m) return []
+  const w = windowFor(m.since, state, now, m.cycle, m.window)
   return [...state.contracted, ...(w ? [w.module] : [])]
 }

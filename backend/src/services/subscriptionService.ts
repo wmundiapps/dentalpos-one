@@ -1,4 +1,4 @@
-import { loadState, openModules } from './featureRotation'
+import { START_PRICE, hasRotationFlag, isStartPlan, loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
@@ -19,7 +19,10 @@ export const PROMO_CYCLES = 12
 // NATAL (decisão de 12/12/2026): 30 dias grátis + 3 meses com 50% de desconto na mensalidade. Substitui o BLACK, que não aceita mais novos cadastros.
 // Validade opcional pela variável TRIAL_CODE_NATAL_UNTIL (ex.: 2026-12-31T23:59:59-03:00). Quem já assinou com BLACK mantém o que contratou.
 // Cada código pode também dar desconto: promoCycles meses com promoPercent% de redução na mensalidade (depois, valor cheio).
-export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string; promoCycles?: number; promoPercent?: number }> = {
+export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string; promoCycles?: number; promoPercent?: number; fixedPrice?: number }> = {
+  // START27 (pedido do Robson, 27/12/2026): plano Start a R$ 59 por mês nos 12 primeiros meses (depois, Basic). 30 dias grátis sem cartão.
+  // Start = agenda, pacientes, prontuário e confirmação sempre abertos + degustação semanal de uma função; upgrade para o Basic libera tudo.
+  START27: { trialDays: 30, promoCycles: 12, fixedPrice: START_PRICE },
   NATAL: { trialDays: 30, untilEnv: 'TRIAL_CODE_NATAL_UNTIL', promoCycles: 3, promoPercent: 50 },
   // RECEPINT (pedido do Robson, 24/12/2026): alunos do curso Recepção Inteligente. 30 dias grátis (sem cartão), depois 50% por 12 meses no plano escolhido;
   // agenda e Mercado gratuitos por 12 meses (registrado na flag SIGNUP_COUPON). Só para novos cadastros.
@@ -33,14 +36,14 @@ export const TRIAL_CODES: Record<string, { trialDays: number; untilEnv?: string;
 export const COUPON_FREE_UNTIL: Record<string, string> = { RAVEL2027: '2027-12-25T23:59:59-03:00' }
 // Cupons que também liberam agenda e Mercado grátis por N meses.
 export const COUPON_FREE_MONTHS: Record<string, number> = { RECEPINT: 12 }
-export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number } | null {
+export function resolveTrialCode(raw: unknown, now = new Date()): { code: string; trialDays: number; promoCycles: number; promoPercent: number; fixedPrice: number } | null {
   const code = String(raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (!code) return null
   const found = TRIAL_CODES[code]
   if (!found) throw new SubscriptionError('Código inválido. Confira o código ou deixe o campo em branco para o teste de 30 dias.')
   const until = found.untilEnv ? new Date(String(process.env[found.untilEnv] || '')) : null
   if (until && !Number.isNaN(until.getTime()) && now > until) throw new SubscriptionError('Este código já expirou. Deixe o campo em branco para o teste de 30 dias.')
-  return { code, trialDays: found.trialDays, promoCycles: found.promoCycles || 0, promoPercent: found.promoPercent || 0 }
+  return { code, trialDays: found.trialDays, promoCycles: found.promoCycles || 0, promoPercent: found.promoPercent || 0, fixedPrice: found.fixedPrice || 0 }
 }
 export const PROMO_PERCENT = 50
 export const TERMS_VERSION = '2026-10-31'
@@ -177,7 +180,7 @@ export interface TrialSignupInput {
 
 export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const quick = input.quick === true
-  const plan = PLANS[text(input.plan).toUpperCase()]
+  let plan = PLANS[text(input.plan).toUpperCase()]
   if (!plan) throw new SubscriptionError('Escolha um plano.')
 
   const clinicName = text(input.clinicName)
@@ -239,7 +242,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const codePromo = trialCode && trialCode.promoCycles > 0 ? trialCode : null
   const promoPercent = codePromo ? codePromo.promoPercent : PROMO_PERCENT
   const promoCycles = codePromo ? codePromo.promoCycles : promo ? PROMO_CYCLES : 0
-  const promoPrice = promoCycles > 0 ? round2(plan.price * (1 - promoPercent / 100)) : plan.price
+  if (codePromo && codePromo.fixedPrice > 0) plan = PLANS.BASIC // o Start é sempre sobre o Basic (R$ 59 por 12 meses, depois R$ 97)
+  const promoPrice = promoCycles > 0 ? (codePromo && codePromo.fixedPrice > 0 ? codePromo.fixedPrice : round2(plan.price * (1 - promoPercent / 100))) : plan.price
   const trialDays = trialCode?.trialDays ?? TRIAL_DAYS
   const trialEndsAt = new Date(now.getTime() + trialDays * DAY_MS)
   const tenantId = `clinic-${randomUUID()}`
@@ -475,14 +479,19 @@ export async function cancelSubscription(clinicId: string) {
 // ---------- cadastrar cartao durante (ou depois de) o teste sem cartao ----------
 
 export interface AddCardInput {
-  postalCode?: unknown; addressNumber?: unknown; cpfCnpj?: unknown
+  promoCode?: unknown; postalCode?: unknown; addressNumber?: unknown; cpfCnpj?: unknown
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
 // O cartao vai direto ao Asaas. Durante o teste a primeira cobranca fica para o fim dele; se o teste ja acabou, cobra no dia seguinte.
 export async function addCardToTrial(clinicId: string, input: AddCardInput, remoteIp: string) {
-  const sub = await prisma.platformSubscription.findUnique({ where: { clinicId } })
+  let sub = await prisma.platformSubscription.findUnique({ where: { clinicId } })
   if (!sub || sub.asaasSubscriptionId || !['TESTE', 'CANCELADA'].includes(sub.status)) throw new SubscriptionError('Esta clínica já tem cartão cadastrado ou não está em teste.', 409)
+  // Cupom START27 aplicado ao cadastrar o cartão (quem entrou pelo cadastro instantâneo): R$ 59 por 12 meses sobre o Basic.
+  const startCode = resolveTrialCode(input.promoCode)
+  if (startCode && startCode.fixedPrice > 0 && sub.promoCycles === 0) {
+    sub = await prisma.platformSubscription.update({ where: { id: sub.id }, data: { plan: 'BASIC', fullPrice: PLANS.BASIC.price, promoPrice: startCode.fixedPrice, promoCycles: startCode.promoCycles, fullPriceAppliedAt: null, updatedAt: new Date() } })
+  }
   const c = input.card || {}
   const number = digits(c.number)
   const holderName = text(c.holderName)
@@ -668,27 +677,38 @@ export async function reactivateSubscription(clinicId: string, input: Reactivate
 
 // ---------- bloqueio depois do cancelamento (somente leitura) ----------
 
-const blockCache = new Map<string, { until: number; blocked: boolean; open: string[] }>()
+const blockCache = new Map<string, { until: number; blocked: boolean; open: string[]; start: boolean }>()
 
-// Modo Grátis (24/12/2026, decisão do Robson): agenda e pacientes (base da agenda) nunca ficam somente leitura; o Mercado não passa por este bloqueio.
+// Modo Grátis (24/12/2026) ABORTADO para novos cadastros em 27/12/2026 (Robson): não prometemos mais "grátis para sempre".
+// Agenda, pacientes e prontuário continuam editáveis só para (a) quem já foi avisado do modo Grátis (flag FEATURE_ROTATION), (b) cupons com gratuidade
+// (RAVEL2027, RECEPINT) e (c) o plano Start (R$ 59). Os demais ficam somente leitura depois do teste.
 export const FREE_MODULES = ['agenda', 'patients', 'clinical']
 export async function subscriptionBlock(clinicId: string, action: string, module = '') {
   if (action === 'view') return null
-  if (FREE_MODULES.includes(module)) return null
   const hit = blockCache.get(clinicId)
   let blocked: boolean
   let open: string[]
-  if (hit && hit.until > Date.now()) { blocked = hit.blocked; open = hit.open }
+  let start = false
+  if (hit && hit.until > Date.now()) { blocked = hit.blocked; open = hit.open; start = hit.start }
   else {
     // Se a tabela ainda nao existir (SQL nao rodou), nao bloqueia ninguem.
-    const sub = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true, accessUntil: true, asaasSubscriptionId: true, trialEndsAt: true } }).catch(() => null)
-    blocked = Boolean(sub && ((sub.status === 'CANCELADA' && sub.accessUntil && sub.accessUntil.getTime() < Date.now()) || (sub.status === 'TESTE' && !sub.asaasSubscriptionId && sub.trialEndsAt.getTime() < Date.now())))
-    // Rodizio de funcoes (27/12/2026): funcao contratada ou aberta na janela de 10 dias continua editavel no modo Gratis.
-    open = blocked ? openModules(sub, await loadState(clinicId)) : []
-    blockCache.set(clinicId, { until: Date.now() + 60_000, blocked, open })
+    const sub = await prisma.platformSubscription.findUnique({ where: { clinicId }, select: { status: true, accessUntil: true, asaasSubscriptionId: true, trialEndsAt: true, promoPrice: true, promoCycles: true, cyclesPaid: true } }).catch(() => null)
+    const ended = Boolean(sub && ((sub.status === 'CANCELADA' && sub.accessUntil && sub.accessUntil.getTime() < Date.now()) || (sub.status === 'TESTE' && !sub.asaasSubscriptionId && sub.trialEndsAt.getTime() < Date.now())))
+    start = isStartPlan(sub)
+    blocked = ended || start
+    open = []
+    if (blocked) {
+      const flag = await hasRotationFlag(clinicId)
+      const coupon = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: 'SIGNUP_COUPON' } }, select: { metadata: true } }).catch(() => null)
+      const until = (coupon?.metadata as { freeModulesUntil?: string } | null)?.freeModulesUntil
+      const couponFree = Boolean(until && new Date(until).getTime() > Date.now())
+      const core = start || flag || couponFree ? FREE_MODULES : []
+      open = [...core, ...openModules(sub, await loadState(clinicId), flag)]
+    }
+    blockCache.set(clinicId, { until: Date.now() + 60_000, blocked, open, start })
   }
-  if (blocked && open.includes(module)) return null
-  if (!blocked) return null
+  if (!blocked || open.includes(module)) return null
+  if (start) return { code: 'START_LIMIT', error: 'Esta função não está no plano Start. Nós liberamos uma função por semana para você experimentar; para usar todas, faça upgrade para o plano Basic em Configurações > Minha assinatura.' }
   return { code: 'SUBSCRIPTION_ENDED', error: 'O período de teste ou o período pago terminou. Seus dados estão preservados e a conta está somente leitura. Cadastre o cartão em Configurações > Minha assinatura para continuar.' }
 }
 
