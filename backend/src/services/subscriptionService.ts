@@ -1,3 +1,4 @@
+import { WELCOME_SUMMARY } from './welcomeMailService'
 import { loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
 import { Prisma } from '@prisma/client'
