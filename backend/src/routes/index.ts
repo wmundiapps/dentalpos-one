@@ -205,6 +205,9 @@ router.get('/public/auto-booking/:clinicId', autoBookingController.info)
 router.post('/public/auto-booking/:clinicId/first', autoBookingController.bookFirst)
 router.get('/public/auto-booking/reschedule/:token', autoBookingController.rescheduleInfo)
 router.post('/public/auto-booking/reschedule/:token', autoBookingController.rescheduleDo)
+router.post('/public/patient-portal/:clinicId/login', autoBookingController.portalLogin)
+router.get('/public/patient-portal/me', autoBookingController.portalView)
+router.post('/public/patient-portal/reschedule', autoBookingController.portalReschedule)
 
 // ======================
 // MIDDLEWARES

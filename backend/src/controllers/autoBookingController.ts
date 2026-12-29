@@ -61,7 +61,29 @@ export async function putSettings(req: AuthRequest, res: Response) {
       daysAhead: b.daysAhead === undefined ? undefined : Number(b.daysAhead),
       durationMinutes: b.durationMinutes === undefined ? undefined : Number(b.durationMinutes),
       rescheduleDays: b.rescheduleDays === undefined ? undefined : Number(b.rescheduleDays),
+      returnIntervalDays: b.returnIntervalDays === undefined ? undefined : Number(b.returnIntervalDays),
     })
     return res.json(out)
   } catch (e) { return fail(res, e, 'Erro ao salvar.') }
+}
+
+// Portal do paciente (usuário = primeiro nome, senha = CPF)
+import * as portal from '../services/patientPortalService'
+const tok = (req: Request) => String(req.headers.authorization || '').replace(/^Bearer /i, '')
+export async function portalLogin(req: Request, res: Response) {
+  try {
+    const r = await portal.login(String(req.params.clinicId || ''), String(req.body?.user || ''), String(req.body?.password || ''), String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim())
+    if (!r.ok) return res.status(r.status).json({ error: r.error })
+    return res.json({ token: r.token, firstName: r.firstName })
+  } catch (e) { return fail(res, e, 'Não foi possível entrar agora.') }
+}
+export async function portalView(req: Request, res: Response) {
+  try { const r = await portal.view(tok(req)); if (!r.ok) return res.status(r.status).json({ error: r.error }); const { ok: _o, ...rest } = r; void _o; return res.json(rest) } catch (e) { return fail(res, e, 'Erro ao carregar.') }
+}
+export async function portalReschedule(req: Request, res: Response) {
+  try {
+    const r = await portal.reschedule(tok(req), String(req.body?.dateISO || ''), String(req.body?.time || ''))
+    if (!r.ok) return res.status(r.status).json({ error: r.error })
+    return res.json({ at: r.at.toISOString(), message: 'Consulta remarcada e confirmada!' })
+  } catch (e) { return fail(res, e, 'Não foi possível remarcar agora.') }
 }
