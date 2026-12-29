@@ -4,6 +4,7 @@ import { AuthRequest } from '../middleware/auth'
 import { ContextRequest } from '../middleware/requestContext'
 import { prisma } from '../lib/prisma'
 import { writeAudit } from '../services/auditService'
+import { syncBot } from '../services/botInstructionsService'
 import { getRevahFlag, revahConfigured, revahSsoUrl, setRevahLicense, syncAllClinics, syncClinicWithRevah, verifyWebhookForClinic } from '../services/revahBridge'
 
 // Estado do Marketing (REVAH) para a clínica logada.
@@ -36,6 +37,17 @@ export async function license(req: AuthRequest, res: Response) {
   } catch (e: any) {
     console.error('[revah-bridge] license', e)
     res.status(502).json({ error: e?.message || 'Falha ao atualizar licença.' })
+  }
+}
+
+// Atualiza o bot de WhatsApp da clínica com as instruções do DentalPos (agendar, remarcar, financeiro, sugestões).
+export async function syncBotNow(req: AuthRequest, res: Response) {
+  try {
+    const r = await syncBot(req.user!.clinicId)
+    if (!r.ok) return res.status(409).json({ error: r.error })
+    res.json({ ok: true })
+  } catch (e: any) {
+    res.status(502).json({ error: e?.message || 'Falha ao atualizar o bot.' })
   }
 }
 
