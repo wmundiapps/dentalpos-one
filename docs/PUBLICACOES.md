@@ -4,3 +4,4 @@
 2026-12-27 app e API: publicação pedida pelo Robson (Split e telas do celular)
 2026-12-27 app e API: publicação pedida pelo Robson (preços 97/197/297, modo Grátis e rodízio de funções)
 2026-12-29 app e API: publicação pedida pelo Robson (planos Start e Split, boas-vindas)
+2026-12-29 API: publicação pedida pelo Robson (oferta START27 por e-mail)
