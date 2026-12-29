@@ -25,6 +25,7 @@ import * as procedureDurationController from '../controllers/procedureDurationCo
 import * as teamController from '../controllers/teamController'
 import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
+import * as autoBookingController from '../controllers/autoBookingController'
 import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
 import * as vault from '../controllers/vaultController'
@@ -200,6 +201,10 @@ router.get('/public/colaborador/justificativas', portalAuth, hrTime.portalReques
 router.get('/public/booking/:clinicId', publicBookingController.config)
 router.get('/public/booking/:clinicId/availability', publicBookingController.availability)
 router.post('/public/booking/:clinicId', publicBookingController.store)
+router.get('/public/auto-booking/:clinicId', autoBookingController.info)
+router.post('/public/auto-booking/:clinicId/first', autoBookingController.bookFirst)
+router.get('/public/auto-booking/reschedule/:token', autoBookingController.rescheduleInfo)
+router.post('/public/auto-booking/reschedule/:token', autoBookingController.rescheduleDo)
 
 // ======================
 // MIDDLEWARES
@@ -528,6 +533,8 @@ router.put('/design-cases/:id', requirePermission('design.edit'), designControll
 
 router.get('/public-booking-settings', requirePermission('agenda.view'), publicBookingController.settings)
 router.put('/public-booking-settings', requirePermission('agenda.edit'), publicBookingController.saveSettings)
+router.get('/auto-booking-settings', requirePermission('agenda.view'), autoBookingController.getSettings)
+router.put('/auto-booking-settings', requirePermission('agenda.edit'), autoBookingController.putSettings)
 router.get('/appointments/availability', requirePermission('agenda.view'), appointmentController.availability)
 router.get('/appointments', requirePermission('agenda.view'), appointmentController.index)
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
