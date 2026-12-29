@@ -10,6 +10,15 @@ export default function AutoBookingSettings() {
   useEffect(() => { loadAutoSettings().then((r) => { setS(r); setTimes(r.times.join(", ")); }).catch((e) => setErr(e.message)); }, []);
   if (!s) return <Box sx={{ p: 3 }}>{err ? <Alert severity="error">{err}</Alert> : "Carregando..."}</Box>;
   const clinicLink = `${window.location.origin}/consulta?clinicId=${encodeURIComponent(localStorage.getItem("dentalpos.clinicId") || "")}`;
+  const syncBot = async () => {
+    setMsg(""); setErr("");
+    try {
+      const r = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:3000/api"}/revah-bridge/bot`, { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("dentalpos.token") || ""}`, "X-Clinic-ID": localStorage.getItem("dentalpos.clinicId") || "" } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d?.error || "Não foi possível atualizar o bot.");
+      setMsg("Bot do WhatsApp atualizado com as regras de agendamento, remarcação, financeiro e sugestões.");
+    } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao atualizar o bot."); }
+  };
   const save = async () => {
     setMsg(""); setErr("");
     try {
@@ -35,6 +44,7 @@ export default function AutoBookingSettings() {
           {msg && <Alert severity="success">{msg}</Alert>}
           {err && <Alert severity="error">{err}</Alert>}
           <Button variant="contained" onClick={save}>Salvar</Button>
+          <Button variant="outlined" onClick={syncBot}>Atualizar o bot do WhatsApp (Marketing)</Button>
         </Stack>
       </Paper>
     </Box>

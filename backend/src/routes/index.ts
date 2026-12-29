@@ -855,6 +855,7 @@ router.post('/revah/senders/test', requirePermission('marketing.send'), revahSen
 router.get('/revah-bridge/status', requirePermission('marketing.view'), revahBridgeController.status)
 router.post('/revah-bridge/sso', requirePermission('marketing.view'), revahBridgeController.sso)
 router.post('/revah-bridge/sync', requirePermission('marketing.send'), revahBridgeController.syncNow)
+router.post('/revah-bridge/bot', requirePermission('marketing.send'), revahBridgeController.syncBotNow)
 router.post('/revah-bridge/license', requireWmundiStaff, revahBridgeController.license)
 router.get('/lead-discovery/imports', requirePermission('sales.view'), leadDiscoveryController.imports)
 router.post('/lead-discovery/imports', requirePermission('sales.edit'), leadDiscoveryController.createImport)

@@ -44,6 +44,24 @@ r.post(
 )
 
 // --- DentalPos One: por clínica, com a chave de API do tenant --------------
+// Instruções do bot de atendimento enviadas pelo DentalPos (links de agendamento, regras de financeiro e sugestões).
+r.put(
+  '/integrations/dentalpos/bot',
+  requireApiKey,
+  ah(async (req: AuthedRequest, res) => {
+    const b = z.object({
+      agentName: z.string().trim().min(1).max(60).optional(),
+      businessInfo: z.string().max(8000).optional(),
+      instructions: z.string().max(4000).optional(),
+      handoffMessage: z.string().min(5).max(500).optional(),
+      schedulingEnabled: z.boolean().optional(),
+      aiEnabled: z.boolean().optional(),
+    }).parse(req.body)
+    await prisma.botSettings.upsert({ where: { tenantId: req.tenant.id }, create: { tenantId: req.tenant.id, ...b }, update: b })
+    res.json({ ok: true })
+  }),
+)
+
 r.post(
   '/integrations/dentalpos/events',
   requireApiKey,
