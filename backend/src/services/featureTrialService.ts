@@ -146,3 +146,25 @@ export async function processFeatureTrials(now = new Date()) {
   }
   return { sent }
 }
+
+// Oferta START27 (ordem do Robson, 28/12/2026): um e-mail por clínica, só para contas em teste ou encerradas SEM cartão, respeitando SAIR.
+// Marca na flag START_OFFER (sem tabela) para nunca repetir.
+export async function processStartOffer() {
+  const { PLANS } = await import('./subscriptionService')
+  const subs = await prisma.platformSubscription.findMany({ where: { status: { in: ['TESTE', 'CANCELADA'] }, asaasSubscriptionId: null }, select: { clinicId: true, tenantId: true }, take: 500 })
+  let sent = 0
+  for (const s of subs) {
+    try {
+      if (await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId: s.clinicId, key: 'START_OFFER' } }, select: { id: true } })) continue
+      const admin = await prisma.user.findFirst({ where: { clinicId: s.clinicId, role: 'ADMIN', isActive: true }, select: { email: true, firstName: true }, orderBy: { createdAt: 'asc' } })
+      const to = String(admin?.email || '').trim().toLowerCase()
+      if (!to || TESTE.test(to)) continue
+      if (await prisma.emailOptOut.findFirst({ where: { clinicId: s.clinicId, email: to }, select: { email: true } })) continue
+      const m = startOfferMail(admin?.firstName || '', PLANS.BASIC.price)
+      if (!(await sendMail(to, m.subject, m.text).catch(() => false))) continue
+      await prisma.tenantFeatureFlag.create({ data: { clinicId: s.clinicId, tenantId: s.tenantId, key: 'START_OFFER', enabled: true, rolloutStage: 'GA', metadata: { sentAt: new Date().toISOString() } as never } })
+      sent++
+    } catch (e) { console.error('Oferta Start:', e instanceof Error ? e.message : e) }
+  }
+  return { sent }
+}
