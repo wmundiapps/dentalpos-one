@@ -247,6 +247,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Importar dados","/importar-dados",<UploadFileIcon/>),
       item("Permissões","/permissoes",<AdminPanelSettingsIcon/>),
       item("CompletoDonto Split","/modo-split",<HubIcon/>),
+      item("Agendamento automático","/agendamento-automatico",<HubIcon/>),
       item("Sugestões e Problemas","/sugestoes-problemas",<BugReportIcon/>),
     ])
   }

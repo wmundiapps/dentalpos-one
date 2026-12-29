@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma'
 import { decryptSecret } from './secretVault'
 import { dispatchRevah, type RevahChannel } from './revahProviderService'
 import { paidClinics } from './followUpService'
+import { loadSettings as loadAutoSettings, rescheduleEligibility, rescheduleLink } from './autoBookingService'
 
 // Retorno de pacientes ausentes: encontra quem não comparece há X dias (e não tem consulta futura) e envia um contato
 // de acompanhamento por e-mail/WhatsApp com o link da agenda online. Sem tabela nova: a configuração fica na flag da clínica
@@ -91,6 +92,21 @@ export function buildMessage(clinicName: string, patientName: string, link: stri
   return `${MARKER} Olá, ${first}! Este é um e-mail de acompanhamento da ${clinicName}. Sentimos a sua falta e queremos cuidar do seu sorriso. Para agendar o seu retorno, escolha o dia e o horário que preferir na nossa agenda online: ${link}\n\nSe preferir, responda esta mensagem ou ligue para a clínica. Cuidar da saúde bucal com regularidade evita tratamentos mais complexos. Se não quiser receber este tipo de contato, é só nos avisar.`
 }
 
+export function buildMissedMessage(clinicName: string, patientName: string, link: string) {
+  const first = patientName.trim().split(/\s+/)[0] || 'paciente'
+  return `${MARKER} Olá, ${first}! Aqui é da ${clinicName}. Sentimos a sua falta na última consulta. Você pode reagendar online UMA vez, escolhendo entre os horários livres da agenda: ${link}\n\nSe o prazo já tiver passado, é só entrar em contato com a clínica. Se não quiser receber este tipo de contato, é só nos avisar.`
+}
+
+// Quem faltou e ainda pode reagendar online: devolve o link seguro (vale 14 dias); senão null (segue o contato comum).
+async function missedLink(clinicId: string, patientId: string, now: Date) {
+  const auto = await loadAutoSettings(clinicId)
+  if (!auto.enabled) return null
+  const last = await prisma.appointment.findFirst({ where: { clinicId, patientId, scheduledAt: { lte: now } }, orderBy: { scheduledAt: 'desc' }, select: { id: true, status: true } })
+  if (!last || last.status !== 'NO_SHOW') return null
+  const e = await rescheduleEligibility(last.id, now)
+  return e.ok ? rescheduleLink(clinicId, last.id) : null
+}
+
 async function sendOne(clinicId: string, tenantId: string, channel: RevahChannel, destination: string, name: string, message: string) {
   const sender = await prisma.revahSender.findFirst({ where: { clinicId, tenantId, channel, isDefault: true, isActive: true } })
   const platformKey = channel === 'EMAIL' && !sender ? String(process.env.RESEND_API_KEY || '').trim() : ''
@@ -138,7 +154,8 @@ export async function runForClinic(clinicId: string, tenantId: string, opts: { d
     result.eligible += 1
     if (opts.dryRun) continue
     if (budget <= 0) continue
-    const message = buildMessage(clinicName, c.name, link)
+    const mLink = await missedLink(clinicId, c.patientId, now).catch(() => null)
+    const message = mLink ? buildMissedMessage(clinicName, c.name, mLink) : buildMessage(clinicName, c.name, link)
     let any = false
     for (const t of fresh) {
       const r = await sendOne(clinicId, tenantId, t.channel, t.destination, c.name, message)
