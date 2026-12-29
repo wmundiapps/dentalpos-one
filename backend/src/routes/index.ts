@@ -26,6 +26,7 @@ import * as teamController from '../controllers/teamController'
 import * as pendingAlertController from '../controllers/pendingAlertController'
 import * as publicBookingController from '../controllers/publicBookingController'
 import * as autoBookingController from '../controllers/autoBookingController'
+import * as autoCampaignController from '../controllers/autoCampaignController'
 import * as scheduleController from '../controllers/scheduleController'
 import * as checkinController from '../controllers/checkinController'
 import * as vault from '../controllers/vaultController'
@@ -538,6 +539,9 @@ router.get('/public-booking-settings', requirePermission('agenda.view'), publicB
 router.put('/public-booking-settings', requirePermission('agenda.edit'), publicBookingController.saveSettings)
 router.get('/auto-booking-settings', requirePermission('agenda.view'), autoBookingController.getSettings)
 router.put('/auto-booking-settings', requirePermission('agenda.edit'), autoBookingController.putSettings)
+router.get('/auto-campaigns', requirePermission('marketing.view'), autoCampaignController.list)
+router.put('/auto-campaigns', requirePermission('marketing.send'), autoCampaignController.save)
+router.post('/auto-campaigns/:id/preview', requirePermission('marketing.view'), autoCampaignController.preview)
 router.get('/appointments/availability', requirePermission('agenda.view'), appointmentController.availability)
 router.get('/appointments', requirePermission('agenda.view'), appointmentController.index)
 router.get('/appointment/:id', requirePermission('agenda.view'), appointmentController.show)
