@@ -11,7 +11,7 @@ import { fitsWorkSchedule, isAgendaBlocked, isRecurringBreakBlocked, listAgendaB
 export const FLAG = 'AUTO_BOOKING'
 export const DEFAULT_TIMES = ['08:30', '11:45', '13:50', '17:45']
 const DAY = 86400000
-export type AutoSettings = { enabled: boolean; doctorId: string | null; times: string[]; daysAhead: number; durationMinutes: number; rescheduleDays: number; maxReschedules: number }
+export type AutoSettings = { enabled: boolean; doctorId: string | null; times: string[]; daysAhead: number; durationMinutes: number; rescheduleDays: number; maxReschedules: number; returnIntervalDays: number }
 
 const okTime = (v: unknown) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ''))
 export const parseLocal = (dateISO: string, time: string) => { const d = new Date(`${dateISO}T${time}:00-03:00`); return Number.isNaN(d.getTime()) ? null : d }
@@ -29,6 +29,7 @@ export async function loadSettings(clinicId: string): Promise<AutoSettings> {
     durationMinutes: Math.min(120, Math.max(15, Math.round(Number(m.durationMinutes) || 30))),
     rescheduleDays: Math.min(60, Math.max(1, Math.round(Number(m.rescheduleDays) || 7))),
     maxReschedules: 1,
+    returnIntervalDays: Math.min(90, Math.max(1, Math.round(Number(m.returnIntervalDays) || 15))),
   }
 }
 
@@ -40,6 +41,7 @@ export async function saveSettings(clinicId: string, tenantId: string, input: Pa
     daysAhead: input.daysAhead ?? cur.daysAhead,
     durationMinutes: input.durationMinutes ?? cur.durationMinutes,
     rescheduleDays: input.rescheduleDays ?? cur.rescheduleDays,
+    returnIntervalDays: input.returnIntervalDays ?? cur.returnIntervalDays,
   }
   const enabled = input.enabled === undefined ? cur.enabled : input.enabled
   await prisma.tenantFeatureFlag.upsert({

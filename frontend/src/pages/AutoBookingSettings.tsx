@@ -14,7 +14,7 @@ export default function AutoBookingSettings() {
     setMsg(""); setErr("");
     try {
       const list = times.split(/[,\s;]+/).filter(Boolean);
-      const r = await saveAutoSettings({ enabled: s.enabled, times: list, daysAhead: s.daysAhead, rescheduleDays: s.rescheduleDays, durationMinutes: s.durationMinutes });
+      const r = await saveAutoSettings({ enabled: s.enabled, times: list, daysAhead: s.daysAhead, rescheduleDays: s.rescheduleDays, returnIntervalDays: s.returnIntervalDays, durationMinutes: s.durationMinutes });
       setS(r); setTimes(r.times.join(", ")); setMsg("Salvo.");
     } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao salvar."); }
   };
@@ -28,6 +28,8 @@ export default function AutoBookingSettings() {
           <TextField label="Duração da consulta (min)" type="number" value={s.durationMinutes} onChange={(e) => setS({ ...s, durationMinutes: Number(e.target.value) })} />
           <TextField label="Dias à frente para oferecer" type="number" value={s.daysAhead} onChange={(e) => setS({ ...s, daysAhead: Number(e.target.value) })} />
           <TextField label="Prazo para reagendar depois da falta (dias)" type="number" value={s.rescheduleDays} onChange={(e) => setS({ ...s, rescheduleDays: Number(e.target.value) })} helperText="Só 1 reagendamento por paciente. Depois do prazo, o paciente é orientado a falar com a clínica." />
+          <TextField label="Intervalo de retorno para remarcar (dias)" type="number" value={s.returnIntervalDays} onChange={(e) => setS({ ...s, returnIntervalDays: Number(e.target.value) })} helperText="Ex.: 15, 21, 30. No portal do paciente (usuário = primeiro nome, senha = CPF) a remarcação vale uma vez, para até esse número de dias depois da data original. Para um paciente específico, escreva INTERVALO=21 nas observações da consulta." />
+          <TextField label="Link do portal do paciente" value={clinicLink.replace("/consulta", "/paciente")} slotProps={{ input: { readOnly: true } }} />
           <Alert severity="info">A página só marca a consulta de avaliação. Quem precisa de procedimento é orientado a falar com a clínica.</Alert>
           <TextField label="Link para divulgar (WhatsApp, Instagram, anúncios)" value={clinicLink} slotProps={{ input: { readOnly: true } }} />
           {msg && <Alert severity="success">{msg}</Alert>}

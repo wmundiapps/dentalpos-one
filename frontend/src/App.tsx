@@ -8,6 +8,7 @@ import { useVersao } from "./mobile/useDevice";
 import Login from "./pages/Login";
 import PublicBooking from "./pages/PublicBooking";
 import AutoBooking from "./pages/AutoBooking";
+import PatientPortal from "./pages/PatientPortal";
 import SignupTrial from "./pages/SignupTrial";
 import PublicJobs from "./pages/PublicJobs";
 import PublicCourses from "./pages/PublicCourses";
@@ -102,7 +103,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (appPath !== "/agendamento-online" && appPath !== "/agendar" && appPath !== "/consulta" && appPath !== "/reagendar" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/empregos" && appPath !== "/cursos" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
+    if (appPath !== "/agendamento-online" && appPath !== "/agendar" && appPath !== "/consulta" && appPath !== "/paciente" && appPath !== "/reagendar" && appPath !== "/demo" && appPath !== "/experience" && appPath !== "/cadastro" && appPath !== "/empregos" && appPath !== "/cursos" && appPath !== "/profissionais" && appPath !== "/falar" && appPath !== "/autoatendimento" && !(appPath === "/painel-tv" && new URLSearchParams(window.location.search).get("t")) && appPath !== "/privacidade" && appPath !== "/redefinir-senha" && appPath !== "/colaborador" && !appPath.startsWith("/ponto/") && !appPath.startsWith("/avaliar/")) void validateSession();
   }, [appPath]);
 
   if (appPath.startsWith("/avaliar/")) {
@@ -115,6 +116,10 @@ export default function App() {
 
   if (appPath === "/colaborador") {
     return <EmployeePortal />;
+  }
+
+  if (appPath === "/paciente") {
+    return <PatientPortal />;
   }
 
   if (appPath === "/consulta" || appPath === "/reagendar") {
