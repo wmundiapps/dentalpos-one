@@ -16,10 +16,10 @@ export const SPLIT_CATALOG: Array<{ module: string; label: string; hint: string 
   { module: 'accounting', label: 'Contábil e fiscal', hint: 'Notas, recibos, impostos e livro-caixa.' },
 ]
 
-// Preço do Split (decisão do Robson, 27/12/2026): R$ 19,90 por função, no máximo 5 funções (R$ 99,50 por mês, equivale ao plano básico do Split).
-// A partir da 6ª função vale um plano completo (Basic, Intermedium ou Plenum). A cobrança em si ainda NÃO está ligada ao Asaas (aguarda decisão).
-export const SPLIT_PRICE_CENTS = 1990
-export const SPLIT_MAX_MODULES = 5
+// Preço do Split (decisão do Robson, 27/12/2026): R$ 21,90 por mês durante 12 meses, com TODAS as funções liberadas (cupom SPLIT27).
+// Depois dos 12 meses a clínica escolhe Start, Basic, Intermedium ou Plenum. A cobrança segue o cartão cadastrado no Asaas (como o START27).
+export const SPLIT_PRICE_CENTS = 2190
+export const SPLIT_MAX_MODULES = 99
 
 export type SplitState = { enabled: boolean; modules: string[] }
 

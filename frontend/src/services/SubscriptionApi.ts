@@ -55,7 +55,7 @@ export const cancelMySubscription = () => call<SubscriptionView>("/billing/subsc
 
 export const reactivateMySubscription = (body: ReactivatePayload) => call<SubscriptionView>("/billing/subscription/reactivate", { method: "POST", body, auth: true });
 
-export interface AddCardPayload { postalCode: string; addressNumber: string; cpfCnpj?: string; card: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string } }
+export interface AddCardPayload { promoCode?: string; postalCode: string; addressNumber: string; cpfCnpj?: string; card: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string } }
 export const addMyCard = (body: AddCardPayload) => call<SubscriptionView>("/billing/subscription/card", { method: "POST", body, auth: true });
 
 export const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
