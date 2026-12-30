@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { trackSignup } from "../lib/ads";
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 import { brDate, brl, checkTrialCode, getCaptcha, getOffer, quickSignup, ticketLogin, type Offer } from "../services/SubscriptionApi";
 
@@ -86,6 +87,7 @@ export default function SignupTrial() {
     try {
       const r = await quickSignup({ ...form, plano: plan, promoCode: code.trim() || undefined, captchaToken: captcha.token, captchaAnswer: answer });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
+      await trackSignup();
       if (r.ticket) { await enterWithTicket(r.ticket); return; }
       window.location.href = appRootUrl();
     } catch (e) {

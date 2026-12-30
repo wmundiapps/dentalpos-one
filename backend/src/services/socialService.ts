@@ -1,3 +1,4 @@
+import { textProblem } from '../lib/contentFilter'
 import { prisma } from '../lib/prisma'
 
 // Rede acadêmica (decisão do Robson, 24/12/2026): perfis, convites (enviar, aceitar, recusar), bloqueio silencioso,
@@ -7,6 +8,7 @@ import { prisma } from '../lib/prisma'
 // Fase 2 (não incluída aqui): assinatura de canais de professores (R$ 39,90, retenção de 30%, split no Asaas).
 
 export class SocialError extends Error { constructor(message: string, public status = 400) { super(message) } }
+const clean = (...texts: unknown[]) => { const problem = textProblem(texts.map((v) => String(v ?? ''))); if (problem) throw new SocialError(problem) }
 type U = { id: string; clinicId: string; tenantId: string; email: string }
 const t = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max)
 const DAILY_POSTS = 30
@@ -31,6 +33,7 @@ export async function me(u: U) {
   return p
 }
 export async function saveMe(u: U, b: any) {
+  clean(b.displayName, b.headline, b.bio)
   const p = await me(u)
   return prisma.socialProfile.update({ where: { id: p.id }, data: { displayName: t(b.displayName, 80) || p.displayName, bio: t(b.bio, 300) || null, headline: t(b.headline, 100) || null } })
 }
@@ -126,6 +129,7 @@ export async function createPost(u: U, b: any) {
   await me(u)
   const body = t(b.body, 1500)
   if (body.length < 2) throw new SocialError('Escreva algo para publicar.')
+  clean(body)
   if ((await prisma.socialPost.count({ where: { authorId: u.id, createdAt: { gte: day() } } })) >= DAILY_POSTS) throw new SocialError('Limite diário de publicações atingido.', 429)
   return prisma.socialPost.create({ data: { authorId: u.id, body } })
 }
@@ -151,6 +155,7 @@ export async function addComment(u: U, postId: string, b: any) {
   await me(u)
   const body = t(b.body, 500)
   if (!body) throw new SocialError('Escreva o comentário.')
+  clean(body)
   if (!(await prisma.socialPost.findFirst({ where: { id: postId, status: 'ATIVO' }, select: { id: true } }))) throw new SocialError('Publicação não encontrada.', 404)
   return prisma.socialComment.create({ data: { postId, authorId: u.id, body } })
 }

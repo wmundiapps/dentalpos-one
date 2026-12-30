@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
+import { checkCaptcha } from './quickSignupController'
+import { guardSignup, recordSignup, SignupGuardError } from '../lib/signupGuard'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
 // Erro de preenchimento (campo faltando, data invalida...) NAO conta: so contam contas criadas e cartoes recusados.
@@ -51,10 +53,17 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
-    const result = await startTrial(req.body || {}, ip)
+    const b = req.body || {}
+    if (b.site) return res.status(201).json({ ok: true }) // campo escondido preenchido: robô
+    // Rota antiga, sem tela própria: exige o mesmo anti-robô do cadastro rápido.
+    if (!checkCaptcha(b.captchaToken, b.captchaAnswer)) return res.status(400).json({ error: 'Resposta do anti-robô incorreta ou expirada. Tente de novo.', captcha: true })
+    await guardSignup(b.email, ip)
+    const result = await startTrial(b, ip)
+    await recordSignup(result.clinicId, ip, req.get('user-agent'))
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     if (error instanceof SubscriptionError) {
       // Cartao recusado (402) conta; erro de preenchimento (400/409) nao.
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')

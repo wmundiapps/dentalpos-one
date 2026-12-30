@@ -73,7 +73,7 @@ function headers(json = false) {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API}${path}`, { ...init, headers: headers(Boolean(init.body)) });
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error || `Erro HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(body?.error || `Erro HTTP ${response.status}`), { action: body?.action });
   return body as T;
 }
 
@@ -117,7 +117,7 @@ export async function downloadWhatsappSheet(limit: number, segment?: "CLINICA" |
   const response = await fetch(`${API}/prospects/export.xlsx?${query}`, { headers: headers() });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.error || `Erro HTTP ${response.status}`);
+    throw Object.assign(new Error(body?.error || `Erro HTTP ${response.status}`), { action: body?.action });
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
