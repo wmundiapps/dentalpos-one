@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
 import AccessibilityTools from "./components/AccessibilityTools";
+import CookieBanner from "./components/CookieBanner";
 import { AppThemeProvider } from "./contexts/AppThemeContext";
 import { repairLocalStorageText } from "./utils/textEncoding";
 import { reloadOnceForNewVersion } from "./components/AppErrorBoundary";
@@ -51,6 +52,7 @@ createRoot(rootElement).render(
       <AppThemeProvider>
         <App />
         <AccessibilityTools />
+        <CookieBanner />
       </AppThemeProvider>
     </BrowserRouter>
   </StrictMode>,

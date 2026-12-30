@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 import { brDate, brl, checkTrialCode, getCaptcha, getOffer, quickSignup, ticketLogin, type Offer } from "../services/SubscriptionApi";
+import { trackSignup } from "../services/ads";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -85,6 +86,7 @@ export default function SignupTrial() {
     setBusy(true);
     try {
       const r = await quickSignup({ ...form, plano: plan, promoCode: code.trim() || undefined, captchaToken: captcha.token, captchaAnswer: answer });
+      trackSignup();
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       if (r.ticket) { await enterWithTicket(r.ticket); return; }
       window.location.href = appRootUrl();
