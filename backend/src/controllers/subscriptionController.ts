@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
+import { SignupGuardError, confirmarCadastroLegitimo, emitirBilheteCadastro } from '../lib/signupGuard'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
 // Erro de preenchimento (campo faltando, data invalida...) NAO conta: so contam contas criadas e cartoes recusados.
@@ -19,17 +20,23 @@ const countAttempt = (ip: string) => { const l = recent(ip); l.push(Date.now());
 function tooMany(ip: string) { countAttempt(ip); return recent(ip).length > MAX_ATTEMPTS }
 
 export async function offer(_req: Request, res: Response) {
-  return res.json(publicOffer())
+  // formToken: bilhete assinado quando a tela de cadastro abre; o /billing/signup só aceita
+  // depois de alguns segundos e antes de expirar (item 13 do playbook, antirrobô).
+  return res.json({ ...publicOffer(), formToken: emitirBilheteCadastro() })
 }
 
 export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    // Antirrobô: e-mail descartável, domínio sem MX, campo-isca preenchido, formulário preenchido rápido
+    // demais, ou IP que já criou contas demais nas últimas 24h. Nada disso chega a tocar no Asaas.
+    await confirmarCadastroLegitimo({ email: req.body?.email, website: req.body?.website, formToken: req.body?.formToken, ip })
     const result = await startTrial(req.body || {}, ip)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     if (error instanceof SubscriptionError) {
       // Cartao recusado (402) conta; erro de preenchimento (400/409) nao.
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')

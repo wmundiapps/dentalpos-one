@@ -23,6 +23,7 @@ export interface Offer {
   promoUntil: string;
   firstChargeDate: string;
   plans: { key: string; name: string; price: number; promoPrice: number }[];
+  formToken: string;
 }
 
 export interface SignupPayload {
@@ -30,6 +31,10 @@ export interface SignupPayload {
   cro: string; specialty: string; cpfCnpj: string; postalCode: string; addressNumber: string; acceptTerms: boolean;
   birthDate: string; street: string; city: string; state: string;
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
+  // Antirrobô (item 13): "website" é o campo-isca (some da tela, só robô preenche) e "formToken" é o
+  // bilhete emitido junto com a oferta — o servidor só aceita entre alguns segundos e 2h depois de emitido.
+  website?: string;
+  formToken?: string;
 }
 
 export interface SignupResult { cardRegistered?: boolean; clinicId: string; email: string; trialEndsAt: string; firstChargeAmount: number; fullPrice: number; promoCycles: number }

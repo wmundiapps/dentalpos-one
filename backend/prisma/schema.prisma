@@ -3068,6 +3068,19 @@ model PlatformSubscription {
   @@index([asaasSubscriptionId])
 }
 
+// Antirrobô no cadastro público (item 13 do playbook de reaproveitar): registro de cada tentativa de
+// POST /billing/signup, usado para contar quantas contas um mesmo IP criou nas últimas 24h e para
+// auditoria de robôs bloqueados (e-mail descartável, sem MX, campo-isca preenchido, formulário rápido demais).
+model PlatformSignupAttempt {
+  id        String   @id @default(cuid())
+  ip        String
+  email     String
+  outcome   String
+  createdAt DateTime @default(now())
+
+  @@index([ip, outcome, createdAt])
+}
+
 // Indicador profissional: o paciente se identifica, escolhe a cidade e so ali ve os nomes.
 // O contato do profissional nunca e exposto: o aviso vai por mensagem automatica do sistema.
 model ProfessionalListing {

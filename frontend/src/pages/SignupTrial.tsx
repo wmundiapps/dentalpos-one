@@ -25,6 +25,7 @@ export default function SignupTrial() {
   const [plan, setPlan] = useState("BASIC");
   const [form, setForm] = useState({ clinicName: "", firstName: "", lastName: "", phone: "", email: "", password: "", cro: "", specialty: "", cpfCnpj: "", postalCode: "", addressNumber: "", birthDate: "", street: "", city: "", state: "", acceptTerms: false });
   const [password2, setPassword2] = useState("");
+  const [website, setWebsite] = useState(""); // campo-isca: invisível para gente, robô de cadastro preenche
 
   useEffect(() => {
     getOffer().then(setOffer).catch((e) => setError(e instanceof Error ? e.message : "Não foi possível abrir o cadastro.")).finally(() => setLoading(false));
@@ -58,7 +59,7 @@ export default function SignupTrial() {
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     setBusy(true);
     try {
-      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral" });
+      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", website, formToken: offer?.formToken });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
@@ -105,6 +106,18 @@ export default function SignupTrial() {
           </Box>
         )}
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {/* Campo-isca (honeypot): invisível e fora da ordem de tabulação para quem usa a tela; robôs de
+            preenchimento automático costumam preencher todo campo do formulário, inclusive este. */}
+        <TextField
+          label="Não preencha este campo"
+          name="website"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          sx={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0, overflow: "hidden" }}
+        />
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
           <TextField select label="Plano" value={plan} onChange={(e) => setPlan(e.target.value)} sx={{ gridColumn: { md: "1 / -1" } }}>
             {(offer?.plans || []).map((p) => <MenuItem key={p.key} value={p.key}>{p.name} · {offer?.promoActive ? `${brl(p.promoPrice)} (de ${brl(p.price)})` : brl(p.price)} por mês</MenuItem>)}
