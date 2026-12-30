@@ -1,3 +1,5 @@
+import jwt from 'jsonwebtoken'
+import { sendMail } from './followUpService'
 import { promises as dns } from 'dns'
 import { prisma } from '../lib/prisma'
 
@@ -115,4 +117,64 @@ export async function recordSignup(input: { clinicId: string; tenantId: string; 
       metadata: { emailDomain: domainOf(input.email) } as never, ipAddress: countable(input.ip) ? input.ip : null,
     },
   }).catch((e) => console.error('Auditoria do cadastro:', e instanceof Error ? e.message : e))
+}
+
+// ---------- confirmação do e-mail antes do meio de pagamento (item 13 do playbook) ----------
+// Nenhum cliente é criado no Asaas para uma conta nova antes de o e-mail do cadastro ser confirmado.
+// Vale para clínicas criadas a partir de EMAIL_CONFIRM_REQUIRED_FROM (as antigas seguem como estão).
+// Confirmação guardada na flag EMAIL_CONFIRMED (sem tabela nova). O link só sai quando a pessoa tenta
+// cadastrar o cartão ou pagar algo, e é reenviado no máximo a cada 10 minutos.
+
+const CONFIRM_KEY = 'EMAIL_CONFIRMED'
+const CONFIRM_FROM = () => new Date(process.env.EMAIL_CONFIRM_REQUIRED_FROM || '2026-12-30T00:00:00Z')
+const API_PUBLIC = () => (process.env.MARKET_API_URL || 'https://api.completodonto.com.br/api').replace(/\/$/, '')
+const confirmSecret = () => process.env.JWT_SECRET || 'dev-secret'
+
+export class EmailNotConfirmedError extends Error {
+  status = 403
+}
+
+export async function emailConfirmBlock(clinicId: string): Promise<string | null> {
+  const clinic = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { id: true, tenantId: true, email: true, createdAt: true } })
+  if (!clinic || clinic.createdAt < CONFIRM_FROM()) return null
+  const flag = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: CONFIRM_KEY } } })
+  if (flag?.enabled) return null
+  const email = String(clinic.email || '').trim().toLowerCase()
+  if (!email) return 'Confirme o e-mail da conta antes de cadastrar o pagamento. Fale com contato@dentalpos.com.br.'
+  const sentAt = Number((flag?.metadata as { sentAt?: number } | null)?.sentAt || 0)
+  if (Date.now() - sentAt > 10 * 60_000) {
+    const token = jwt.sign({ k: 'confirm-email', c: clinicId, e: email }, confirmSecret(), { expiresIn: '7d' })
+    const link = `${API_PUBLIC()}/billing/confirm-email?t=${encodeURIComponent(token)}`
+    const ok = await sendMail(email, 'Confirme seu e-mail no CompletoDonto', [
+      'Olá,', '',
+      'Para cadastrar a forma de pagamento, confirme que este e-mail é seu abrindo o link abaixo:', link, '',
+      'O link vale por 7 dias. Se não foi você quem criou a conta, ignore esta mensagem.', '',
+      'Equipe CompletoDonto',
+    ].join('\n'))
+    if (ok) await prisma.tenantFeatureFlag.upsert({
+      where: { clinicId_key: { clinicId, key: CONFIRM_KEY } }, update: { metadata: { sentAt: Date.now() } as never },
+      create: { clinicId, tenantId: clinic.tenantId, key: CONFIRM_KEY, enabled: false, rolloutStage: 'GA', metadata: { sentAt: Date.now() } as never },
+    })
+  }
+  return `Antes de cadastrar o pagamento, confirme seu e-mail: enviamos um link para ${email}. Abra o link e tente de novo.`
+}
+
+export async function assertEmailConfirmed(clinicId: string) {
+  const msg = await emailConfirmBlock(clinicId)
+  if (msg) throw new EmailNotConfirmedError(msg)
+}
+
+// Abre pelo link do e-mail. Só confirma se o e-mail da conta ainda for o mesmo do link.
+export async function confirmEmailToken(token: string): Promise<boolean> {
+  try {
+    const p = jwt.verify(String(token || ''), confirmSecret()) as { k?: string; c?: string; e?: string }
+    if (p.k !== 'confirm-email' || !p.c || !p.e) return false
+    const clinic = await prisma.clinic.findUnique({ where: { id: p.c }, select: { tenantId: true, email: true } })
+    if (!clinic || String(clinic.email || '').trim().toLowerCase() !== p.e) return false
+    await prisma.tenantFeatureFlag.upsert({
+      where: { clinicId_key: { clinicId: p.c, key: CONFIRM_KEY } }, update: { enabled: true, metadata: { confirmedAt: new Date().toISOString() } as never },
+      create: { clinicId: p.c, tenantId: clinic.tenantId, key: CONFIRM_KEY, enabled: true, rolloutStage: 'GA', metadata: { confirmedAt: new Date().toISOString() } as never },
+    })
+    return true
+  } catch { return false }
 }

@@ -13,6 +13,18 @@ process.env.ASAAS_WEBHOOK_TOKEN = 'asaas-webhook-token'
 process.env.LEADS_INVITE_HOURS = '0-24'
 process.env.LEADS_INVITE_DAILY_CAP = '2'
 process.env.LEADS_EMAIL_DAILY_CAP = '2'
+process.env.REVAH_SIGNUP_MAX_PER_IP_24H = '1000'
+
+// DNS simulado (sem rede): todo domínio recebe e-mail, menos os que terminam em .naoexiste
+import dns from 'dns'
+dns.promises.resolveMx = (async (domain: string) => {
+  if (domain.endsWith('.naoexiste')) throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' })
+  return [{ exchange: 'mx.' + domain, priority: 10 }]
+}) as typeof dns.promises.resolveMx
+dns.promises.resolve4 = (async (domain: string) => {
+  if (domain.endsWith('.naoexiste')) throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' })
+  return ['127.0.0.1']
+}) as typeof dns.promises.resolve4
 
 // Asaas simulado (sem rede).
 const realFetch = globalThis.fetch
@@ -45,10 +57,17 @@ before(async () => {
   processDueJobs = (await import('../src/services/jobs')).processDueJobs
 })
 
-async function register(email: string, extra: Record<string, unknown> = {}) {
-  const res = await request(app).post('/auth/register').send({ name: 'Dono', email, password: 'senha-forte-1', company: 'Empresa ' + email, ...extra })
+// Bilhete do formulário emitido 5 s atrás (o cadastro só vale de 3 s a 2 h depois de a tela abrir)
+async function formToken() {
+  return (await import('../src/lib/signupGuard')).issueFormToken(Date.now() - 5000)
+}
+
+async function register(email: string, extra: Record<string, unknown> = {}, { confirmEmail = true } = {}) {
+  const res = await request(app).post('/auth/register').send({ name: 'Dono', email, password: 'senha-forte-1', company: 'Empresa ' + email, formToken: await formToken(), ...extra })
   assert.equal(res.status, 201, JSON.stringify(res.body))
-  return res.body as { token: string; tenant: { id: string } }
+  // As contas dos testes já confirmam o e-mail (o teste "antirrobô" abaixo confere o bloqueio sem confirmação)
+  if (confirmEmail) await prisma.auditLog.create({ data: { tenantId: res.body.tenant.id, userId: res.body.user.id, action: 'EMAIL_CONFIRMED' } })
+  return res.body as { token: string; tenant: { id: string }; user: { id: string; email: string } }
 }
 
 const auth = (t: string) => ({ Authorization: `Bearer ${t}` })
@@ -470,4 +489,50 @@ test('e-mail para contatos da captação: limite diário por cliente, o resto va
   assert.equal(waiting.length, 1)
   assert.ok(waiting[0].runAt.getTime() > Date.now() + 60 * 60_000, 'remarcado para o dia seguinte')
   assert.match(waiting[0].lastError, /Limite diário/)
+})
+
+test('antirrobô no cadastro: e-mail, campo-isca, bilhete, limite por IP e e-mail confirmado antes do pagamento', async () => {
+  // IPs de documentação (RFC 5737), para não somar no limite geral de tentativas do localhost
+  const send = async (body: Record<string, unknown>, ip = '203.0.113.7') =>
+    request(app).post('/auth/register').set('X-Forwarded-For', ip).send({ name: 'Robô', password: 'senha-forte-1', company: 'Empresa Robô', ...body })
+  // e-mail descartável, do próprio sistema e domínio que não existe
+  assert.equal((await send({ email: 'x@yopmail.com', formToken: await formToken() })).status, 400)
+  assert.equal((await send({ email: 'x@guerrillamail.com', formToken: await formToken() })).status, 400)
+  assert.equal((await send({ email: 'equipe@revah.com.br', formToken: await formToken() })).status, 400)
+  assert.equal((await send({ email: 'x@dominio.naoexiste', formToken: await formToken() })).status, 400)
+  // sem bilhete, bilhete novo demais e bilhete falso
+  assert.equal((await send({ email: 'semtoken@revah.test' })).status, 400)
+  const { issueFormToken } = await import('../src/lib/signupGuard')
+  assert.equal((await send({ email: 'rapido@revah.test', formToken: issueFormToken() })).status, 400)
+  assert.equal((await send({ email: 'velho@revah.test', formToken: issueFormToken(Date.now() - 3 * 60 * 60_000) })).status, 400)
+  assert.equal((await send({ email: 'falso@revah.test', formToken: `${Date.now() - 5000}.${'a'.repeat(43)}` })).status, 400)
+  // campo-isca preenchido: responde 201 mas não cria nada
+  const isca = await send({ email: 'isca@revah.test', formToken: await formToken(), website: 'http://spam' })
+  assert.equal(isca.status, 201)
+  assert.equal(await prisma.user.count({ where: { email: 'isca@revah.test' } }), 0)
+  // limite por IP: com limite 1 e um cadastro já feito deste IP hoje, o próximo é recusado
+  process.env.REVAH_SIGNUP_MAX_PER_IP_24H = '1'
+  try {
+    assert.equal((await send({ email: 'ip-um@revah.test', formToken: await formToken() }, '203.0.113.9')).status, 201)
+    const second = await send({ email: 'ip-dois@revah.test', formToken: await formToken() }, '203.0.113.9')
+    assert.equal(second.status, 429, JSON.stringify(second.body))
+  } finally {
+    process.env.REVAH_SIGNUP_MAX_PER_IP_24H = '1000'
+  }
+  // pagamento: sem e-mail confirmado não cria cliente no Asaas
+  const reg = await send({ email: 'confirmar@revah.test', phone: '44999998877', formToken: await formToken() }, '198.51.100.4')
+  assert.equal(reg.status, 201, JSON.stringify(reg.body))
+  const s = reg.body as { token: string; tenant: { id: string }; user: { id: string; email: string } }
+  const before = asaasCalls.filter((c) => c.url.endsWith('/customers')).length
+  const blocked = await request(app).post('/billing/checkout').set(auth(s.token)).send({ plan: 'START', provider: 'ASAAS', cpfCnpj: '52998224725' })
+  assert.equal(blocked.status, 403, JSON.stringify(blocked.body))
+  assert.equal(blocked.body.code, 'EMAIL_NOT_CONFIRMED')
+  assert.equal(asaasCalls.filter((c) => c.url.endsWith('/customers')).length, before)
+  // link do e-mail confirma; depois disso o cliente é criado
+  const { confirmToken } = await import('../src/lib/signupGuard')
+  assert.equal((await request(app).get('/auth/confirm-email').query({ t: confirmToken(s.tenant.id, s.user.id, 'outro@revah.test') })).status, 400)
+  assert.equal((await request(app).get('/auth/confirm-email').query({ t: confirmToken(s.tenant.id, s.user.id, s.user.email) })).status, 200)
+  const ok = await request(app).post('/billing/checkout').set(auth(s.token)).send({ plan: 'START', provider: 'ASAAS', cpfCnpj: '52998224725' })
+  assert.notEqual(ok.status, 403, JSON.stringify(ok.body))
+  assert.equal(asaasCalls.filter((c) => c.url.endsWith('/customers')).length, before + 1)
 })

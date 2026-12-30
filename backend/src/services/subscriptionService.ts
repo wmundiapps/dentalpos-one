@@ -7,7 +7,7 @@ import { hashPassword } from './userService'
 import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
-import { recordSignup, signupBlock } from './signupGuardService'
+import { emailConfirmBlock, recordSignup, signupBlock } from './signupGuardService'
 import { decryptSecret, encryptSecret } from './secretVault'
 
 // Assinatura da clinica com a WMundi (mensalidade do CompletoDonto).
@@ -234,6 +234,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   // Antirrobô (playbook do ClubeFaz, item 13): e-mail descartável/do próprio sistema/sem MX e limite de contas por IP em 24 h
   const blocked = await signupBlock(email, remoteIp)
   if (blocked) throw new SubscriptionError(blocked.message, blocked.status)
+  // Antirrobô: nada vai ao Asaas antes de o e-mail ser confirmado. O cartão é cadastrado depois, em Minha assinatura.
+  if (hasCard) throw new SubscriptionError('Crie a conta sem cartão. O cartão é cadastrado depois em Configurações > Minha assinatura, após confirmar o e-mail.')
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
   const sameDoc = quick ? [] : await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
@@ -532,6 +534,8 @@ export async function addCardToTrial(clinicId: string, input: AddCardInput, remo
   const firstDue = trialRunning ? sub.trialEndsAt : new Date(now.getTime() + DAY_MS)
   const discounted = sub.promoCycles > 0 && sub.cyclesPaid < sub.promoCycles
   const value = discounted ? Number(sub.promoPrice) : Number(sub.fullPrice)
+  const notConfirmed = await emailConfirmBlock(clinicId)
+  if (notConfirmed) throw new SubscriptionError(notConfirmed, 403)
   let asaasSubscriptionId: string | null = null
   try {
     const customer = await ensureCustomer(clinicId)

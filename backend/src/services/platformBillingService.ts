@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto"
 import { prisma } from "../lib/prisma"
 import { credit, type CreditKind } from "./creditService"
+import { assertEmailConfirmed } from "./signupGuardService"
 
 // Cobranca da PROPRIA WMundi (pacotes de credito e assinatura), com a chave da plataforma.
 // Nao confundir com a cobranca que a clinica faz ao paciente (paymentAdapterService).
@@ -33,6 +34,8 @@ export async function ensureCustomer(clinicId: string) {
   if (!clinic) throw new Error("Clinica nao encontrada.")
   const found = await call(`/customers?externalReference=${encodeURIComponent(clinic.id)}`)
   if (found?.data?.[0]?.id) return found.data[0].id as string
+  // Antirrobô: conta nova só vira cliente no Asaas depois de confirmar o e-mail
+  await assertEmailConfirmed(clinicId)
   const created = await call("/customers", {
     method: "POST",
     body: JSON.stringify({ name: clinic.name, email: clinic.email, mobilePhone: digits(clinic.phone), cpfCnpj: digits(clinic.cnpj), externalReference: clinic.id }),
