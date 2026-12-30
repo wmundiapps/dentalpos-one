@@ -1078,6 +1078,7 @@ model AuditLog {
   @@index([tenantId])
   @@index([entityType, entityId])
   @@index([actorId])
+  @@index([action, ipAddress, createdAt])
 }
 
 model RefreshToken {

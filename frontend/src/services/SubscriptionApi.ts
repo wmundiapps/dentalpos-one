@@ -6,12 +6,17 @@ function authHeaders(json = false) {
   return { Authorization: `Bearer ${token}`, ...(clinicId ? { "X-Clinic-ID": clinicId } : {}), ...(json ? { "Content-Type": "application/json" } : {}) };
 }
 
+export class ApiActionError extends Error {
+  action: { to: string; label: string } | null;
+  constructor(message: string, action: { to: string; label: string } | null) { super(message); this.action = action; }
+}
+
 async function call<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
   const json = init.body !== undefined;
   const headers = init.auth ? authHeaders(json) : json ? { "Content-Type": "application/json" } : undefined;
   const r = await fetch(`${API}${path}`, { method: init.method || "GET", headers, body: json ? JSON.stringify(init.body) : undefined });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d?.error || `Erro ${r.status}`);
+  if (!r.ok) throw new ApiActionError(d?.error || `Erro ${r.status}`, d?.to && d?.label ? { to: String(d.to), label: String(d.label) } : null);
   return d as T;
 }
 

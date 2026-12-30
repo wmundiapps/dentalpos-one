@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express'
+import { SignupGuardError, assertAcceptableEmail, assertIpQuota, recordSignup } from '../lib/signupGuard'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
 
@@ -51,10 +52,15 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    if ((req.body || {}).site) return res.status(201).json({ ok: true }) // campo escondido preenchido: robô
+    await assertIpQuota(ip)
+    await assertAcceptableEmail(String((req.body || {}).email || ''))
     const result = await startTrial(req.body || {}, ip)
+    await recordSignup(result.clinicId, ip, 'legado', req.get('user-agent') || undefined)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     if (error instanceof SubscriptionError) {
       // Cartao recusado (402) conta; erro de preenchimento (400/409) nao.
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')

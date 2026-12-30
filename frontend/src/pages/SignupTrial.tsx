@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
-import { brDate, brl, checkTrialCode, getCaptcha, getOffer, quickSignup, ticketLogin, type Offer } from "../services/SubscriptionApi";
+import { ApiActionError, brDate, brl, checkTrialCode, getCaptcha, getOffer, quickSignup, ticketLogin, type Offer } from "../services/SubscriptionApi";
+import ActionAlert, { type ActionTarget } from "../components/ActionAlert";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -34,6 +35,7 @@ export default function SignupTrial() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorAction, setErrorAction] = useState<ActionTarget | null>(null);
   const [plan, setPlan] = useState("BASIC");
   const [form, setForm] = useState({ nome: "", email: "", zap: "", cro: "", uf: "", cidade: "", clinica: "", password: "", site: "", acceptTerms: false });
   const [password2, setPassword2] = useState("");
@@ -80,6 +82,7 @@ export default function SignupTrial() {
 
   async function submit() {
     setError("");
+    setErrorAction(null);
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     if (!captcha) { setError("Não foi possível carregar a verificação anti-robô. Atualize a página."); return; }
     setBusy(true);
@@ -90,6 +93,7 @@ export default function SignupTrial() {
       window.location.href = appRootUrl();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro.");
+      setErrorAction(e instanceof ApiActionError ? e.action : null);
       loadCaptcha();
     } finally {
       setBusy(false);
@@ -118,7 +122,7 @@ export default function SignupTrial() {
             </Box>
           </Box>
         )}
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <ActionAlert message={error} action={errorAction} />}
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
           <TextField select label="Plano" value={plan} onChange={(e) => setPlan(e.target.value)} sx={{ gridColumn: { md: "1 / -1" } }}>
             {(offer?.plans || []).map((p) => <MenuItem key={p.key} value={p.key}>{p.name} · {offer?.promoActive ? `${brl(p.promoPrice)} (de ${brl(p.price)})` : brl(p.price)} por mês</MenuItem>)}
