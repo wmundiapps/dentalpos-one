@@ -1,3 +1,4 @@
+import { SignupGuardError, guardSignup, recordSignup } from '../lib/signupGuard'
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
@@ -51,7 +52,12 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    // Cadastro público não envia cartão ao meio de pagamento: o cartão entra depois, já dentro do sistema.
+    const card = req.body?.card || {}
+    if (card.number || card.holderName || card.ccv) return res.status(400).json({ error: 'Crie a conta sem cartão. O cartão é cadastrado depois, em Configurações > Minha assinatura.' })
+    await guardSignup(req, req.body?.email)
     const result = await startTrial(req.body || {}, ip)
+    await recordSignup(req, result.clinicId)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
@@ -60,6 +66,7 @@ export async function signup(req: Request, res: Response) {
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')
       return res.status(error.status).json({ error: error.message })
     }
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     console.error('Erro no cadastro com teste de 30 dias:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível concluir o cadastro agora. Tente de novo em instantes.' })
   }

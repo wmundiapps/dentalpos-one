@@ -5,6 +5,7 @@ import EmojiObjectsIcon from "@mui/icons-material/EmojiObjects";
 import BrandName from "./BrandName";
 import FeedbackDialog from "./FeedbackDialog";
 import { appConfig } from "../config/app";
+import { adsEnabled, openCookieChoice } from "../utils/ads";
 
 export default function Footer() {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,7 @@ export default function Footer() {
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Button size="small" startIcon={<EmojiObjectsIcon />} onClick={() => setOpen(true)} sx={{ fontWeight: 800, color: "#E07B2E" }}>Caixinha de sugestões</Button>
+        {adsEnabled() && <Button size="small" onClick={openCookieChoice}>Cookies</Button>}
         <Chip size="small" label={appConfig.version} color="primary" variant="outlined" />
       </Box>
       <FeedbackDialog open={open} onClose={() => setOpen(false)} />

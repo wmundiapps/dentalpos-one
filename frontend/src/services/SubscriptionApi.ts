@@ -11,7 +11,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; au
   const headers = init.auth ? authHeaders(json) : json ? { "Content-Type": "application/json" } : undefined;
   const r = await fetch(`${API}${path}`, { method: init.method || "GET", headers, body: json ? JSON.stringify(init.body) : undefined });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d?.error || `Erro ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(d?.error || `Erro ${r.status}`), { action: d?.action });
   return d as T;
 }
 

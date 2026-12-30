@@ -1,3 +1,4 @@
+import { hasOffensiveText } from '../lib/contentFilter'
 import { prisma } from '../lib/prisma'
 
 // Rede acadêmica (decisão do Robson, 24/12/2026): perfis, convites (enviar, aceitar, recusar), bloqueio silencioso,
@@ -10,6 +11,7 @@ export class SocialError extends Error { constructor(message: string, public sta
 type U = { id: string; clinicId: string; tenantId: string; email: string }
 const t = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max)
 const DAILY_POSTS = 30
+const clean = (v: string) => { if (hasOffensiveText(v)) throw new SocialError('O texto tem palavra imprópria. Revise e tente de novo.') }
 const day = () => new Date(Date.now() - 24 * 3600000)
 
 async function slug(base: string) {
@@ -126,6 +128,7 @@ export async function createPost(u: U, b: any) {
   await me(u)
   const body = t(b.body, 1500)
   if (body.length < 2) throw new SocialError('Escreva algo para publicar.')
+  clean(body)
   if ((await prisma.socialPost.count({ where: { authorId: u.id, createdAt: { gte: day() } } })) >= DAILY_POSTS) throw new SocialError('Limite diário de publicações atingido.', 429)
   return prisma.socialPost.create({ data: { authorId: u.id, body } })
 }
@@ -151,6 +154,7 @@ export async function addComment(u: U, postId: string, b: any) {
   await me(u)
   const body = t(b.body, 500)
   if (!body) throw new SocialError('Escreva o comentário.')
+  clean(body)
   if (!(await prisma.socialPost.findFirst({ where: { id: postId, status: 'ATIVO' }, select: { id: true } }))) throw new SocialError('Publicação não encontrada.', 404)
   return prisma.socialComment.create({ data: { postId, authorId: u.id, body } })
 }

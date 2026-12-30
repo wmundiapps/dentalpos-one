@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
 import AccessibilityTools from "./components/AccessibilityTools";
+import CookieBanner from "./components/CookieBanner";
+import { startAds } from "./utils/ads";
 import { AppThemeProvider } from "./contexts/AppThemeContext";
 import { repairLocalStorageText } from "./utils/textEncoding";
 import { reloadOnceForNewVersion } from "./components/AppErrorBoundary";
@@ -45,11 +47,14 @@ if (!rootElement) {
   throw new Error("Elemento root nÃ£o encontrado.");
 }
 
+startAds();
+
 createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
       <AppThemeProvider>
         <App />
+        <CookieBanner />
         <AccessibilityTools />
       </AppThemeProvider>
     </BrowserRouter>

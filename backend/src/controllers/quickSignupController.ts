@@ -7,6 +7,7 @@ import { prisma } from '../lib/prisma'
 import { SubscriptionError, startTrial } from '../services/subscriptionService'
 import { finishLogin, jwtSecret } from './authController'
 import { getDemoAccess } from '../services/demoAccessService'
+import { SignupGuardError, guardSignup, recordSignup } from '../lib/signupGuard'
 
 // Cadastro rápido (22/12/2026): um formulário só, na landing ou em /cadastro. Cria a conta, libera o teste e já entra no sistema.
 // Travas: conferência do CRO (formato + UF + um CRO por conta), anti-robô (conta assinada pelo servidor + campo escondido + tempo mínimo) e limite por IP.
@@ -64,8 +65,9 @@ export async function quickSignup(req: Request, res: Response) {
     const croText = `${cro.uf}-${cro.num}`
     // Um CRO por conta: quem já tem teste ou assinatura entra pela conta que já existe.
     const same = await prisma.doctor.findFirst({ where: { croState: cro.uf, cro: { in: [croText, cro.num, `CRO-${croText}`] }, isActive: true }, select: { id: true } })
-    if (same) return res.status(409).json({ error: 'Este CRO já possui acesso ao CompletoDonto. Entre com a conta que você já criou (ou use "esqueci a senha").' })
+    if (same) return res.status(409).json({ error: 'Este CRO já possui acesso ao CompletoDonto. Entre com a conta que você já criou (ou use "esqueci a senha").', action: { to: '/', label: 'Entrar' } })
 
+    await guardSignup(req, b.email)
     recent(ip).push(Date.now())
     const first = full[0]
     const last = full.slice(1).join(' ')
@@ -75,11 +77,12 @@ export async function quickSignup(req: Request, res: Response) {
       phone: b.zap || b.phone, email: login, password: b.password, cro: croText, croState: cro.uf, state: cro.uf, city: text(b.cidade) || 'Não informada',
       specialty: b.specialty, promoCode: b.promoCode, acceptTerms: b.acceptTerms === true,
     }, ip)
+    await recordSignup(req, result.clinicId)
     const user = await prisma.user.findFirst({ where: { clinicId: result.clinicId, email: login }, select: { id: true } })
     const ticket = user ? jwt.sign({ k: 'signup', u: user.id }, jwtSecret(), { expiresIn: '5m' }) : null
     return res.status(201).json({ ...result, ticket })
   } catch (error) {
-    if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
+    if (error instanceof SubscriptionError || error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     console.error('Cadastro rápido:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível concluir o cadastro agora. Tente de novo em instantes.' })
   }
@@ -122,7 +125,8 @@ export async function instantSignup(req: Request, res: Response) {
     if (cidade.length < 2) return res.status(400).json({ error: 'Informe sua cidade.' })
     const croText = `${cro.uf}-${cro.num}`
     const same = await prisma.doctor.findFirst({ where: { croState: cro.uf, cro: { in: [croText, cro.num, `CRO-${croText}`] }, isActive: true }, select: { id: true } })
-    if (same) return res.status(409).json({ error: 'Este CRO já possui acesso ao CompletoDonto. Entre com a conta que você já criou (ou use "esqueci a senha").' })
+    if (same) return res.status(409).json({ error: 'Este CRO já possui acesso ao CompletoDonto. Entre com a conta que você já criou (ou use "esqueci a senha").', action: { to: '/', label: 'Entrar' } })
+    await guardSignup(req, email)
     recent(ip).push(Date.now())
     // guarda o lead antes de tudo: mesmo que a criação da conta falhe, a equipe tem nome e WhatsApp
     await prisma.$executeRaw`insert into landing_lead (origem, perfil, nome, email, whatsapp, cidade, cro, utm_source, utm_campaign, status) values ('cadastro-instantaneo', 'Profissional', ${text(b.nome, 120)}, ${email}, ${zap}, ${cidade}, ${croText}, ${text(b.utm_source, 60)}, ${text(b.utm_campaign, 80)}, 'novo')`.catch((e) => console.error('landing_lead:', e instanceof Error ? e.message : e))
@@ -132,6 +136,7 @@ export async function instantSignup(req: Request, res: Response) {
       quick: true, instant: true, plan: 'BASIC', clinicName: `Consultório de ${first}`, firstName: first, lastName: last,
       phone: zap, email, password: randomBytes(18).toString('base64url'), cro: croText, croState: cro.uf, state: cro.uf, city: cidade, acceptTerms: true, promoCode: b.cupom,
     }, ip)
+    await recordSignup(req, result.clinicId)
     const user = await prisma.user.findFirst({ where: { clinicId: result.clinicId, email }, select: { id: true, tenantId: true } })
     if (user) await prisma.tenantFeatureFlag.upsert({
       where: { clinicId_key: { clinicId: result.clinicId, key: SETUP_KEY } }, update: { enabled: true },
@@ -140,7 +145,7 @@ export async function instantSignup(req: Request, res: Response) {
     const ticket = user ? jwt.sign({ k: 'signup', u: user.id }, jwtSecret(), { expiresIn: '10m' }) : null
     return res.status(201).json({ ...result, ticket })
   } catch (error) {
-    if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
+    if (error instanceof SubscriptionError || error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     console.error('Cadastro instantâneo:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível abrir o sistema agora. Tente de novo em instantes.' })
   }
