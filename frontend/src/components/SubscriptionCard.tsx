@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Paper, TextField, Typography } from "@mui/material";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import { addMyCard, brDate, brl, cancelMySubscription, getMySubscription, reactivateMySubscription, type SubscriptionView } from "../services/SubscriptionApi";
+import { addMyCard, brDate, brl, cancelMySubscription, getMySubscription, reactivateMySubscription, resendEmailConfirmation, type SubscriptionView } from "../services/SubscriptionApi";
 
 // Minha assinatura: mostra o teste, a próxima cobrança e deixa cancelar a qualquer momento (sem fidelidade).
 export default function SubscriptionCard() {
@@ -69,6 +69,11 @@ export default function SubscriptionCard() {
           {sub.pastDue && (
             <Alert severity="error" sx={{ mb: 2 }} action={sub.overdue?.invoiceUrl ? <Button color="inherit" size="small" href={sub.overdue.invoiceUrl} target="_blank" rel="noreferrer">Pagar agora</Button> : undefined}>
               Mensalidade em atraso{sub.overdue ? ` (${brl(sub.overdue.total)})` : ""}. Não conseguimos cobrar no cartão final {sub.cardLast4}. Regularize para manter a assinatura em dia.
+            </Alert>
+          )}
+          {sub.emailConfirmed === false && (
+            <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" size="small" disabled={busy} onClick={async () => { setBusy(true); setError(""); try { await resendEmailConfirmation(); setError("Enviamos um novo link para o seu e-mail."); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível reenviar agora."); } finally { setBusy(false); } }}>Reenviar link</Button>}>
+              Confirme seu e-mail para poder cadastrar o cartão. Enviamos um link para a sua caixa de entrada (veja também o spam).
             </Alert>
           )}
           {trial && sub.noCardTrial && (

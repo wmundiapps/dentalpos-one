@@ -8,6 +8,7 @@ import { useVersao } from "./mobile/useDevice";
 import Login from "./pages/Login";
 import PublicBooking from "./pages/PublicBooking";
 import SignupTrial from "./pages/SignupTrial";
+import ConfirmEmail from "./pages/ConfirmEmail";
 import ProfessionalFinder from "./pages/ProfessionalFinder";
 import TalkToUs from "./pages/TalkToUs";
 import Privacy from "./pages/Privacy";
@@ -120,6 +121,10 @@ export default function App() {
 
   if (appPath === "/demo" || appPath === "/experience" || appPath === "/cadastro") {
     return <SignupTrial />;
+  }
+
+  if (appPath === "/confirmar-email") {
+    return <ConfirmEmail />;
   }
 
   if (appPath === "/privacidade") {

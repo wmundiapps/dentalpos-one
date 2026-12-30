@@ -29,6 +29,8 @@ export interface SignupPayload {
   plan: string; clinicName: string; firstName: string; lastName: string; phone: string; email: string; password: string;
   cro: string; specialty: string; cpfCnpj: string; postalCode: string; addressNumber: string; acceptTerms: boolean;
   birthDate: string; street: string; city: string; state: string; promoCode?: string;
+  // Antirrobo: bilhete assinado do formulário e campo-isca (deve ir vazio).
+  formToken?: string; website?: string;
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
 }
 
@@ -39,7 +41,7 @@ export interface SubscriptionView {
   exists: boolean; status?: string; planName?: string; trialEndsAt?: string; trialDaysLeft?: number; nextChargeAmount?: number;
   fullPrice?: number; promoCyclesLeft?: number; cardBrand?: string | null; cardLast4?: string | null; canceled?: boolean;
   accessUntil?: string | null; pastDue?: boolean;
-  overdue?: { total: number; invoiceUrl: string | null } | null; readOnly?: boolean; hasCard?: boolean; noCardTrial?: boolean; trialExpired?: boolean; hasSavedCard?: boolean; debtAtCancel?: number;
+  overdue?: { total: number; invoiceUrl: string | null } | null; readOnly?: boolean; hasCard?: boolean; noCardTrial?: boolean; trialExpired?: boolean; hasSavedCard?: boolean; debtAtCancel?: number; emailConfirmed?: boolean;
 }
 
 export interface ReactivatePayload {
@@ -48,6 +50,9 @@ export interface ReactivatePayload {
 }
 
 export const getOffer = () => call<Offer>("/billing/offer");
+export const getFormToken = () => call<{ token: string }>("/billing/form-token");
+export const confirmEmailLink = (token: string) => call<{ confirmed: boolean }>("/billing/confirm-email", { method: "POST", body: { token } });
+export const resendEmailConfirmation = () => call<{ sent?: boolean; alreadyConfirmed?: boolean }>("/billing/subscription/resend-confirmation", { method: "POST", body: {}, auth: true });
 export const signupTrial = (body: SignupPayload) => call<SignupResult>("/billing/signup", { method: "POST", body });
 export const getMySubscription = () => call<SubscriptionView>("/billing/subscription", { auth: true });
 export const cancelMySubscription = () => call<SubscriptionView>("/billing/subscription/cancel", { method: "POST", body: {}, auth: true });

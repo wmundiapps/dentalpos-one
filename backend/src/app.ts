@@ -97,6 +97,8 @@ app.use('/api/auth/password-reset/request', authLimiter)
 app.use('/api/auth/password-reset/confirm', authLimiter)
 app.use('/api/auth/register', authLimiter)
 app.use('/api/demo/register', authLimiter)
+app.use('/api/billing/signup', authLimiter)
+app.use('/api/billing/confirm-email', authLimiter)
 app.use('/api', apiLimiter)
 
 app.get('/health', (_req, res) => {

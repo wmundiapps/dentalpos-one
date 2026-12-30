@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
-import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
+import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, resendEmailConfirmation, startTrial } from '../services/subscriptionService'
+import { SignupBlockedError, confirmEmail, guardSignup, issueFormToken } from '../lib/signupGuard'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
 // Erro de preenchimento (campo faltando, data invalida...) NAO conta: so contam contas criadas e cartoes recusados.
@@ -37,10 +38,16 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    // Antirrobo (playbook item 13): e-mail descartavel/do sistema, MX, campo-isca, bilhete do formulario e limite por IP.
+    await guardSignup({ email: String(req.body?.email || ''), website: req.body?.website, formToken: req.body?.formToken, ip })
     const result = await startTrial(req.body || {}, ip)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
+    if (error instanceof SignupBlockedError) {
+      console.warn('[antirrobo] cadastro barrado:', error.status, req.ip)
+      return res.status(error.status).json({ error: error.message })
+    }
     if (error instanceof SubscriptionError) {
       // Cartao recusado (402) conta; erro de preenchimento (400/409) nao.
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')
@@ -95,5 +102,39 @@ export async function addCard(req: AuthRequest, res: Response) {
     if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
     console.error('Erro ao cadastrar cartão no teste:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível cadastrar o cartão agora.' })
+  }
+}
+
+// Bilhete assinado do formulario de cadastro (so vale 3 s a 2 h depois de emitido).
+export async function formToken(_req: Request, res: Response) {
+  try {
+    return res.json({ token: issueFormToken() })
+  } catch {
+    return res.status(500).json({ error: 'Não foi possível abrir o formulário agora.' })
+  }
+}
+
+// Link do e-mail de confirmacao (publico: o token assinado e a prova).
+export async function confirmEmailLink(req: Request, res: Response) {
+  try {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown'
+    if (tooMany(`cf:${ip}`)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    await confirmEmail(req.body?.token, ip, String(req.headers['user-agent'] || '').slice(0, 300))
+    return res.json({ confirmed: true })
+  } catch (error) {
+    if (error instanceof SignupBlockedError) return res.status(error.status).json({ error: error.message })
+    console.error('Erro ao confirmar e-mail:', error instanceof Error ? error.message : 'erro')
+    return res.status(500).json({ error: 'Não foi possível confirmar agora.' })
+  }
+}
+
+export async function resendConfirmation(req: AuthRequest, res: Response) {
+  try {
+    if (req.user!.role !== 'ADMIN') return res.status(403).json({ error: 'Só o administrador da clínica pode pedir o link.' })
+    return res.json(await resendEmailConfirmation(req.user!.clinicId))
+  } catch (error) {
+    if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
+    console.error('Erro ao reenviar confirmação:', error instanceof Error ? error.message : 'erro')
+    return res.status(500).json({ error: 'Não foi possível reenviar agora.' })
   }
 }

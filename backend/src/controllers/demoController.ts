@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto'
 import type { Request, Response } from 'express'
 import { prisma } from '../lib/prisma'
 import { hashPassword } from '../services/userService'
+import { SignupBlockedError, guardSignup } from '../lib/signupGuard'
+import { writeAudit } from '../services/auditService'
 import { createStarterClinic } from '../services/clinicProvisionService'
 import { dispatchRevah } from '../services/revahProviderService'
 import {
@@ -80,6 +82,10 @@ export async function register(req: Request, res: Response) {
       })
     }
 
+    // Antirrobo (playbook item 13).
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown'
+    await guardSignup({ email, website: req.body?.website, formToken: req.body?.formToken, ip: clientIp })
+
     const duplicate = await prisma.user.findFirst({
       where: { email, isActive: true },
       select: { id: true },
@@ -118,6 +124,8 @@ export async function register(req: Request, res: Response) {
         demoMetadata: metadata,
       }),
     )
+
+    await writeAudit({ clinicId: created.clinicId, tenantId, module: 'signup', action: 'DEMO_STARTED', entityType: 'Clinic', entityId: created.clinicId, summary: 'Demonstração iniciada', metadata: { emailDomain: email.split('@')[1] || null }, ipAddress: clientIp }).catch(() => undefined)
 
     const demo = await getDemoAccess(created.clinicId)
 
@@ -183,6 +191,10 @@ export async function register(req: Request, res: Response) {
         'Demo criada com sucesso. Guarde o ID da clínica, o e-mail e a senha escolhida.',
     })
   } catch (error) {
+    if (error instanceof SignupBlockedError) {
+      console.warn('[antirrobo] demonstração barrada:', error.status, req.ip)
+      return res.status(error.status).json({ error: error.message })
+    }
     console.error('Erro ao provisionar demonstração:', error)
     return res.status(500).json({
       error: 'Não foi possível criar a demonstração neste momento.',

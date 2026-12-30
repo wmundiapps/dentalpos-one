@@ -19,6 +19,9 @@ import {
   publicBookingUrl,
 } from "../services/DemoAccess";
 
+import HoneypotField from "../components/HoneypotField";
+import { getFormToken } from "../services/SubscriptionApi";
+
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 interface DemoConfig {
@@ -78,7 +81,11 @@ export default function DemoLanding() {
     acceptTerms: false,
   });
 
+  const [formToken, setFormToken] = useState("");
+  const [website, setWebsite] = useState(""); // campo-isca antirrobô
+
   useEffect(() => {
+    getFormToken().then((r) => setFormToken(r.token)).catch(() => undefined);
     fetch(`${API}/demo/config`)
       .then(async (response) => {
         const body = await response.json();
@@ -110,7 +117,7 @@ export default function DemoLanding() {
       const response = await fetch(`${API}/demo/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, formToken, website }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body?.error || "Não foi possível criar a demonstração.");
@@ -271,7 +278,8 @@ export default function DemoLanding() {
           <>
             <Divider sx={{ my: 4 }} />
 
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2, position: "relative" }}>
+              <HoneypotField value={website} onChange={setWebsite} />
               <TextField
                 label="Nome da clínica"
                 value={form.clinicName}

@@ -6,6 +6,8 @@ import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { decryptSecret, encryptSecret } from './secretVault'
+import { isEmailConfirmed, issueEmailConfirmToken } from '../lib/signupGuard'
+import { writeAudit } from './auditService'
 
 // Assinatura da clinica com a WMundi (mensalidade do DentalPos).
 // Regra: 30 dias de teste com cartao cadastrado, depois cobranca mensal automatica com 50% de desconto
@@ -180,7 +182,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular da assinatura.')
   if (postalCode.length !== 8 || !addressNumber) throw new SubscriptionError('Informe o CEP e o número do endereço de cobrança.')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
-  const hasCard = Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  // Antirrobo: nada vai ao meio de pagamento antes do e-mail confirmado. Por padrao o cartao NAO e aceito no cadastro
+  // (o cartao entra depois, em Configuracoes > Minha assinatura, com e-mail confirmado). SIGNUP_ALLOW_CARD=1 reativa o caminho antigo.
+  const hasCard = process.env.SIGNUP_ALLOW_CARD === '1' && Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -235,6 +239,10 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     return starter
   })
 
+  // Auditoria do cadastro: alimenta o limite por IP (antirrobo) e e a prova caso seja preciso investigar.
+  await writeAudit({ clinicId: created.clinicId, tenantId, module: 'signup', action: 'TRIAL_STARTED', entityType: 'Clinic', entityId: created.clinicId, summary: 'Teste gratuito iniciado', metadata: { emailDomain: email.split('@')[1] || null, plan: plan.key }, ipAddress: remoteIp }).catch(() => undefined)
+  const confirmLink = `https://app.dentalpos.com.br/confirmar-email?token=${issueEmailConfirmToken(created.clinicId, email)}`
+
   // Sem cartao: o teste ja comeca liberado. O cartao e cadastrado depois, em Configuracoes > Minha assinatura.
   if (!hasCard) {
     await sendMailWithSubject(
@@ -250,6 +258,10 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
         'Senha: a que você cadastrou agora',
         '',
         `Seu acesso grátis vai até ${brDate(trialEndsAt)}.`,
+        '',
+        'Confirme seu e-mail (necessário para cadastrar o cartão):',
+        confirmLink,
+        '',
         `Para continuar depois do teste, cadastre o cartão em Configurações > Minha assinatura. Nada é cobrado antes de ${brDate(trialEndsAt)}: ${chargeLine(promoPrice, plan.price, promoCycles)}.`,
         'Sem fidelidade: você pode cancelar a qualquer momento. Vamos avisar por e-mail durante o teste.',
         SIGN,
@@ -378,6 +390,7 @@ export async function getSubscriptionView(clinicId: string) {
     readOnly: Boolean((sub.status === 'CANCELADA' && accessUntil && accessUntil.getTime() < now) || (noCard && sub.trialEndsAt.getTime() < now)),
     // Teste sem cartao: o contador de gratuidade continua; o cartao e cadastrado a qualquer momento.
     hasCard: Boolean(sub.asaasSubscriptionId),
+    emailConfirmed: await isEmailConfirmed(clinicId),
     noCardTrial: noCard && sub.status === 'TESTE',
     trialExpired: noCard && sub.status === 'TESTE' && sub.trialEndsAt.getTime() < now,
     hasSavedCard: Boolean(sub.cardTokenEnc),
@@ -436,6 +449,8 @@ export interface AddCardInput {
 export async function addCardToTrial(clinicId: string, input: AddCardInput, remoteIp: string) {
   const sub = await prisma.platformSubscription.findUnique({ where: { clinicId } })
   if (!sub || sub.asaasSubscriptionId || !['TESTE', 'CANCELADA'].includes(sub.status)) throw new SubscriptionError('Esta clínica já tem cartão cadastrado ou não está em teste.', 409)
+  // Antirrobo: nenhuma chamada ao Asaas antes de o e-mail ser confirmado.
+  if (!(await isEmailConfirmed(clinicId))) throw new SubscriptionError('Confirme seu e-mail antes de cadastrar o cartão. Enviamos um link para a sua caixa de entrada; se não achar, peça um novo em Configurações > Minha assinatura.', 403)
   const c = input.card || {}
   const number = digits(c.number)
   const holderName = text(c.holderName)
@@ -798,4 +813,17 @@ async function processNoCardTrialNotices() {
 export function previewTrialCode(raw: unknown) {
   const r = resolveTrialCode(raw)
   return r ? { valid: true, code: r.code, trialDays: r.trialDays } : { valid: false, code: '', trialDays: TRIAL_DAYS }
+}
+
+// Reenvia o link de confirmacao de e-mail (no maximo 1 a cada 5 minutos por clinica).
+const lastResend = new Map<string, number>()
+export async function resendEmailConfirmation(clinicId: string) {
+  if (await isEmailConfirmed(clinicId)) return { alreadyConfirmed: true }
+  if (Date.now() - (lastResend.get(clinicId) || 0) < 5 * 60_000) throw new SubscriptionError('Link enviado há pouco. Confira a caixa de entrada e o spam, ou tente de novo em alguns minutos.', 429)
+  const admin = await adminOf(clinicId)
+  if (!admin) throw new SubscriptionError('Clínica não encontrada.', 404)
+  lastResend.set(clinicId, Date.now())
+  const link = `https://app.dentalpos.com.br/confirmar-email?token=${issueEmailConfirmToken(clinicId, admin.email)}`
+  await sendMailWithSubject(admin.email, 'Confirme seu e-mail no DentalPos', [`Olá ${admin.firstName || ''},`.trim(), '', 'Confirme seu e-mail para poder cadastrar o cartão do teste gratuito:', link, '', 'O link vale por 7 dias.', SIGN].join('\n'))
+  return { sent: true }
 }

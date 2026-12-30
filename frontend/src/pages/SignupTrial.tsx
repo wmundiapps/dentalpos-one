@@ -3,7 +3,8 @@ import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuI
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-import { brDate, brl, checkTrialCode, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
+import HoneypotField from "../components/HoneypotField";
+import { brDate, brl, checkTrialCode, getFormToken, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
 
 function useCountdown(untilIso?: string) {
   const [now, setNow] = useState(Date.now());
@@ -27,8 +28,11 @@ export default function SignupTrial() {
   const [password2, setPassword2] = useState("");
   const [code, setCode] = useState("");
   const [codeInfo, setCodeInfo] = useState<{ ok: boolean; text: string; days?: number } | null>(null);
+  const [formToken, setFormToken] = useState("");
+  const [website, setWebsite] = useState(""); // campo-isca antirrobô
 
   useEffect(() => {
+    getFormToken().then((r) => setFormToken(r.token)).catch(() => undefined);
     getOffer().then(setOffer).catch((e) => setError(e instanceof Error ? e.message : "Não foi possível abrir o cadastro.")).finally(() => setLoading(false));
     try {
       const q = new URLSearchParams(window.location.search);
@@ -75,7 +79,7 @@ export default function SignupTrial() {
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     setBusy(true);
     try {
-      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined });
+      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined, formToken, website });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
@@ -122,7 +126,8 @@ export default function SignupTrial() {
           </Box>
         )}
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, position: "relative" }}>
+          <HoneypotField value={website} onChange={setWebsite} />
           <TextField select label="Plano" value={plan} onChange={(e) => setPlan(e.target.value)} sx={{ gridColumn: { md: "1 / -1" } }}>
             {(offer?.plans || []).map((p) => <MenuItem key={p.key} value={p.key}>{p.name} · {offer?.promoActive ? `${brl(p.promoPrice)} (de ${brl(p.price)})` : brl(p.price)} por mês</MenuItem>)}
           </TextField>
