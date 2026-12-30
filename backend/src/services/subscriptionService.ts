@@ -6,6 +6,7 @@ import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { decryptSecret, encryptSecret } from './secretVault'
+import { recordSignup } from '../lib/signupGuard'
 
 // Assinatura da clinica com a WMundi (mensalidade do DentalPos).
 // Regra: 30 dias de teste com cartao cadastrado, depois cobranca mensal automatica com 50% de desconto
@@ -39,11 +40,16 @@ export const PLANS: Record<string, { key: string; name: string; price: number }>
   PLENUM: { key: 'PLENUM', name: 'Plenum', price: 597 },
 }
 
+export interface ErrorAction { to: string; label: string }
+
 export class SubscriptionError extends Error {
   status: number
-  constructor(message: string, status = 400) {
+  // Botão "ir resolver" que a tela mostra junto do erro (playbook, item 8).
+  action?: ErrorAction
+  constructor(message: string, status = 400, action?: ErrorAction) {
     super(message)
     this.status = status
+    this.action = action
   }
 }
 
@@ -205,13 +211,13 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (input.acceptTerms !== true) throw new SubscriptionError('É necessário aceitar as condições do teste.')
 
   const duplicateUser = await prisma.user.findFirst({ where: { email, isActive: true }, select: { id: true } })
-  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao DentalPos. Entre com a conta existente.', 409)
+  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao DentalPos. Entre com a conta existente.', 409, { to: '/', label: 'Entrar na conta existente' })
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
   const sameDoc = await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
   if (sameDoc.length) {
     const used = await prisma.platformSubscription.count({ where: { clinicId: { in: sameDoc.map(c => c.id) }, status: { not: 'FALHOU' } } })
-    if (used) throw new SubscriptionError('Este CPF/CNPJ já usou o teste gratuito. Entre com a conta existente.', 409)
+    if (used) throw new SubscriptionError('Este CPF/CNPJ já usou o teste gratuito. Entre com a conta existente.', 409, { to: '/', label: 'Entrar na conta existente' })
   }
 
   const now = new Date()
@@ -245,6 +251,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+  // Registra o IP da conta criada (limite de 3 contas por IP em 24 h; fica como prova na auditoria).
+  await recordSignup(created.clinicId, tenantId, created.userId, remoteIp)
 
   // Sem cartao: o teste ja comeca liberado. O cartao e cadastrado depois, em Configuracoes > Minha assinatura.
   if (!hasCard) {

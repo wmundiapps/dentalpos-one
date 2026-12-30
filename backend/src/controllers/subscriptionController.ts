@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
+import { SignupGuardError, issueFormToken, runSignupGuard } from '../lib/signupGuard'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
@@ -36,6 +37,12 @@ export async function cep(req: Request, res: Response) {
   }
 }
 
+// Bilhete assinado: a tela pede ao abrir o cadastro; o POST só vale entre 3 s e 2 h depois.
+export async function formToken(_req: Request, res: Response) {
+  res.setHeader('Cache-Control', 'no-store')
+  return res.json({ token: issueFormToken() })
+}
+
 export async function trialCode(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
@@ -51,14 +58,18 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
-    const result = await startTrial(req.body || {}, ip)
+    // Antirrobô: campo-isca, bilhete do formulário, limite de contas por IP e e-mail válido. Antes de criar qualquer coisa.
+    const body = req.body || {}
+    await runSignupGuard({ email: String(body.email || '').trim().toLowerCase(), website: body.website, formToken: body.formToken }, ip)
+    const result = await startTrial(body, ip)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ error: error.message })
     if (error instanceof SubscriptionError) {
       // Cartao recusado (402) conta; erro de preenchimento (400/409) nao.
       if (error.status === 402) countAttempt(req.ip || req.socket.remoteAddress || 'unknown')
-      return res.status(error.status).json({ error: error.message })
+      return res.status(error.status).json({ error: error.message, ...(error.action ? { action: error.action } : {}) })
     }
     console.error('Erro no cadastro com teste de 30 dias:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível concluir o cadastro agora. Tente de novo em instantes.' })
