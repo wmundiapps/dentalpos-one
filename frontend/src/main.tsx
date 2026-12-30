@@ -4,13 +4,16 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
 import AccessibilityTools from "./components/AccessibilityTools";
+import CookieBanner from "./components/CookieBanner";
 import { AppThemeProvider } from "./contexts/AppThemeContext";
+import { startAds } from "./lib/ads";
 import { repairLocalStorageText } from "./utils/textEncoding";
 
 import "./index.css";
 import "./print.css";
 
 repairLocalStorageText();
+startAds();
 
 const rootElement = document.getElementById("root");
 
@@ -24,6 +27,7 @@ createRoot(rootElement).render(
       <AppThemeProvider>
         <App />
         <AccessibilityTools />
+        <CookieBanner />
       </AppThemeProvider>
     </BrowserRouter>
   </StrictMode>,

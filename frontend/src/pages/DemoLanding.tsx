@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { trackConversion } from "../lib/ads";
 import {
   Alert,
   Box,
@@ -126,6 +127,7 @@ export default function DemoLanding() {
         throw new Error(body?.error || "Não foi possível criar a demonstração.");
       }
       setResult(body);
+      trackConversion("cadastro_demo");
       localStorage.setItem("dentalpos.clinicId", body.clinicId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível criar a demonstração.");

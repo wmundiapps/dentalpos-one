@@ -3,6 +3,7 @@ import { nextRecordNumber } from './patientController'
 import type { Request, Response } from 'express'
 import { prisma } from '../lib/prisma'
 import type { AuthRequest } from '../middleware/auth'
+import { ContentFilterError, assertCleanText } from '../lib/contentFilter'
 import {
   fitsWorkBlocks,
   fitsWorkSchedule,
@@ -324,6 +325,8 @@ export async function store(req: Request, res: Response) {
       }
     }
     const cityValue = String(city || '').trim()
+    // Formulário público: nome, cidade e procedimento não levam palavra imprópria, link, e-mail ou telefone
+    assertCleanText({ Nome: patientName, Cidade: cityValue, Procedimento: String(procedure || '') })
 
     const clinic = await prisma.clinic.findFirst({ where: { id: clinicId, isActive: true } })
     if (!clinic) return res.status(404).json({ error: 'Clínica não encontrada.' })
@@ -499,6 +502,7 @@ export async function store(req: Request, res: Response) {
       message: 'Agendamento confirmado! Você receberá a confirmação pelo canal escolhido.',
     })
   } catch (error) {
+    if (error instanceof ContentFilterError) return res.status(error.status).json({ code: error.code, error: error.message })
     console.error('Erro ao criar agendamento público:', error)
     return res.status(500).json({ error: 'Não foi possível registrar a solicitação.' })
   }
