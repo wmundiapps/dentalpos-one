@@ -7,6 +7,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!r.ok) throw new Error(d?.error || "Não foi possível concluir.");
   return d as T;
 }
-export const loadCampaigns = () => call<{ campaigns: AutoCampaign[] }>("/auto-campaigns");
-export const saveCampaigns = (campaigns: AutoCampaign[]) => call<{ campaigns: AutoCampaign[] }>("/auto-campaigns", { method: "PUT", body: JSON.stringify({ campaigns }) });
+export type CampaignLog = { at: string; campaignId: string; eligible: number; sent: number; failed: number; failures: string[] };
+export type CampaignConfig = { masterEnabled: boolean; campaigns: AutoCampaign[]; log?: CampaignLog[] };
+export const loadCampaigns = () => call<CampaignConfig>("/auto-campaigns");
+export const saveCampaigns = (campaigns: AutoCampaign[], masterEnabled: boolean) => call<CampaignConfig>("/auto-campaigns", { method: "PUT", body: JSON.stringify({ campaigns, masterEnabled }) });
 export const previewCampaign = (id: string) => call<{ eligible: number }>(`/auto-campaigns/${encodeURIComponent(id)}/preview`, { method: "POST" });
