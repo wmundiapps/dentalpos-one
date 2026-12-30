@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
+import { trackConversion } from "../lgpd/googleAds";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 import { brDate, brl, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
@@ -61,6 +62,7 @@ export default function SignupTrial() {
     try {
       const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", website, formToken: offer?.formToken });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
+      trackConversion(String(import.meta.env.VITE_GADS_LABEL_SIGNUP || ""));
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
     } catch (e) {

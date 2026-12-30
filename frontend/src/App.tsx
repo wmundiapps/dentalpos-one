@@ -11,6 +11,7 @@ import TalkToUs from "./pages/TalkToUs";
 import Privacy from "./pages/Privacy";
 import PasswordReset from "./pages/PasswordReset";
 import CookieBanner from "./lgpd/CookieBanner";
+import { capturarGclid, observarConsentimentoAds } from "./lgpd/googleAds";
 import PoliticaPrivacidade from "./lgpd/PoliticaPrivacidade";
 import TermosDeUso from "./lgpd/TermosDeUso";
 import PortalTitular from "./lgpd/PortalTitular";
@@ -59,6 +60,13 @@ function AppShell() {
     localStorage.getItem("dentalpos.token") ? "checking" : "invalid",
   );
   const [expiredDemo, setExpiredDemo] = useState<DemoAccessSnapshot | null>(null);
+
+  // Google Ads com consentimento (item 9 do playbook): guarda o gclid da chegada e só carrega o
+  // Google depois que o visitante aceitar cookies de campanha (ver lgpd/googleAds.ts e CookieBanner).
+  useEffect(() => {
+    capturarGclid();
+    return observarConsentimentoAds();
+  }, []);
 
   const validateSession = async () => {
     const token = localStorage.getItem("dentalpos.token");
