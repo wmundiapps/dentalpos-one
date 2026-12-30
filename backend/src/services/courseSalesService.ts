@@ -3,6 +3,7 @@ import { call } from './platformBillingService'
 import { sendMail } from './followUpService'
 import { writeAudit } from './auditService'
 import { validDoc } from './marketService'
+import { assertAcceptableEmail } from '../lib/signupGuard'
 import jwt from 'jsonwebtoken'
 import { jwtSecret } from '../controllers/authController'
 
@@ -50,6 +51,7 @@ export async function startCheckout(id: string, b: any) {
   if (name.split(/\s+/).length < 2) throw new CourseError('Informe seu nome completo.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CourseError('Informe um e-mail válido.')
   if (!document) throw new CourseError('Informe um CPF ou CNPJ válido.')
+  await assertAcceptableEmail(email).catch((e) => { throw new CourseError(e.message) }) // nada vai ao Asaas com e-mail falso
   const value = Number(course.price)
   if (!(value > 0)) throw new CourseError('Este curso não está disponível para compra agora.', 409)
   const order = await prisma.courseOrder.create({ data: { courseId: course.id, clinicId: course.clinicId, buyerName: name, buyerEmail: email, buyerWhatsapp: whatsapp || null, buyerDocument: document, valueCents: Math.round(value * 100), source: [t(b.utm_source, 40), t(b.utm_campaign, 60)].filter(Boolean).join(' / ') || null } })

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import ActionAlert, { type ErrorAction } from "../components/ActionAlert";
 import {
   Alert,
   Box,
@@ -78,6 +79,7 @@ export default function Prospecting() {
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [fix, setFix] = useState<ErrorAction | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [testTo, setTestTo] = useState("");
@@ -97,6 +99,7 @@ export default function Prospecting() {
       setTotal(list.total);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     } finally {
       setLoading(false);
     }
@@ -113,6 +116,7 @@ export default function Prospecting() {
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao salvar.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     }
   };
 
@@ -134,6 +138,7 @@ export default function Prospecting() {
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Arquivo inválido.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -152,6 +157,7 @@ export default function Prospecting() {
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao rodar.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     } finally {
       setBusy(false);
     }
@@ -166,6 +172,7 @@ export default function Prospecting() {
       setMessage(`Teste do e-mail ${testStep} enviado para ${testTo} (modelo: ${r.modelLead}). Confira também a caixa de spam.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao enviar teste.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     } finally {
       setBusy(false);
     }
@@ -179,6 +186,7 @@ export default function Prospecting() {
       setMessage(`Planilha com até ${waLimit} contatos baixada. Cada número abre o WhatsApp com a mensagem pronta.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao gerar a planilha.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     } finally {
       setBusy(false);
     }
@@ -191,6 +199,7 @@ export default function Prospecting() {
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao atualizar.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     }
   };
 
@@ -199,6 +208,7 @@ export default function Prospecting() {
       setHistory({ lead, events: await loadProspectEvents(lead.id) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar histórico.");
+      setFix((e as { action?: ErrorAction }).action ?? null);
     }
   };
 
@@ -218,7 +228,7 @@ export default function Prospecting() {
         <b>quente</b> e você recebe um aviso em contato@dentalpos.com.br. Quem se descadastra nunca mais recebe.
       </Alert>
 
-      {error ? <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert> : null}
+      {error ? <ActionAlert message={error} action={fix} onClose={() => setError("")} /> : null}
       {message ? <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMessage("")}>{message}</Alert> : null}
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(7, 1fr)" }, gap: 1.5, mb: 2 }}>

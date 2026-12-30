@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import CookieBanner from "./components/CookieBanner";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
@@ -51,6 +52,7 @@ createRoot(rootElement).render(
       <AppThemeProvider>
         <App />
         <AccessibilityTools />
+        <CookieBanner />
       </AppThemeProvider>
     </BrowserRouter>
   </StrictMode>,

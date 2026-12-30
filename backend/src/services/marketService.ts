@@ -1,3 +1,4 @@
+import { textProblem } from '../lib/contentFilter'
 import { prisma } from '../lib/prisma'
 import { brtDay, sendMail as rawSend } from './followUpService'
 import { writeAudit } from './auditService'
@@ -27,6 +28,7 @@ export const ROLES = ['AUXILIAR', 'DENTISTA', 'PROTETICO', 'MARKETING', 'ADMINIS
 const KEY = 'MARKET_ACCESS'
 
 export class MarketError extends Error { constructor(message: string, public status = 400) { super(message) } }
+const clean = (...texts: unknown[]) => { const problem = textProblem(texts.map((v) => String(v ?? '')), true); if (problem) throw new MarketError(problem) }
 const t = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -303,6 +305,7 @@ export async function createListing(u: { id: string; clinicId: string; tenantId:
   if (!KINDS.includes(kind)) throw new MarketError('Escolha venda ou locação de consultório.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 5 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição (mínimo 20 letras), cidade e UF.')
+  clean(title, description)
   const priceCents = Math.round(Number(String(b.price ?? '').replace(/\./g, '').replace(',', '.')) * 100)
   if (!(priceCents >= 100) || priceCents > 5_000_000_000) throw new MarketError('Informe um valor válido.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true, cnpj: true } })
@@ -368,6 +371,7 @@ function profileData(b: any) {
   const kind = KINDS_PROFILE.includes(t(b.kind, 10)) ? t(b.kind, 10) : 'EMPREGO'
   const areas = t(b.areas, 160)
   if (areas.length < 3) throw new MarketError('Informe sua especialidade ou área de atuação.')
+  clean(areas, b.experience)
   const rate = Math.round(Number(String(b.dailyRate ?? '').replace(/\./g, '').replace(',', '.')) * 100)
   return { name, email, whatsapp, city, state, address, role, kind, areas, dailyRateCents: kind !== 'EMPREGO' && rate >= 100 && rate < 100_000_00 ? rate : null, experience: t(b.experience, 600) || null, years: Math.min(60, Math.max(0, Math.round(Number(b.years) || 0))), council: t(b.council, 30) || null, availability: t(b.availability, 100) || null, visible: false }
 }
@@ -432,6 +436,7 @@ export async function createOpening(u: { id: string; clinicId: string; tenantId:
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo da vaga.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 4 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição, cidade e UF.')
+  clean(title, description)
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true, cnpj: true } })
   const ver = await verifyDocument(b.document || (validDoc(clinic?.cnpj) ? clinic?.cnpj : ''))
   const address = requireAddress(b.address)
