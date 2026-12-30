@@ -1,3 +1,4 @@
+import { checkSignup, recordSignup, SignupBlocked } from '../lib/signupGuard'
 import { WELCOME_SUMMARY } from './welcomeMailService'
 import { START_PRICE, hasRotationFlag, isStartPlan, loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
@@ -204,6 +205,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
 
   if (!clinicName || !firstName || !lastName || !phone || !email || !password) throw new SubscriptionError('Clínica, nome, sobrenome, WhatsApp, e-mail e senha são obrigatórios.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new SubscriptionError('Informe um e-mail válido.')
+  try { await checkSignup(email, remoteIp) } catch (e) { if (e instanceof SignupBlocked) throw new SubscriptionError(e.message); throw e }
   if (password.length < 10) throw new SubscriptionError('A senha deve possuir pelo menos 10 caracteres.')
   // Cadastro rápido (landing e /cadastro): CPF/CNPJ e endereço de cobrança só são pedidos quando a pessoa cadastrar o cartão.
   if (!quick && doc.length !== 11 && doc.length !== 14) throw new SubscriptionError('Informe o CPF ou CNPJ do titular da assinatura.')
@@ -270,6 +272,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+  await recordSignup(created.clinicId, tenantId, remoteIp)
 
   // O banco tem um gatilho (promo_natal_novos, 10/12/2026) que troca promoCycles 12 por 3 em todo INSERT novo. O RECEPINT é exceção decidida pelo Robson:
   // regravamos o valor do cupom logo depois (o gatilho de UPDATE só mexe em 3 -> 4 quando o cartão é cadastrado).
