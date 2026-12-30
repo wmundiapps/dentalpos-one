@@ -9,7 +9,6 @@ import { processFollowUps } from '../services/followUpService'
 import { processFiscalDaily, processMonthEndNotice } from '../services/fiscalService'
 import { processDueReminders } from '../services/dueRemindersService'
 import { processSubscriptionJobs } from '../services/subscriptionService'
-import { runBlockedCleanup } from '../services/signupCleanupService'
 import { verifyGithubToken } from '../services/githubOidc'
 
 // Aceita o segredo do cron ou o token OIDC do GitHub Actions (workflow clinic-routines.yml), que não guarda senha nenhuma.
@@ -34,7 +33,6 @@ export async function reminders(req: Request, res: Response) {
     await processMonthEndNotice().catch((e) => console.error('Aviso fiscal de fim de mês:', e))
     await processDueReminders().catch((e) => console.error('Lembretes de vencimento:', e))
     await processSubscriptionJobs().catch((e) => console.error('Assinaturas:', e))
-    await runBlockedCleanup().catch((e) => console.error('Limpeza de contas bloqueadas:', e))
     await processMembershipBilling().catch((e) => console.error('Assinatura de pacientes:', e))
     await processFollowUps().catch((e) => console.error('Acompanhamento de pacientes:', e))
     return res.json({ ok: true, ms: Date.now() - started })
