@@ -3071,6 +3071,20 @@ model PlatformSubscription {
 // Antirrobô no cadastro público (item 13 do playbook de reaproveitar): registro de cada tentativa de
 // POST /billing/signup, usado para contar quantas contas um mesmo IP criou nas últimas 24h e para
 // auditoria de robôs bloqueados (e-mail descartável, sem MX, campo-isca preenchido, formulário rápido demais).
+// Código de verificação por SMS (item 10 do playbook): envia e confere um código de 6 dígitos pelo
+// gateway Comtele (backend/src/lib/smsVerification.ts). Genérico — qualquer fluxo pode usar.
+model SmsVerificacao {
+  id         String    @id @default(cuid())
+  telefone   String
+  codigoHash String
+  tentativas Int       @default(0)
+  expiraEm   DateTime
+  usadoEm    DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([telefone, createdAt])
+}
+
 model PlatformSignupAttempt {
   id        String   @id @default(cuid())
   ip        String

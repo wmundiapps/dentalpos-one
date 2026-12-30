@@ -4,6 +4,7 @@ import { authMiddleware } from '../middleware/auth'
 import tenantMiddleware from '../middleware/tenant'
 
 import * as authController from '../controllers/authController'
+import * as smsVerificationController from '../controllers/smsVerificationController'
 import * as userController from '../controllers/userController'
 import * as clinicController from '../controllers/clinicController'
 import * as doctorController from '../controllers/doctorController'
@@ -109,6 +110,9 @@ const router = Router()
 // ======================
 
 router.post('/auth/register', authController.register)
+// Verificação de telefone por SMS (item 10 do playbook): genérico, qualquer tela pode usar.
+router.post('/auth/phone/send-code', smsVerificationController.sendCode)
+router.post('/auth/phone/confirm-code', smsVerificationController.confirmCode)
 // Login por e-mail OU por identificador alternativo (ra: aluno; loginAlt: professor/gestor de polo) — resolverIdentificador
 // traduz para email+clinicId e segue para o mesmo login(), sem duplicar bloqueio/2FA/auditoria.
 router.post('/auth/login', authController.resolverIdentificador, authController.login)
