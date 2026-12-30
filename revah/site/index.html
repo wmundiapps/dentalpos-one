@@ -446,6 +446,7 @@ footer{background:var(--s1);border-top:1px solid var(--border);padding:48px 40px
     <span class="nav-link" onclick="scrollTo2('#templates')">Templates</span>
     <span class="nav-link" onclick="scrollTo2('#bot')">Bot IA</span>
     <span class="nav-link" onclick="scrollTo2('#pricing')">Planos</span>
+    <span class="nav-link" onclick="scrollTo2('#contato')">Contato</span>
     <select class="lang-select" id="languageSelect" onchange="setLanguage(this.value)" aria-label="Idioma"></select>
     <button class="nav-cta" onclick="openModal('register')">Testar 14 dias grátis</button>
   </div>
@@ -807,6 +808,32 @@ footer{background:var(--s1);border-top:1px solid var(--border);padding:48px 40px
     </div>
   </section>
 
+  <!-- CONTATO (Netlify Forms: os envios chegam em info@wmundi.com pela notificação do Netlify) -->
+  <section id="contato" class="section" style="background:var(--s1);border-top:1px solid var(--border)">
+    <div class="section-inner" style="max-width:720px">
+      <span class="eyebrow">Fale conosco</span>
+      <h2 class="sec-title">Quer conhecer o REVAH?</h2>
+      <p class="sec-sub" style="margin-bottom:28px">Deixe seus dados que a equipe responde por e-mail ou WhatsApp. Se preferir, fale agora:</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:28px">
+        <a class="btn-checkout" style="width:auto;margin:0;padding:12px 22px;text-decoration:none" href="https://wa.me/5544991612324?text=Ol%C3%A1!%20Quero%20conhecer%20o%20REVAH." target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
+        <a class="btn-checkout" style="width:auto;margin:0;padding:12px 22px;text-decoration:none;background:var(--s2);border:1px solid var(--border)" href="mailto:info@wmundi.com?subject=Contato%20pelo%20site%20REVAH">✉️ Mandar e-mail</a>
+      </div>
+      <form name="contato-revah" method="POST" action="/" data-netlify="true" netlify-honeypot="empresa_site" id="contactForm" novalidate>
+        <input type="hidden" name="form-name" value="contato-revah">
+        <p style="position:absolute;left:-9999px" aria-hidden="true"><label>Não preencha <input name="empresa_site" tabindex="-1" autocomplete="off"></label></p>
+        <div class="form-row"><div class="form-group"><label class="form-label" for="ct-name">Nome *</label><input type="text" class="form-input" id="ct-name" name="nome" maxlength="120" autocomplete="name" required></div>
+        <div class="form-group"><label class="form-label" for="ct-doc">CPF ou CNPJ *</label><input type="text" inputmode="numeric" class="form-input" id="ct-doc" name="cpf_cnpj" maxlength="18" placeholder="000.000.000-00" required></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label" for="ct-email">E-mail *</label><input type="email" class="form-input" id="ct-email" name="email" maxlength="160" autocomplete="email" required></div>
+        <div class="form-group"><label class="form-label" for="ct-phone">WhatsApp *</label><input type="tel" inputmode="tel" class="form-input" id="ct-phone" name="whatsapp" maxlength="20" placeholder="44 99999-9999" autocomplete="tel" required></div></div>
+        <div class="form-group"><label class="form-label" for="ct-msg">Mensagem</label><textarea class="form-input" id="ct-msg" name="mensagem" rows="3" maxlength="1500" placeholder="Conte o que você procura (opcional)"></textarea></div>
+        <div class="form-group"><label class="form-label" for="ct-math">Conta anti-robô: quanto é <span id="ct-q"></span>? *</label><input type="text" inputmode="numeric" class="form-input" id="ct-math" maxlength="3" style="max-width:120px" required></div>
+        <p style="font-size:12px;color:var(--muted);margin:4px 0 0">Usamos estes dados só para responder ao seu contato, conforme a <a style="color:var(--green2);cursor:pointer" onclick="openModal('privacy')">Política de Privacidade</a>.</p>
+        <button type="submit" class="btn-checkout" id="ct-send">Enviar contato</button>
+        <div id="ct-info" role="status" style="font-size:13px;margin-top:12px;text-align:center;color:var(--smoke)"></div>
+      </form>
+    </div>
+  </section>
+
 </div><!-- /page-landing -->
 
 <!-- ══════════════════════════════════════════════════════════
@@ -816,8 +843,9 @@ footer{background:var(--s1);border-top:1px solid var(--border);padding:48px 40px
   <div class="footer-grid">
     <div>
       <div class="footer-logo">REVAH<sup style="font-size:10px">®</sup></div>
-      <p class="footer-desc">Plataforma de marketing, CRM, mensageria, mídia paga, automação, recuperação comercial e relacionamento. Integrada ao DentalPos One e disponível também para outras empresas.</p>
-      <div class="footer-by">Um produto de <a href="https://www.wmundi.com" target="_blank">wmundi technology & co®</a></div>
+      <p class="footer-desc">Plataforma de marketing, CRM, mensageria, mídia paga, automação, recuperação comercial e relacionamento.</p>
+      <p class="footer-desc">REVAH é marca de fantasia do portfólio WMundi Technologies &amp; Co. Licenciada para Tecnoimplante ICMMO Ltda. · CNPJ 11.223.140/0001-45<br>Av. XV de Novembro, 255 · Maringá · Paraná · CEP 87013-230<br>Fone/WhatsApp <a href="https://wa.me/5544991612324" target="_blank" rel="noopener" style="color:var(--green2);text-decoration:none">+55 44 99161-2324</a> · E-mail <a href="mailto:info@wmundi.com" style="color:var(--green2);text-decoration:none">info@wmundi.com</a></p>
+      <div class="footer-by">Um produto de <a href="https://www.wmundi.com" target="_blank" rel="noopener">WMundi Technologies &amp; Co</a></div>
     </div>
     <div>
       <div class="footer-col-title">Produto</div>
@@ -836,12 +864,14 @@ footer{background:var(--s1);border-top:1px solid var(--border);padding:48px 40px
     <div>
       <div class="footer-col-title">Contato</div>
       <a class="footer-link" href="mailto:info@wmundi.com">info@wmundi.com</a>
+      <a class="footer-link" href="https://wa.me/5544991612324" target="_blank" rel="noopener">WhatsApp +55 44 99161-2324</a>
+      <span class="footer-link" onclick="scrollTo2('#contato')">Fale conosco</span>
       <a class="footer-link" href="https://www.wmundi.com" target="_blank">www.wmundi.com</a>
       <a class="footer-link" href="https://www.revah.com.br" target="_blank">www.revah.com.br</a>
     </div>
   </div>
   <div class="footer-bottom">
-    <div class="footer-copy">© 2026 wmundi technology & co®. Todos os direitos reservados. REVAH® é marca registrada.</div>
+    <div class="footer-copy">© 2026 WMundi Technologies &amp; Co · Tecnoimplante ICMMO Ltda. · CNPJ 11.223.140/0001-45. Todos os direitos reservados. REVAH® é marca registrada.</div>
     <div class="footer-legal">
       <a onclick="openModal('privacy')">Política de Privacidade</a>
       <a onclick="openModal('terms')">Termos de Uso</a>
@@ -1560,6 +1590,40 @@ function notify(msg) {
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 3500);
 }
+
+// ── Contato (Netlify Forms + conta anti-robô) ───────────────
+(function(){
+  const form=document.getElementById('contactForm'); if(!form) return;
+  const q=document.getElementById('ct-q'), info=document.getElementById('ct-info'), btn=document.getElementById('ct-send');
+  let a=0,b=0,shownAt=Date.now();
+  function newQuestion(){a=1+Math.floor(Math.random()*9);b=1+Math.floor(Math.random()*9);q.textContent=a+' + '+b;document.getElementById('ct-math').value='';}
+  newQuestion();
+  const doc=document.getElementById('ct-doc');
+  doc.addEventListener('input',()=>{let v=doc.value.replace(/\D/g,'').slice(0,14);
+    if(v.length<=11)v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+    else v=v.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2');
+    doc.value=v;});
+  function cpfOk(c){if(/^(\d)\1{10}$/.test(c))return false;for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if(((s*10)%11)%10!==+c[t])return false;}return true;}
+  function cnpjOk(c){if(/^(\d)\1{13}$/.test(c))return false;const w=[6,5,4,3,2,9,8,7,6,5,4,3,2];for(const t of [12,13]){let s=0;for(let i=0;i<t;i++)s+=+c[i]*w[i+13-t];const r=s%11;if((r<2?0:11-r)!==+c[t])return false;}return true;}
+  function say(m,ok){info.textContent=m;info.style.color=ok?'var(--green2)':'#ff8a80';}
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const f=new FormData(form), d=String(f.get('cpf_cnpj')||'').replace(/\D/g,''), phone=String(f.get('whatsapp')||'').replace(/\D/g,'');
+    if(String(f.get('nome')||'').trim().length<3) return say('Informe seu nome.');
+    if(!((d.length===11&&cpfOk(d))||(d.length===14&&cnpjOk(d)))) return say('CPF ou CNPJ inválido.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.get('email')||'').trim())) return say('E-mail inválido.');
+    if(phone.length<10||phone.length>13) return say('WhatsApp inválido (com DDD).');
+    if(Number(document.getElementById('ct-math').value)!==a+b){newQuestion();return say('Conta anti-robô errada. Tente a nova conta.');}
+    if(Date.now()-shownAt<3000) return say('Aguarde um instante e envie de novo.');
+    btn.disabled=true; say('Enviando...',true);
+    try{
+      const res=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(f).toString()});
+      if(!res.ok) throw new Error(String(res.status));
+      form.reset(); newQuestion(); say('Recebemos seu contato! Responderemos em breve por e-mail ou WhatsApp.',true);
+    }catch(err){ say('Não foi possível enviar agora. Fale pelo WhatsApp +55 44 99161-2324 ou info@wmundi.com.'); }
+    finally{ btn.disabled=false; }
+  });
+})();
 
 // ── Init ─────────────────────────────────────────────────────
 renderDashChart();
