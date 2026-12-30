@@ -26,7 +26,7 @@ const MODULE_BY_PREFIX: Array<[string, string]> = [
   ["/sales", "sales"], ["/estoque", "sales"],
   ["/painel-executivo", "settings"], ["/centro-de-comando", "settings"], ["/centro-de-inteligencia", "settings"], ["/indice-saude-clinica", "settings"], ["/benchmark", "settings"],
   ["/configuracoes", "settings"], ["/clinicas", "settings"], ["/integracoes", "settings"], ["/importar-pacientes", "settings"], ["/ponto-facial", "timeclock"], ["/importar-dados", "settings"],
-  ["/permissoes", "users"], ["/modo-split", "users"], ["/agendamento-automatico", "agenda"],
+  ["/permissoes", "users"], ["/modo-split", "users"], ["/agendamento-automatico", "agenda"], ["/campanhas-automaticas", "marketing"],
 ];
 
 export function moduleOfPath(pathname: string): string | null {

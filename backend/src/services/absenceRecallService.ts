@@ -107,7 +107,7 @@ async function missedLink(clinicId: string, patientId: string, now: Date) {
   return e.ok ? rescheduleLink(clinicId, last.id) : null
 }
 
-async function sendOne(clinicId: string, tenantId: string, channel: RevahChannel, destination: string, name: string, message: string) {
+export async function sendOne(clinicId: string, tenantId: string, channel: RevahChannel, destination: string, name: string, message: string, subject = 'Acompanhamento: vamos agendar o seu retorno?') {
   const sender = await prisma.revahSender.findFirst({ where: { clinicId, tenantId, channel, isDefault: true, isActive: true } })
   const platformKey = channel === 'EMAIL' && !sender ? String(process.env.RESEND_API_KEY || '').trim() : ''
   if (!sender && !platformKey) return { ok: false as const, reason: `Sem remetente ativo para ${channel}.` }
@@ -118,7 +118,7 @@ async function sendOne(clinicId: string, tenantId: string, channel: RevahChannel
   if (!Object.keys(credentials).length || credentials.simulated === true) return { ok: false as const, reason: `Canal ${channel} ainda sem credenciais reais.` }
   const address = sender ? sender.address : 'CompletoDonto <contato@dentalpos.com.br>'
   try {
-    const result = await dispatchRevah(channel, destination, message.replace(MARKER, '').trim(), channel === 'EMAIL' ? { ...credentials, subject: 'Acompanhamento: vamos agendar o seu retorno?' } : credentials, address)
+    const result = await dispatchRevah(channel, destination, message.replace(/^\[(RETORNO|CAMP:[^\]]+)\]\s*/, '').trim(), channel === 'EMAIL' ? { ...credentials, subject } : credentials, address)
     if (result.simulated) return { ok: false as const, reason: `Provedor ${result.provider} em modo simulado.` }
     await prisma.revahMessage.create({ data: { clinicId, tenantId, senderId: sender?.id ?? null, channel, destination, content: message, contactName: name, provider: result.provider, providerMessageId: result.providerMessageId, status: 'SENT', sentAt: new Date() } })
     return { ok: true as const }

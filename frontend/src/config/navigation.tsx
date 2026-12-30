@@ -248,6 +248,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Permissões","/permissoes",<AdminPanelSettingsIcon/>),
       item("CompletoDonto Split","/modo-split",<HubIcon/>),
       item("Agendamento automático","/agendamento-automatico",<HubIcon/>),
+      item("Campanhas automáticas","/campanhas-automaticas",<HubIcon/>),
       item("Sugestões e Problemas","/sugestoes-problemas",<BugReportIcon/>),
     ])
   }

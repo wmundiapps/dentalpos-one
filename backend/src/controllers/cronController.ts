@@ -1,5 +1,6 @@
 import { processMembershipBilling } from '../services/membershipService'
 import { processAbsenceRecalls } from '../services/absenceRecallService'
+import { processAutoCampaigns } from '../services/autoCampaignService'
 import type { Request, Response } from 'express'
 import crypto from 'crypto'
 import { processDueAppointmentReminders } from '../services/appointmentReminderService'
@@ -30,6 +31,7 @@ export async function reminders(req: Request, res: Response) {
     await processDailyLabRisk().then(() => processDueLabNotifications()).catch((e) => console.error('Avisos do laboratório:', e))
     await processDunning().catch((e) => console.error('Régua de cobrança:', e))
     await processAbsenceRecalls().catch((e) => console.error('Retorno de pacientes ausentes:', e))
+    await processAutoCampaigns().catch((e) => console.error('Campanhas automáticas:', e))
     await processFiscalDaily().catch((e) => console.error('Rotina fiscal:', e))
     await processMonthEndNotice().catch((e) => console.error('Aviso fiscal de fim de mês:', e))
     await processDueReminders().catch((e) => console.error('Lembretes de vencimento:', e))
