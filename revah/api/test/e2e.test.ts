@@ -536,3 +536,43 @@ test('antirrobô no cadastro: e-mail, campo-isca, bilhete, limite por IP e e-mai
   assert.notEqual(ok.status, 403, JSON.stringify(ok.body))
   assert.equal(asaasCalls.filter((c) => c.url.endsWith('/customers')).length, before + 1)
 })
+
+test('agente de matrículas: modo teste, "não tenho interesse" em todos os canais e etapa do contato', async () => {
+  const { token, tenant } = await register('matriculas@revah.test')
+  const account = await simulatedWhatsapp(token)
+  const full = await prisma.channelAccount.findUnique({ where: { id: account.id } })
+  const cfg = await request(app).put('/settings/bot').set(auth(token)).send({
+    knowledge: 'Mensalidade: 3 parcelas, a 1ª de R$ 25,00.',
+    testMode: true,
+    testRecipients: ['(44) 99111-2222', 'Teste@Revah.test', 'lixo'],
+  })
+  assert.equal(cfg.status, 400, 'destino inválido é recusado')
+  const ok = await request(app).put('/settings/bot').set(auth(token)).send({
+    knowledge: 'Mensalidade: 3 parcelas, a 1ª de R$ 25,00.',
+    testMode: true,
+    testRecipients: ['(44) 99111-2222', 'Teste@Revah.test'],
+    optOutAllChannels: true,
+    stages: ['contato', 'curso e polo', 'inscrição', 'contato'],
+  })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(ok.body.testRecipients, ['5544991112222', 'teste@revah.test'])
+  assert.deepEqual(ok.body.stages, ['contato', 'curso e polo', 'inscrição'])
+
+  // Modo teste: número fora da lista não recebe; o da lista recebe.
+  await prisma.tenant.update({ where: { id: tenant.id }, data: { status: 'ACTIVE', plan: 'PRO' } })
+  const lead = await prisma.contact.create({ data: { tenantId: tenant.id, name: 'Lead real', phone: '5544988887777' } })
+  const contact = await prisma.contact.create({ data: { tenantId: tenant.id, name: 'Robson', phone: '5544991112222', email: 'teste@revah.test' } })
+  const blocked = await request(app).post('/conversations').set(auth(token)).send({ contactId: lead.id, channel: 'WHATSAPP', text: 'Olá!' })
+  assert.equal(blocked.body.code, 'TEST_MODE')
+  const sent = await request(app).post('/conversations').set(auth(token)).send({ contactId: contact.id, channel: 'WHATSAPP', text: 'Olá!' })
+  assert.equal(sent.status, 201)
+
+  // "Não tenho interesse" no WhatsApp bloqueia também o e-mail do contato.
+  const r = await request(app).post('/webhooks/meta').send({
+    object: 'whatsapp_business_account',
+    entry: [{ changes: [{ value: { metadata: { phone_number_id: full.externalId }, messages: [{ from: '5544991112222', id: 'mx1', type: 'text', text: { body: 'NÃO TENHO INTERESSE' } }] } }] }],
+  })
+  assert.equal(r.status, 200)
+  const sups = await prisma.suppression.findMany({ where: { tenantId: tenant.id, contactId: contact.id } })
+  assert.deepEqual(sups.map((s) => s.channel).sort(), ['EMAIL', 'SMS', 'VOICE', 'WHATSAPP'])
+})

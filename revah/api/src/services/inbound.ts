@@ -7,7 +7,7 @@ import { findOrCreateByChannel } from './contacts'
 import { notifyIntegration } from './integrationOut'
 import { ensureConversation, sendMessage } from './messaging'
 import { limitsFor } from './plans'
-import { detectOptOut, isSuppressed, suppress, unsuppress } from './suppression'
+import { detectOptOut, isSuppressed, suppress, suppressEverywhere, unsuppress } from './suppression'
 
 export interface InboundInput {
   tenant: Tenant
@@ -65,6 +65,7 @@ export async function handleInbound(input: InboundInput) {
     if (!(await isSuppressed(tenant.id, channel, address))) {
       await sendMessage({ tenant, channel, contact, text: bot.optOutConfirmation, skipUsageCheck: true, metadata: { system: 'opt_out_confirmation' } }).catch(() => null)
       await suppress(tenant.id, channel, address, 'KEYWORD', { contactId: contact.id, detail: text })
+      if (bot.optOutAllChannels) await suppressEverywhere(tenant.id, contact, 'KEYWORD', `Pedido no ${channel}: ${text}`)
       await notifyIntegration(tenant, 'revah.opt_out', { contactId: contact.id, externalRef: contact.externalRef, channel })
     }
     await prisma.conversation.update({ where: { id: conversation.id }, data: { intent: 'OPT_OUT', status: 'CLOSED' } })
@@ -85,9 +86,18 @@ export async function handleInbound(input: InboundInput) {
   if (decision.optOut) {
     await sendMessage({ tenant, channel, contact, text: bot.optOutConfirmation, skipUsageCheck: true }).catch(() => null)
     await suppress(tenant.id, channel, address, 'KEYWORD', { contactId: contact.id, detail: text })
+    if (bot.optOutAllChannels) await suppressEverywhere(tenant.id, contact, 'KEYWORD', `Pedido no ${channel}: ${text}`)
     await notifyIntegration(tenant, 'revah.opt_out', { contactId: contact.id, externalRef: contact.externalRef, channel })
     await prisma.conversation.update({ where: { id: conversation.id }, data: { intent: 'OPT_OUT', status: 'CLOSED' } })
     return { message, optOut: true }
+  }
+  // Etapa do contato (só nomes da lista configurada); a mudança fica registrada como nota.
+  if (decision.stage && bot.stages.includes(decision.stage)) {
+    const fields = ((contact.customFields as Record<string, unknown> | null) || {}) as Record<string, unknown>
+    if (fields.etapa !== decision.stage) {
+      await prisma.contact.update({ where: { id: contact.id }, data: { customFields: { ...fields, etapa: decision.stage, etapaEm: new Date().toISOString() } as any } })
+      await prisma.note.create({ data: { tenantId: tenant.id, contactId: contact.id, kind: 'STAGE', body: `Etapa: ${String(fields.etapa || '—')} → ${decision.stage}` } })
+    }
   }
   if (decision.reply) {
     await sendMessage({ tenant, channel, contact, text: decision.reply, aiGenerated: true, skipUsageCheck: true, metadata: { intent: decision.intent } }).catch((e) =>

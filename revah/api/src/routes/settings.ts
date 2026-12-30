@@ -5,7 +5,7 @@ import { config } from '../config'
 import { prisma } from '../lib/prisma'
 import { randomToken } from '../lib/crypto'
 import { ah, badRequest, conflict, notFound } from '../lib/errors'
-import { normalizeEmail } from '../lib/normalize'
+import { normalizeEmail, normalizePhone } from '../lib/normalize'
 import { requireRole, type AuthedRequest } from '../middleware/auth'
 import { aiAvailable } from '../services/ai'
 import { createApiKey } from '../services/apiKeys'
@@ -71,12 +71,28 @@ r.put('/settings/bot', requireRole('OWNER', 'ADMIN'), ah(async (req: AuthedReque
       aiEnabled: z.boolean().optional(),
       agentName: z.string().trim().min(1).max(60).optional(),
       businessInfo: z.string().max(8000).optional(),
-      instructions: z.string().max(4000).optional(),
+      instructions: z.string().max(12000).optional(),
       handoffMessage: z.string().min(5).max(500).optional(),
       optOutConfirmation: z.string().min(5).max(500).optional(),
       schedulingEnabled: z.boolean().optional(),
+      knowledge: z.string().max(30000).optional(),
+      testMode: z.boolean().optional(),
+      testRecipients: z.array(z.string().trim().min(3).max(120)).max(20).optional(),
+      optOutAllChannels: z.boolean().optional(),
+      stages: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
     })
     .parse(req.body)
+  // Destinos de teste: telefone vira E.164 sem "+", e-mail em minúsculas; inválidos são recusados.
+  if (b.testRecipients) {
+    const out: string[] = []
+    for (const raw of b.testRecipients) {
+      const v = raw.includes('@') ? normalizeEmail(raw) : normalizePhone(raw)
+      if (!v) throw badRequest(`Destino de teste inválido: ${raw}`)
+      if (!out.includes(v)) out.push(v)
+    }
+    b.testRecipients = out
+  }
+  if (b.stages) b.stages = [...new Set(b.stages)]
   await getBotSettings(req.tenant.id)
   res.json(await prisma.botSettings.update({ where: { tenantId: req.tenant.id }, data: b }))
 }))

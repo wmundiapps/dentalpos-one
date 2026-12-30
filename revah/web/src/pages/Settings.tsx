@@ -115,8 +115,15 @@ interface BotSettings {
   handoffMessage: string
   optOutConfirmation: string
   schedulingEnabled: boolean
+  knowledge: string
+  testMode: boolean
+  testRecipients: string[]
+  optOutAllChannels: boolean
+  stages: string[]
   aiConfigured: boolean
 }
+
+const lines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean)
 
 function BotTab() {
   const fb = useFeedback()
@@ -143,7 +150,13 @@ function BotTab() {
         handoffMessage: body.handoffMessage,
         optOutConfirmation: body.optOutConfirmation,
         schedulingEnabled: body.schedulingEnabled,
+        knowledge: body.knowledge,
+        testMode: body.testMode,
+        testRecipients: lines(body.testRecipients.join('\n')),
+        optOutAllChannels: body.optOutAllChannels,
+        stages: lines(body.stages.join('\n')),
       })
+      s.reload()
       fb.success('Chatbot atualizado.')
     } catch (e) {
       fb.fail(e)
@@ -170,8 +183,21 @@ function BotTab() {
             <textarea rows={8} value={f.businessInfo} disabled={dis} maxLength={8000} onChange={(e) => setF({ ...f, businessInfo: e.target.value })} />
           </Field>
           <Field label="Instruções de comportamento" hint="Tom de voz e o que o assistente não deve fazer.">
-            <textarea rows={5} value={f.instructions} disabled={dis} maxLength={4000} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
+            <textarea rows={8} value={f.instructions} disabled={dis} maxLength={12000} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
           </Field>
+          <Field label="Base de conhecimento" hint="Tabelas de valores, unidades, prazos e fatos oficiais. O assistente copia daqui e nunca calcula valores.">
+            <textarea rows={10} value={f.knowledge} disabled={dis} maxLength={30000} onChange={(e) => setF({ ...f, knowledge: e.target.value })} />
+          </Field>
+          <Field label="Etapas do contato (uma por linha, em ordem)" hint="Ex.: contato, curso e polo, inscrição… O assistente marca a etapa de cada contato.">
+            <textarea rows={5} value={f.stages.join('\n')} disabled={dis} onChange={(e) => setF({ ...f, stages: e.target.value.split('\n') })} onBlur={() => setF({ ...f, stages: lines(f.stages.join('\n')) })} />
+          </Field>
+          <Toggle checked={f.optOutAllChannels} disabled={dis} onChange={(v) => setF({ ...f, optOutAllChannels: v })} label="Pedido para parar em um canal bloqueia todos os canais do contato" />
+          <Toggle checked={f.testMode} disabled={dis} onChange={(v) => setF({ ...f, testMode: v })} label="Modo teste: só enviar para os destinos de teste" />
+          {f.testMode && (
+            <Field label="Destinos de teste (um por linha: WhatsApp com DDD ou e-mail)" hint="Com o modo teste ligado, campanhas, respostas do assistente e ligações só vão para estes destinos.">
+              <textarea rows={3} value={f.testRecipients.join('\n')} disabled={dis} onChange={(e) => setF({ ...f, testRecipients: e.target.value.split('\n') })} onBlur={() => setF({ ...f, testRecipients: lines(f.testRecipients.join('\n')) })} />
+            </Field>
+          )}
           <Field label="Mensagem ao transferir para humano">
             <textarea rows={2} value={f.handoffMessage} disabled={dis} maxLength={500} onChange={(e) => setF({ ...f, handoffMessage: e.target.value })} />
           </Field>

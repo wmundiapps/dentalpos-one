@@ -62,6 +62,8 @@ export async function placeCallJob(job: Job): Promise<JobOutcome> {
   if (!limitsFor(tenant).voice) return block(call, 'Plano atual não inclui ligações automáticas.')
   if (!settings.enabled) return block(call, 'REVAH Voice está desativado nas configurações.')
   if (await isSuppressed(tenant.id, 'VOICE', call.to)) return block(call, 'Contato pediu para não receber ligações.')
+  const testCfg = await prisma.botSettings.findUnique({ where: { tenantId: tenant.id }, select: { testMode: true, testRecipients: true } })
+  if (testCfg?.testMode && !testCfg.testRecipients.includes(call.to)) return block(call, 'Modo teste ligado: só liga para os destinos de teste.')
 
   const now = new Date()
   const next = nextAllowedTime(now, (settings.allowedWindows as unknown as CallWindow[]) || DEFAULT_WINDOWS, tenant.timezone, settings.skipHolidays)

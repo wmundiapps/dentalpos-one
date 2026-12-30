@@ -91,6 +91,13 @@ export async function sendMessage(input: SendMessageInput) {
     metadata: (input.metadata as any) || undefined,
   }
 
+  // Modo teste: nada sai para quem não está na lista de destinos de teste (nem campanha, nem resposta do bot).
+  const testCfg = await prisma.botSettings.findUnique({ where: { tenantId: tenant.id }, select: { testMode: true, testRecipients: true } })
+  if (testCfg?.testMode && !testCfg.testRecipients.includes(destination)) {
+    const blocked = await prisma.message.create({ data: { ...base, status: 'BLOCKED', error: 'Modo teste ligado: só envia para os destinos de teste.' } })
+    return { ok: false as const, message: blocked, error: blocked.error!, code: 'TEST_MODE' }
+  }
+
   if (await isSuppressed(tenant.id, channel, destination)) {
     const blocked = await prisma.message.create({ data: { ...base, status: 'BLOCKED', error: 'Contato pediu para não receber mensagens neste canal.' } })
     return { ok: false as const, message: blocked, error: blocked.error!, code: 'SUPPRESSED' }
