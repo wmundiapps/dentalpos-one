@@ -20,6 +20,15 @@ function parseDate(value: unknown) {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
+// Item 11 do playbook de reaproveitar: trava de conflito de horário no banco (EXCLUDE USING gist,
+// migração 20261230_agenda_trava_conflito.sql). As checagens acima já evitam quase todo choque, mas
+// duas requisições exatamente ao mesmo tempo (duas abas, duplo clique) só são pegas pelo banco; aqui
+// a gente transforma esse erro de banco numa mensagem normal de horário ocupado, em vez de erro 500.
+function ehConflitoDeHorarioNoBanco(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error)
+  return /appointment_sem_sobreposicao_por_profissional|23P01/.test(msg)
+}
+
 const allowedReminderChannels = new Set(['WHATSAPP', 'SMS', 'TELEGRAM', 'MANUAL'])
 function normalizeReminderChannel(value: unknown) {
   const channel = String(value || 'WHATSAPP').toUpperCase()
@@ -394,6 +403,9 @@ export async function store(req: AuthRequest, res: Response) {
     const full = await prisma.appointment.findUnique({ where: { id: appointment.id }, include: includeDetails })
     return res.status(201).json(full)
   } catch (error) {
+    if (ehConflitoDeHorarioNoBanco(error)) {
+      return res.status(409).json({ error: 'Este horário acabou de ser ocupado para este profissional. Escolha outro horário.' })
+    }
     console.error('Erro ao criar agendamento:', error)
     return res.status(500).json({ error: 'Erro ao criar agendamento.' })
   }
@@ -614,6 +626,9 @@ export async function update(req: AuthRequest, res: Response) {
     const full = await prisma.appointment.findUnique({ where: { id }, include: includeDetails })
     return res.status(200).json(full)
   } catch (error) {
+    if (ehConflitoDeHorarioNoBanco(error)) {
+      return res.status(409).json({ error: 'Este horário acabou de ser ocupado para este profissional. Escolha outro horário.' })
+    }
     console.error('Erro ao atualizar agendamento:', error)
     return res.status(500).json({ error: 'Erro ao atualizar agendamento.' })
   }
