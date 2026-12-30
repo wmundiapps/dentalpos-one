@@ -6,3 +6,4 @@
 2026-12-29 app e API: publicação pedida pelo Robson (planos Start e Split, boas-vindas)
 2026-12-29 API: publicação pedida pelo Robson (oferta START27 por e-mail)
 2026-12-30 app e API: publicação pedida pelo Robson (agendamento automático, portal do paciente, bot, campanhas desligadas, memorando por setor)
+2026-12-30 API: publicação pedida pelo Robson (filtro de texto desfeito)
