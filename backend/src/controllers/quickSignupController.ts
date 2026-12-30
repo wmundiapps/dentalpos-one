@@ -23,7 +23,7 @@ const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 
 export function captcha(_req: Request, res: Response) {
   const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8)
-  const token = jwt.sign({ k: 'cap', s: a + b, j: randomUUID() }, jwtSecret(), { expiresIn: '15m' })
+  const token = jwt.sign({ k: 'cap', s: a + b, j: randomUUID() }, jwtSecret(), { expiresIn: '2h' })
   return res.json({ question: `${a} + ${b}`, token })
 }
 
@@ -34,7 +34,7 @@ export function checkCaptcha(token: unknown, answer: unknown) {
     if (Date.now() / 1000 - Number(p.iat) < 3) return false // rápido demais para uma pessoa
     if (parseInt(String(answer), 10) !== p.s) return false
     usedChallenges.set(p.j, Date.now())
-    for (const [k, t] of usedChallenges) if (Date.now() - t > 20 * 60_000) usedChallenges.delete(k)
+    for (const [k, t] of usedChallenges) if (Date.now() - t > 130 * 60_000) usedChallenges.delete(k)
     return true
   } catch { return false }
 }

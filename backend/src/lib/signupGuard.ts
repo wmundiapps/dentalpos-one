@@ -18,10 +18,10 @@ const DISPOSABLE = new Set((
   'zeroe.ml 33mail.com 1secmail.com 1secmail.net 1secmail.org esiix.com wwjmp.com xojxe.com yoggm.com vjuum.com laafd.com txcct.com'
 ).split(/\s+/))
 
-// Domínios do próprio sistema só são bloqueados se SIGNUP_BLOCK_OWN_DOMAINS=1 (as contas de teste da equipe usam e-mail da casa).
+// Domínios do próprio sistema nunca criam conta pelo cadastro público (SIGNUP_OWN_DOMAINS troca a lista; SIGNUP_ALLOW_OWN=1 libera, para testes).
 function ownDomains() {
-  if (process.env.SIGNUP_BLOCK_OWN_DOMAINS !== '1') return new Set<string>()
-  return new Set((process.env.SIGNUP_OWN_DOMAINS || 'dentalpos.com.br,completodonto.com.br,wmundi.com').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean))
+  if (process.env.SIGNUP_ALLOW_OWN === '1') return new Set<string>()
+  return new Set((process.env.SIGNUP_OWN_DOMAINS || 'dentalpos.com.br,completodonto.com.br').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean))
 }
 
 export function emailDomain(email: string) { return String(email || '').trim().toLowerCase().split('@')[1] || '' }
@@ -30,7 +30,7 @@ export function emailRefused(email: string): string | null {
   const d = emailDomain(email)
   if (!d) return 'Informe um e-mail válido.'
   if (DISPOSABLE.has(d) || [...DISPOSABLE].some((x) => d.endsWith(`.${x}`))) return 'Use um e-mail permanente (e-mails temporários não são aceitos).'
-  if (ownDomains().has(d)) return 'Este e-mail não pode ser usado no cadastro.'
+  if ([...ownDomains()].some((o) => d === o || d.endsWith(`.${o}`))) return 'Este e-mail não pode ser usado no cadastro.'
   return null
 }
 
@@ -49,7 +49,7 @@ export async function domainReceivesMail(domain: string): Promise<boolean> {
 }
 
 const MODULE = 'CADASTRO', ACTION = 'SIGNUP_IP'
-export const MAX_PER_IP_DAY = Number(process.env.SIGNUP_MAX_PER_IP_DAY || 5)
+export const MAX_PER_IP_DAY = Number(process.env.SIGNUP_MAX_PER_IP_DAY || 3)
 
 export async function checkSignup(email: string, ip: string) {
   const refused = emailRefused(email)
@@ -64,4 +64,36 @@ export async function checkSignup(email: string, ip: string) {
 // Registra o cadastro (o IP fica como prova; anonimizar, nunca apagar).
 export async function recordSignup(clinicId: string, tenantId: string, ip: string) {
   await prisma.auditLog.create({ data: { clinicId, tenantId, module: MODULE, action: ACTION, summary: 'Cadastro de teste criado', ipAddress: ip && ip !== 'unknown' ? ip : null } }).catch(() => null)
+}
+
+// ---- Confirmação do e-mail: nada vai ao meio de pagamento (Asaas) antes dela ----
+import jwt from 'jsonwebtoken'
+const CONFIRM_KEY = 'EMAIL_CONFIRMED'
+const secret = () => String(process.env.JWT_SECRET || '')
+const apiBase = () => (String(process.env.PUBLIC_API_URL || '').trim() || 'https://api.completodonto.com.br').replace(/\/$/, '')
+
+export async function isEmailConfirmed(clinicId: string) {
+  const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key: CONFIRM_KEY } }, select: { enabled: true } }).catch(() => null)
+  return row?.enabled === true
+}
+
+export function confirmLink(clinicId: string, email: string) {
+  const t = jwt.sign({ k: 'emc', c: clinicId, e: email.toLowerCase() }, secret(), { expiresIn: '30d' })
+  return `${apiBase()}/api/billing/confirm-email?t=${encodeURIComponent(t)}`
+}
+
+// Confere o link e marca a clínica como confirmada (só vale se o e-mail ainda é o mesmo da clínica).
+export async function confirmEmail(token: string): Promise<boolean> {
+  try {
+    const p = jwt.verify(String(token || ''), secret()) as { k?: string; c?: string; e?: string }
+    if (p.k !== 'emc' || !p.c || !p.e) return false
+    const clinic = await prisma.clinic.findUnique({ where: { id: p.c }, select: { id: true, tenantId: true, email: true } })
+    if (!clinic || String(clinic.email || '').toLowerCase() !== p.e) return false
+    await prisma.tenantFeatureFlag.upsert({
+      where: { clinicId_key: { clinicId: clinic.id, key: CONFIRM_KEY } },
+      update: { enabled: true, metadata: { at: new Date().toISOString() } as never },
+      create: { clinicId: clinic.id, tenantId: clinic.tenantId, key: CONFIRM_KEY, enabled: true, rolloutStage: 'GA', metadata: { at: new Date().toISOString() } as never },
+    })
+    return true
+  } catch { return false }
 }

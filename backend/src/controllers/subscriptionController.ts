@@ -1,3 +1,5 @@
+import { confirmEmail } from '../lib/signupGuard'
+import { checkCaptcha } from './quickSignupController'
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
@@ -47,10 +49,17 @@ export async function trialCode(req: Request, res: Response) {
   }
 }
 
+export async function confirmEmailLink(req: Request, res: Response) {
+  const ok = await confirmEmail(String(req.query.t || ''))
+  res.status(ok ? 200 : 400).type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CompletoDonto</title><body style="font-family:Arial,sans-serif;max-width:480px;margin:60px auto;padding:0 20px"><h2>${ok ? 'E-mail confirmado!' : 'Link inválido ou vencido'}</h2><p>${ok ? 'Volte ao sistema e cadastre o cartão em Configurações &gt; Minha assinatura.' : 'Entre no sistema e tente cadastrar o cartão de novo: enviaremos um link novo.'}</p><p><a href="https://app.completodonto.com.br">Abrir o CompletoDonto</a></p></body>`)
+}
+
 export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
+    if ((req.body || {}).site) return res.status(201).json({ ok: true }) // campo escondido preenchido: robô
+    if (!checkCaptcha((req.body || {}).captchaToken, (req.body || {}).captchaAnswer)) return res.status(400).json({ error: 'Resposta do anti-robô incorreta ou expirada. Tente de novo.', captcha: true })
     const result = await startTrial(req.body || {}, ip)
     countAttempt(ip)
     return res.status(201).json(result)

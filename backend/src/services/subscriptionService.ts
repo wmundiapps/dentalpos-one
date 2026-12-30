@@ -1,4 +1,4 @@
-import { checkSignup, recordSignup, SignupBlocked } from '../lib/signupGuard'
+import { checkSignup, confirmLink, isEmailConfirmed, recordSignup, SignupBlocked } from '../lib/signupGuard'
 import { WELCOME_SUMMARY } from './welcomeMailService'
 import { START_PRICE, hasRotationFlag, isStartPlan, loadState, openModules } from './featureRotation'
 import { randomUUID } from 'crypto'
@@ -182,6 +182,22 @@ export interface TrialSignupInput {
   card?: { holderName?: unknown; number?: unknown; expiryMonth?: unknown; expiryYear?: unknown; ccv?: unknown }
 }
 
+// Nada é criado no Asaas (cliente, assinatura ou cobrança) antes de o e-mail da clínica ser confirmado.
+// Sem confirmação, reenviamos o link (no máximo 1 a cada 10 minutos) e a operação para aqui.
+async function requireConfirmedEmail(clinicId: string) {
+  if (await isEmailConfirmed(clinicId)) return
+  const clinic = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { email: true, tenantId: true } })
+  if (clinic?.email) {
+    const key = 'EMAIL_CONFIRM_SENT'
+    const row = await prisma.tenantFeatureFlag.findUnique({ where: { clinicId_key: { clinicId, key } }, select: { updatedAt: true } }).catch(() => null)
+    if (!row || Date.now() - row.updatedAt.getTime() > 10 * 60_000) {
+      await sendMailWithSubject(clinic.email, 'Confirme seu e-mail no CompletoDonto', `Olá!\n\nPara cadastrar o cartão, confirme que este e-mail é seu clicando no link abaixo (vale por 30 dias):\n\n${confirmLink(clinicId, clinic.email)}\n\nDepois de confirmar, volte ao sistema e cadastre o cartão em Configurações > Minha assinatura.\n\nSe você não pediu este cadastro, ignore esta mensagem.`).catch(() => undefined)
+      await prisma.tenantFeatureFlag.upsert({ where: { clinicId_key: { clinicId, key } }, update: { enabled: true }, create: { clinicId, tenantId: clinic.tenantId, key, enabled: true, rolloutStage: 'GA' } }).catch(() => undefined)
+    }
+  }
+  throw new SubscriptionError('Confirme seu e-mail antes de cadastrar o cartão. Enviamos um link para o e-mail da conta (veja também a caixa de spam).', 403)
+}
+
 export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   const quick = input.quick === true
   let plan = PLANS[text(input.plan).toUpperCase()]
@@ -213,6 +229,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!quick && !addressNumber) throw new SubscriptionError('Endereço: falta o número (use S/N se não tiver).')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
   const hasCard = !quick && Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  if (hasCard) throw new SubscriptionError('Crie a conta primeiro e cadastre o cartão depois, em Configurações > Minha assinatura, quando o e-mail estiver confirmado.')
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -273,6 +290,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     return starter
   })
   await recordSignup(created.clinicId, tenantId, remoteIp)
+  await sendMailWithSubject(email, 'Confirme seu e-mail no CompletoDonto', `Olá!\n\nConfirme que este e-mail é seu clicando no link abaixo (vale por 30 dias). Você só precisa disso para cadastrar o cartão depois do teste:\n\n${confirmLink(created.clinicId, email)}\n\nSe você não pediu este cadastro, ignore esta mensagem.`).catch(() => undefined)
 
   // O banco tem um gatilho (promo_natal_novos, 10/12/2026) que troca promoCycles 12 por 3 em todo INSERT novo. O RECEPINT é exceção decidida pelo Robson:
   // regravamos o valor do cupom logo depois (o gatilho de UPDATE só mexe em 3 -> 4 quando o cartão é cadastrado).
@@ -495,6 +513,7 @@ export interface AddCardInput {
 export async function addCardToTrial(clinicId: string, input: AddCardInput, remoteIp: string) {
   let sub = await prisma.platformSubscription.findUnique({ where: { clinicId } })
   if (!sub || sub.asaasSubscriptionId || !['TESTE', 'CANCELADA'].includes(sub.status)) throw new SubscriptionError('Esta clínica já tem cartão cadastrado ou não está em teste.', 409)
+  if (!sub.asaasCustomerId) await requireConfirmedEmail(clinicId)
   // Cupom START27 aplicado ao cadastrar o cartão (quem entrou pelo cadastro instantâneo): R$ 59 por 12 meses sobre o Basic.
   const startCode = resolveTrialCode(input.promoCode)
   if (startCode && startCode.fixedPrice > 0 && sub.promoCycles === 0) {
