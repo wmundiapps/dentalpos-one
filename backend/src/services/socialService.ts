@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma'
+import { improperTextMessage } from '../lib/contentFilter'
 
 // Rede acadêmica (decisão do Robson, 24/12/2026): perfis, convites (enviar, aceitar, recusar), bloqueio silencioso,
 // feed aberto a todos os usuários, curtidas, comentários e chat privado entre conexões aceitas.
@@ -32,6 +33,8 @@ export async function me(u: U) {
 }
 export async function saveMe(u: U, b: any) {
   const p = await me(u)
+  const bad = improperTextMessage({ Nome: b.displayName, Bio: b.bio, Título: b.headline })
+  if (bad) throw new SocialError(bad)
   return prisma.socialProfile.update({ where: { id: p.id }, data: { displayName: t(b.displayName, 80) || p.displayName, bio: t(b.bio, 300) || null, headline: t(b.headline, 100) || null } })
 }
 
@@ -126,6 +129,8 @@ export async function createPost(u: U, b: any) {
   await me(u)
   const body = t(b.body, 1500)
   if (body.length < 2) throw new SocialError('Escreva algo para publicar.')
+  const bad = improperTextMessage({ Publicação: body })
+  if (bad) throw new SocialError(bad)
   if ((await prisma.socialPost.count({ where: { authorId: u.id, createdAt: { gte: day() } } })) >= DAILY_POSTS) throw new SocialError('Limite diário de publicações atingido.', 429)
   return prisma.socialPost.create({ data: { authorId: u.id, body } })
 }
@@ -151,6 +156,8 @@ export async function addComment(u: U, postId: string, b: any) {
   await me(u)
   const body = t(b.body, 500)
   if (!body) throw new SocialError('Escreva o comentário.')
+  const bad = improperTextMessage({ Comentário: body })
+  if (bad) throw new SocialError(bad)
   if (!(await prisma.socialPost.findFirst({ where: { id: postId, status: 'ATIVO' }, select: { id: true } }))) throw new SocialError('Publicação não encontrada.', 404)
   return prisma.socialComment.create({ data: { postId, authorId: u.id, body } })
 }

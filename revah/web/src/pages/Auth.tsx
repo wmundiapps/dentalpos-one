@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
-import { errorMessage, post } from '../lib/api'
+import { errorMessage, get, post } from '../lib/api'
 import { useSession } from '../lib/session'
 import type { Session } from '../lib/types'
 import { Brand } from '../components/Layout'
@@ -136,6 +136,11 @@ export function Register() {
   const [accept, setAccept] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // Antirrobô: bilhete assinado pelo servidor ao abrir a tela + campo-isca escondido
+  const [formToken, setFormToken] = useState('')
+  const [website, setWebsite] = useState('')
+  const loadToken = () => get<{ token: string }>('/auth/form-token').then((r) => setFormToken(r.token)).catch(() => setFormToken(''))
+  useEffect(() => { loadToken() }, [])
   const set = (k: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
 
   async function submit(e: FormEvent) {
@@ -145,11 +150,12 @@ export function Register() {
     setLoading(true)
     setError('')
     try {
-      const s = await post<Session>('/auth/register', { ...form, acceptTerms: true })
+      const s = await post<Session>('/auth/register', { ...form, acceptTerms: true, formToken, website })
       setSession(s)
       navigate('/assinatura', { replace: true })
     } catch (err) {
       setError(errorMessage(err))
+      loadToken()
     } finally {
       setLoading(false)
     }
@@ -170,6 +176,7 @@ export function Register() {
       }
     >
       <form onSubmit={submit} className="stack">
+        <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }} />
         {error && <Alert tone="red">{error}</Alert>}
         <Field label="Seu nome">
           <input required autoComplete="name" value={form.name} onChange={set('name')} />

@@ -8,6 +8,7 @@ import { randomToken, sha256 } from '../lib/crypto'
 import { normalizeEmail, normalizePhone, slugify } from '../lib/normalize'
 import { requireAuth, signSession, type AuthedRequest } from '../middleware/auth'
 import { audit } from '../services/audit'
+import { assertAcceptableEmail, assertFormToken, assertIpQuota, issueFormToken } from '../lib/signupGuard'
 import { ssoExchange } from '../services/dentalpos'
 import { limitsFor, trialStatus } from '../services/plans'
 import { sendSystemEmail } from '../services/systemEmail'
@@ -34,6 +35,8 @@ const RegisterSchema = z.object({
   telefone: z.string().optional(),
   document: z.string().optional(),
   acceptTerms: z.boolean().optional(),
+  formToken: z.string().optional(),
+  website: z.string().optional(),
 })
 
 export function sessionPayload(user: any, tenant: any, embedded = false) {
@@ -55,13 +58,24 @@ export function sessionPayload(user: any, tenant: any, embedded = false) {
   }
 }
 
+// Bilhete do formulário de cadastro (antirrobô): a tela pede ao abrir e devolve no envio.
+r.get('/form-token', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ token: issueFormToken() })
+})
+
 // Cadastro = empresa criada; os 14 dias grátis começam ao cadastrar a forma de pagamento.
 r.post(
   '/register',
   ah(async (req, res) => {
     const b = RegisterSchema.parse(req.body)
+    // Campo-isca preenchido: robô. Responde como se desse certo e não cria nada.
+    if (b.website) return res.status(201).json({ ok: true })
+    assertFormToken(b.formToken)
     const email = normalizeEmail(b.email)!
     if (await prisma.user.findUnique({ where: { email } })) throw conflict('Já existe uma conta com este e-mail. Faça login.', 'EMAIL_IN_USE')
+    await assertAcceptableEmail(email)
+    const ip = req.ip || req.socket.remoteAddress || 'unknown'
+    await assertIpQuota(ip)
     const phone = normalizePhone(b.phone || b.telefone)
     const document = b.document?.replace(/\D/g, '') || null
     const companyName = b.company || b.empresa || b.name
@@ -84,7 +98,7 @@ r.post(
       data: { tenantId: tenant.id, name: b.name, email, passwordHash: await bcrypt.hash(b.password, 11), role: 'OWNER', lastLoginAt: new Date() },
     })
     if (!reused) await prisma.trialRegistry.createMany({ data: keys.map((key) => ({ key, tenantId: tenant.id })), skipDuplicates: true })
-    await audit(tenant.id, user.id, 'REGISTER', 'Tenant', tenant.id, { trialReused: Boolean(reused) })
+    await audit(tenant.id, user.id, 'REGISTER', 'Tenant', tenant.id, { trialReused: Boolean(reused), ip })
     await Promise.all([
       sendSystemEmail(
         email,
