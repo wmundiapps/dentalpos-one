@@ -11,6 +11,8 @@ import { appRootUrl, clearClientSession } from "./services/DemoAccess";
 
 import "./index.css";
 import "./print.css";
+import CookieBanner from "./components/CookieBanner";
+import { startAds } from "./lib/ads";
 
 repairLocalStorageText();
 
@@ -39,6 +41,8 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
 // Arquivo de uma tela nova que não existe mais na versão carregada: busca a versão atual do sistema.
 window.addEventListener("vite:preloadError", (event) => { event.preventDefault(); reloadOnceForNewVersion(); });
 
+startAds(); // Google Ads só carrega depois do "Aceitar" (e só se VITE_GADS_ID existir)
+
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {
@@ -51,6 +55,7 @@ createRoot(rootElement).render(
       <AppThemeProvider>
         <App />
         <AccessibilityTools />
+        <CookieBanner />
       </AppThemeProvider>
     </BrowserRouter>
   </StrictMode>,

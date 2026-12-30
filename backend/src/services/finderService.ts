@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'crypto'
 import { prisma } from '../lib/prisma'
+import { assertCleanText, ContentRejected } from '../lib/contentFilter'
 import { dispatchRevah, type RevahChannel } from './revahProviderService'
 
 // Indicador profissional. O paciente informa nome, WhatsApp, cidade e servico; o sistema mostra
@@ -205,6 +206,13 @@ export async function saveListing(clinicId: string, tenantId: string, input: any
   if (active && input.consent !== true) throw new FinderError('Aceite os termos para aparecer no indicador.')
   if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 13)) throw new FinderError('WhatsApp inválido.')
   if (sms && (sms.length < 10 || sms.length > 13)) throw new FinderError('Número de SMS inválido.')
+
+  try {
+    assertCleanText({ 'Nome de exibição': displayName, Especialidade: text(input.specialty), 'Sobre você': text(input.about).slice(0, 400) })
+  } catch (error) {
+    if (error instanceof ContentRejected) throw new FinderError(error.message)
+    throw error
+  }
 
   const data = {
     tenantId, active, displayName, specialty: text(input.specialty) || null, city, citySlug: slugify(city), state, services,

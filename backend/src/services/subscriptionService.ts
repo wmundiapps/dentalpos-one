@@ -6,6 +6,7 @@ import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { decryptSecret, encryptSecret } from './secretVault'
+import { writeAudit } from './auditService'
 
 // Assinatura da clinica com a WMundi (mensalidade do DentalPos).
 // Regra: 30 dias de teste com cartao cadastrado, depois cobranca mensal automatica com 50% de desconto
@@ -40,9 +41,11 @@ export const PLANS: Record<string, { key: string; name: string; price: number }>
 
 export class SubscriptionError extends Error {
   status: number
-  constructor(message: string, status = 400) {
+  action?: { to: string; label: string }
+  constructor(message: string, status = 400, action?: { to: string; label: string }) {
     super(message)
     this.status = status
+    this.action = action
   }
 }
 
@@ -181,6 +184,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (postalCode.length !== 8 || !addressNumber) throw new SubscriptionError('Informe o CEP e o número do endereço de cobrança.')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
   const hasCard = Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  // Antirrobô (21/12/2026, ClubeFaz): nada vai ao meio de pagamento antes de a pessoa entrar no sistema.
+  // O cartão agora só é cadastrado depois, logada, em Configurações > Minha assinatura (POST /billing/subscription/card).
+  if (hasCard && process.env.SIGNUP_ALLOW_CARD !== '1') throw new SubscriptionError('O cartão é cadastrado depois, dentro do sistema, em Configurações > Minha assinatura. Deixe os campos do cartão em branco.')
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -197,7 +203,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (input.acceptTerms !== true) throw new SubscriptionError('É necessário aceitar as condições do teste.')
 
   const duplicateUser = await prisma.user.findFirst({ where: { email, isActive: true }, select: { id: true } })
-  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao DentalPos. Entre com a conta existente.', 409)
+  if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao DentalPos. Entre com a conta existente.', 409, { to: '/', label: 'Entrar' })
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
   const sameDoc = await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
@@ -234,6 +240,12 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+
+  // Registro do cadastro com o IP: base do limite por IP (3 em 24 h) e prova em caso de fraude.
+  await writeAudit({
+    clinicId: created.clinicId, tenantId, module: 'subscription', action: 'trial.signup', entityType: 'clinic', entityId: created.clinicId,
+    summary: 'Cadastro com teste grátis', ipAddress: remoteIp, metadata: { plan: plan.key, emailDomain: email.slice(email.lastIndexOf('@') + 1) },
+  }).catch(error => console.error('Auditoria do cadastro:', error instanceof Error ? error.message : 'erro'))
 
   // Sem cartao: o teste ja comeca liberado. O cartao e cadastrado depois, em Configuracoes > Minha assinatura.
   if (!hasCard) {
