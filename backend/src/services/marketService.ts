@@ -4,7 +4,6 @@ import { writeAudit } from './auditService'
 import { call, ensureCustomer } from './platformBillingService'
 import jwt from 'jsonwebtoken'
 import { jwtSecret } from '../controllers/authController'
-import { improperTextMessage } from '../lib/contentFilter'
 
 // Mercado CompletoDonto (decisão do Robson, 23/12/2026): classificados de consultório (venda e locação) e banco de empregos.
 // SEM marketplace, SEM retenção de pagamento e SEM comissão: só a assinatura.
@@ -304,8 +303,6 @@ export async function createListing(u: { id: string; clinicId: string; tenantId:
   if (!KINDS.includes(kind)) throw new MarketError('Escolha venda ou locação de consultório.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 5 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição (mínimo 20 letras), cidade e UF.')
-  const bad = improperTextMessage({ Título: title, Descrição: description })
-  if (bad) throw new MarketError(bad)
   const priceCents = Math.round(Number(String(b.price ?? '').replace(/\./g, '').replace(',', '.')) * 100)
   if (!(priceCents >= 100) || priceCents > 5_000_000_000) throw new MarketError('Informe um valor válido.')
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, phone: true, cnpj: true } })
@@ -435,8 +432,6 @@ export async function createOpening(u: { id: string; clinicId: string; tenantId:
   if (!ROLES.includes(role)) throw new MarketError('Escolha o cargo da vaga.')
   const title = t(b.title, 120), description = t(b.description, 2000), city = t(b.city, 80), state = t(b.state, 2).toUpperCase()
   if (title.length < 4 || description.length < 20 || !city || state.length !== 2) throw new MarketError('Preencha título, descrição, cidade e UF.')
-  const bad = improperTextMessage({ Título: title, Descrição: description })
-  if (bad) throw new MarketError(bad)
   const clinic = await prisma.clinic.findUnique({ where: { id: u.clinicId }, select: { name: true, displayName: true, email: true, cnpj: true } })
   const ver = await verifyDocument(b.document || (validDoc(clinic?.cnpj) ? clinic?.cnpj : ''))
   const address = requireAddress(b.address)
