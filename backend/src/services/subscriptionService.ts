@@ -8,6 +8,7 @@ import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { recordSignup, signupBlock } from './signupGuardService'
+import { EMAIL_PENDING_MESSAGE, emailPending, startEmailConfirmation } from './emailConfirmService'
 import { decryptSecret, encryptSecret } from './secretVault'
 
 // Assinatura da clinica com a WMundi (mensalidade do CompletoDonto).
@@ -212,6 +213,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (!quick && !addressNumber) throw new SubscriptionError('Endereço: falta o número (use S/N se não tiver).')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
   const hasCard = !quick && Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  // Antirrobô: cartão só depois do e-mail confirmado (em Configurações > Minha assinatura).
+  if (hasCard) throw new SubscriptionError('Crie a conta sem cartão: depois de confirmar o e-mail, cadastre o cartão em Configurações > Minha assinatura.')
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -275,6 +278,7 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     return starter
   })
   await recordSignup({ clinicId: created.clinicId, tenantId, ip: remoteIp, email, withCard: hasCard })
+  await startEmailConfirmation(created.clinicId, tenantId, email)
 
 
   // O banco tem um gatilho (promo_natal_novos, 10/12/2026) que troca promoCycles 12 por 3 em todo INSERT novo. O RECEPINT é exceção decidida pelo Robson:
@@ -498,6 +502,7 @@ export interface AddCardInput {
 export async function addCardToTrial(clinicId: string, input: AddCardInput, remoteIp: string) {
   let sub = await prisma.platformSubscription.findUnique({ where: { clinicId } })
   if (!sub || sub.asaasSubscriptionId || !['TESTE', 'CANCELADA'].includes(sub.status)) throw new SubscriptionError('Esta clínica já tem cartão cadastrado ou não está em teste.', 409)
+  if (await emailPending(clinicId)) throw new SubscriptionError(EMAIL_PENDING_MESSAGE, 403)
   // Cupom START27 aplicado ao cadastrar o cartão (quem entrou pelo cadastro instantâneo): R$ 59 por 12 meses sobre o Basic.
   const startCode = resolveTrialCode(input.promoCode)
   if (startCode && startCode.fixedPrice > 0 && sub.promoCycles === 0) {

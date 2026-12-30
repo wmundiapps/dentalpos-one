@@ -7,6 +7,7 @@ import { prisma } from '../lib/prisma'
 import { SubscriptionError, startTrial } from '../services/subscriptionService'
 import { finishLogin, jwtSecret } from './authController'
 import { getDemoAccess } from '../services/demoAccessService'
+import { markEmailConfirmed, readConfirmToken } from '../services/emailConfirmService'
 
 // Cadastro rápido (22/12/2026): um formulário só, na landing ou em /cadastro. Cria a conta, libera o teste e já entra no sistema.
 // Travas: conferência do CRO (formato + UF + um CRO por conta), anti-robô (conta assinada pelo servidor + campo escondido + tempo mínimo) e limite por IP.
@@ -174,4 +175,11 @@ export async function completeSetup(req: AuthRequest, res: Response) {
     console.error('Configuração da conta:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível salvar agora. Tente de novo.' })
   }
+}
+
+// Link do e-mail de confirmação (antirrobô).
+export async function confirmEmail(req: Request, res: Response) {
+  const clinicId = readConfirmToken(req.query.t)
+  if (clinicId) await markEmailConfirmed(clinicId)
+  res.status(clinicId ? 200 : 400).type('text/plain; charset=utf-8').send(clinicId ? 'E-mail confirmado. Pode voltar ao CompletoDonto.' : 'Link inválido ou vencido. Tente cadastrar o cartão de novo para receber outro link.')
 }

@@ -1,3 +1,4 @@
+import { EMAIL_PENDING_MESSAGE, emailPending } from './emailConfirmService'
 import { randomUUID } from "crypto"
 import { prisma } from "../lib/prisma"
 import { credit, type CreditKind } from "./creditService"
@@ -33,6 +34,8 @@ export async function ensureCustomer(clinicId: string) {
   if (!clinic) throw new Error("Clinica nao encontrada.")
   const found = await call(`/customers?externalReference=${encodeURIComponent(clinic.id)}`)
   if (found?.data?.[0]?.id) return found.data[0].id as string
+  // Antirrobô: não cria cliente no Asaas para conta nova sem e-mail confirmado.
+  if (await emailPending(clinicId)) throw new Error(EMAIL_PENDING_MESSAGE)
   const created = await call("/customers", {
     method: "POST",
     body: JSON.stringify({ name: clinic.name, email: clinic.email, mobilePhone: digits(clinic.phone), cpfCnpj: digits(clinic.cnpj), externalReference: clinic.id }),
@@ -46,6 +49,8 @@ export async function createCreditPurchase(input: { clinicId: string; tenantId: 
   const pkg = await prisma.creditPackage.findFirst({ where: { id: input.packageId, active: true } })
   if (!pkg) throw new Error("Pacote indisponivel.")
   const billingType = METODOS[String(input.method || "PIX").toUpperCase()] || "PIX"
+
+  if (await emailPending(input.clinicId)) throw new Error(EMAIL_PENDING_MESSAGE)
 
   const purchase = await prisma.creditPurchase.create({
     data: {
