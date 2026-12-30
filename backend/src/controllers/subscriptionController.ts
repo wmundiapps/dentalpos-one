@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
 import { checkCaptcha } from './quickSignupController'
+import { confirmEmail } from '../services/emailConfirmService'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
 // Erro de preenchimento (campo faltando, data invalida...) NAO conta: so contam contas criadas e cartoes recusados.
@@ -46,6 +47,11 @@ export async function trialCode(req: Request, res: Response) {
     if (error instanceof SubscriptionError) return res.status(error.status).json({ error: error.message })
     return res.status(500).json({ error: 'Não foi possível conferir o código.' })
   }
+}
+
+export async function confirmEmailLink(req: Request, res: Response) {
+  const ok = await confirmEmail(String(req.query.t || ''))
+  res.status(ok ? 200 : 400).type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CompletoDonto</title><body style="font-family:Arial,sans-serif;max-width:480px;margin:60px auto;padding:0 20px"><h2>${ok ? 'E-mail confirmado!' : 'Link inválido ou vencido'}</h2><p>${ok ? 'Volte ao sistema e cadastre o cartão em Configurações &gt; Minha assinatura.' : 'Entre no sistema e tente cadastrar o cartão de novo: enviaremos um link novo.'}</p><p><a href="https://app.completodonto.com.br">Abrir o CompletoDonto</a></p></body>`)
 }
 
 export async function signup(req: Request, res: Response) {
