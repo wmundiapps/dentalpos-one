@@ -53,6 +53,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import SendIcon from "@mui/icons-material/Send";
 import SettingsInputAntennaIcon from "@mui/icons-material/SettingsInputAntenna";
 import SettingsIcon from "@mui/icons-material/Settings";
+import OndemandVideoIcon from "@mui/icons-material/OndemandVideo";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import SpaceDashboardIcon from "@mui/icons-material/SpaceDashboard";
@@ -472,6 +473,15 @@ const allNavigationGroups:NavigationGroup[] = [
       item("Conformidade LGPD","/edu/marketing?secao=lgpd",<GppGoodIcon/>),
     ]
   },
+  ...(import.meta.env.VITE_COURSES_ENABLED === "1" ? [{
+    label:"Cursos",
+    icon:tile(<OndemandVideoIcon/>,"#7C3AED"),
+    items:[
+      item("Catálogo de cursos","/cursos",<OndemandVideoIcon/>),
+      item("Meus cursos","/cursos/meus",<SchoolIcon/>),
+      item("Criar curso","/cursos/novo",<OndemandVideoIcon/>),
+    ]
+  }] : []),
   {
     label:"Configurações",
     icon:tile(<SettingsIcon/>,"#64748B"),

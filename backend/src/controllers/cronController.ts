@@ -8,6 +8,7 @@ import { processDailyLabRisk, processDueLabNotifications } from '../services/lab
 import { processFollowUps } from '../services/followUpService'
 import { processDueReminders } from '../services/dueRemindersService'
 import { processSubscriptionJobs } from '../services/subscriptionService'
+import { processCoursePayouts } from '../services/courseMarketplaceService'
 import { verifyGithubToken } from '../services/githubOidc'
 
 // Aceita o segredo do cron ou o token OIDC do GitHub Actions (workflow clinic-routines.yml), que não guarda senha nenhuma.
@@ -32,6 +33,7 @@ export async function reminders(req: Request, res: Response) {
     await processSubscriptionJobs().catch((e) => console.error('Assinaturas:', e))
     await processMembershipBilling().catch((e) => console.error('Assinatura de pacientes:', e))
     await processFollowUps().catch((e) => console.error('Acompanhamento de pacientes:', e))
+    await processCoursePayouts().catch((e) => console.error('Repasse de cursos:', e))
     return res.json({ ok: true, ms: Date.now() - started })
   } catch (error) {
     console.error(error)

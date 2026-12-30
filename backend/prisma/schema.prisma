@@ -3068,6 +3068,100 @@ model PlatformSubscription {
   @@index([asaasSubscriptionId])
 }
 
+// ---------- Marketplace de cursos (item 12 do playbook de reaproveitar, wmundiapps/ifaco) ----------
+// Profissional (instrutor) cria o curso com aulas em vídeo do YouTube não listado; a equipe aprova
+// antes de publicar; venda via Asaas (mesmo padrão de createCreditPurchase/handlePlatformWebhook,
+// externalReference "course:<enrollmentId>"); repasse de 80% ao instrutor por PIX 7 dias depois da
+// compra (arrependimento, CDC art. 49); avaliação só de quem comprou; certificado com código público.
+// Atrás da flag COURSES_ENABLED=1 (só liga depois do texto legal aprovado, como os demais módulos pagos).
+model Course {
+  id               String    @id @default(cuid())
+  instructorUserId String
+  instructorClinicId String
+  tenantId         String
+  title            String
+  description      String
+  priceAmount      Decimal   @db.Decimal(12, 2)
+  status           String    @default("PENDING_REVIEW") // PENDING_REVIEW | APPROVED | REJECTED | PAUSED
+  rejectionReason  String?
+  reviewedBy       String?
+  reviewedAt       DateTime? @db.Timestamp(3)
+  createdAt        DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt        DateTime  @default(now()) @db.Timestamp(3)
+
+  @@index([status])
+  @@index([instructorUserId])
+  @@index([tenantId])
+}
+
+model CourseLesson {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  youtubeId String
+  order     Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+
+  @@index([courseId, order])
+}
+
+model CourseEnrollment {
+  id                String    @id @default(cuid())
+  courseId          String
+  studentUserId     String
+  studentClinicId   String
+  tenantId          String
+  priceAmountPaid   Decimal   @db.Decimal(12, 2)
+  status            String    @default("PENDENTE") // PENDENTE | PAGA | REEMBOLSADA | CANCELADA
+  asaasPaymentId    String?
+  invoiceUrl        String?
+  paidAt            DateTime? @db.Timestamp(3)
+  refundableUntil   DateTime? @db.Timestamp(3)
+  refundedAt        DateTime? @db.Timestamp(3)
+  watchedAt         DateTime? @db.Timestamp(3)
+  payoutStatus      String    @default("RETIDO") // RETIDO | LIBERADO | PAGO | SEM_REPASSE (reembolsado)
+  payoutAmount      Decimal   @db.Decimal(12, 2)
+  payoutReleaseAt   DateTime? @db.Timestamp(3)
+  asaasTransferId   String?
+  certificateIssuedAt DateTime? @db.Timestamp(3)
+  createdAt         DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt         DateTime  @default(now()) @db.Timestamp(3)
+
+  @@index([courseId, status])
+  @@index([studentUserId])
+  @@index([payoutStatus, payoutReleaseAt])
+}
+
+model CourseReview {
+  id            String   @id @default(cuid())
+  courseId      String
+  enrollmentId  String   @unique
+  studentUserId String
+  rating        Int
+  comment       String?
+  createdAt     DateTime @default(now()) @db.Timestamp(3)
+
+  @@index([courseId, rating])
+}
+
+model CourseCertificate {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  courseId     String
+  enrollmentId String   @unique
+  studentName  String
+  courseTitle  String
+  issuedAt     DateTime @default(now()) @db.Timestamp(3)
+}
+
+// PIX de repasse do instrutor (fica separado do cadastro principal do usuário, mexe só com o próprio).
+model CourseInstructorPayoutInfo {
+  userId      String   @id
+  pixKey      String
+  pixKeyType  String // CPF | CNPJ | EMAIL | TELEFONE | EVP
+  updatedAt   DateTime @default(now()) @db.Timestamp(3)
+}
+
 // Antirrobô no cadastro público (item 13 do playbook de reaproveitar): registro de cada tentativa de
 // POST /billing/signup, usado para contar quantas contas um mesmo IP criou nas últimas 24h e para
 // auditoria de robôs bloqueados (e-mail descartável, sem MX, campo-isca preenchido, formulário rápido demais).

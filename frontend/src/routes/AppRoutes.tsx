@@ -131,6 +131,11 @@ const Reports = lazy(() => import("../pages/Reports"));
 const ServiceEvaluations = lazy(() => import("../pages/ServiceEvaluations"));
 const Sales = lazy(() => import("../pages/Sales"));
 const Settings = lazy(() => import("../pages/Settings"));
+const Courses = lazy(() => import("../pages/Courses"));
+const CourseDetail = lazy(() => import("../pages/CourseDetail"));
+const CourseCreate = lazy(() => import("../pages/CourseCreate"));
+const MyCourses = lazy(() => import("../pages/MyCourses"));
+const CourseStaffReview = lazy(() => import("../pages/CourseStaffReview"));
 const Stock = lazy(() => import("../pages/Stock"));
 const TreatmentPlanning = lazy(() => import("../pages/TreatmentPlanning"));
 const PlatformAdministration = lazy(() => import("../pages/PlatformAdministration"));
@@ -314,6 +319,11 @@ export default function AppRoutes() {
         path="/configuracoes"
         element={<Settings />}
       />
+      <Route path="/cursos" element={<Courses />} />
+      <Route path="/cursos/novo" element={<CourseCreate />} />
+      <Route path="/cursos/meus" element={<MyCourses />} />
+      <Route path="/cursos/revisar" element={<CourseStaffReview />} />
+      <Route path="/cursos/:id" element={<CourseDetail />} />
 
       <Route
         path="/edu/seguranca-certificacoes"

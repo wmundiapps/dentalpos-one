@@ -96,6 +96,10 @@ export async function handlePlatformWebhook(body: any) {
     return handleSubscriptionWebhook(body)
   }
   const ref = String(payment?.externalReference || "")
+  if (ref.startsWith("course:")) {
+    const { handleCourseEvent } = await import("./courseMarketplaceService")
+    return handleCourseEvent(body)
+  }
   if (!ref.startsWith("credit:")) return { handled: false, reason: "NAO_E_CREDITO" }
 
   const purchase = await prisma.creditPurchase.findFirst({ where: { id: ref.slice(7) } })

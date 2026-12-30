@@ -18,6 +18,7 @@ import PortalTitular from "./lgpd/PortalTitular";
 import RastreioPublico from "./pages/edu/RastreioPublico";
 import SitePublico from "./pages/public/SitePublico";
 import Descadastro from "./pages/public/Descadastro";
+import CertificatePublic from "./pages/CertificatePublic";
 import EmployeePortal from "./pages/EmployeePortal";
 import PoloPunch from "./pages/PoloPunch";
 import PatientSurveyPublic from "./pages/PatientSurveyPublic";
@@ -180,6 +181,8 @@ function AppShell() {
   if (appPath === "/portal-titular") return <PortalTitular />;
   if (appPath.startsWith("/site/")) return <SitePublico />;
   if (appPath.startsWith("/descadastro/")) return <Descadastro />;
+  // Verificação pública de certificado de curso (item 12 do playbook de reaproveitar): sem login.
+  if (appPath.startsWith("/certificado/")) return <CertificatePublic code={decodeURIComponent(appPath.slice("/certificado/".length))} />;
 
   if (session === "invalid") return <Login />;
 

@@ -5,6 +5,7 @@ import tenantMiddleware from '../middleware/tenant'
 
 import * as authController from '../controllers/authController'
 import * as smsVerificationController from '../controllers/smsVerificationController'
+import * as courseMarketplaceController from '../controllers/courseMarketplaceController'
 import * as userController from '../controllers/userController'
 import * as clinicController from '../controllers/clinicController'
 import * as doctorController from '../controllers/doctorController'
@@ -149,6 +150,7 @@ router.get('/auth/me', authMiddleware, tenantMiddleware, sessionController.me)
 router.post('/webhooks/asaas', webhookController.asaas)
 router.post('/webhooks/stripe', webhookController.stripe)
 router.post('/webhooks/platform-asaas', platformBillingController.webhook)
+router.get('/public/certificado/:code', courseMarketplaceController.certificatePublic)
 router.all('/cron/reminders', cronController.reminders)
 router.all('/cron/revah-sync', revahBridgeController.cronSync)
 router.use(prospectPublicRouter)
@@ -686,6 +688,21 @@ router.get('/billing/subscription', subscriptionController.mine)
 router.post('/billing/subscription/cancel', requirePermission('settings.edit'), subscriptionController.cancel)
 router.post('/billing/subscription/reactivate', subscriptionController.reactivate)
 router.post('/billing/subscription/card', subscriptionController.addCard)
+
+// Marketplace de cursos (item 12 do playbook de reaproveitar). Atrás de COURSES_ENABLED=1.
+router.post('/courses', courseMarketplaceController.create)
+router.get('/courses/mine', courseMarketplaceController.mine)
+router.get('/courses/enrollments/mine', courseMarketplaceController.myEnrollmentsHandler)
+router.get('/courses/catalog', courseMarketplaceController.catalog)
+router.get('/courses/:id', courseMarketplaceController.detail)
+router.post('/courses/:id/buy', courseMarketplaceController.buy)
+router.post('/courses/enrollments/:id/refund', courseMarketplaceController.refund)
+router.post('/courses/enrollments/:id/watched', courseMarketplaceController.watched)
+router.post('/courses/enrollments/:id/review', courseMarketplaceController.review)
+router.post('/courses/enrollments/:id/certificate', courseMarketplaceController.certificate)
+router.put('/courses/instructor/payout-info', courseMarketplaceController.payoutInfo)
+router.get('/staff/courses/pending', requireWmundiStaff, courseMarketplaceController.listReview)
+router.post('/staff/courses/:id/decision', requireWmundiStaff, courseMarketplaceController.decision)
 router.put('/revah/senders', requirePermission('marketing.send'), revahSenderController.upsert)
 router.get('/revah-bridge/status', requirePermission('marketing.view'), revahBridgeController.status)
 router.post('/revah-bridge/sso', requirePermission('marketing.view'), revahBridgeController.sso)
