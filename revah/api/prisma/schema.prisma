@@ -453,6 +453,15 @@ model BotSettings {
   handoffMessage     String   @default("Vou transferir você para um atendente humano. Aguarde um instante, por favor.")
   optOutConfirmation String   @default("Pronto, você não receberá mais mensagens automáticas por este canal. Se mudar de ideia, é só nos chamar.")
   schedulingEnabled  Boolean  @default(true)
+  // Base de conhecimento (tabela de valores, polos, prazos): o agente copia daqui e nunca calcula.
+  knowledge          String   @default("")
+  // Modo teste: só envia para os destinos de testRecipients (telefone ou e-mail), em qualquer canal.
+  testMode           Boolean  @default(false)
+  testRecipients     String[] @default([])
+  // Pedido de saída em um canal bloqueia todos os canais do contato.
+  optOutAllChannels  Boolean  @default(false)
+  // Etapas do funil (ex.: contato, curso e polo, inscrição...). A etapa atual fica em Contact.customFields.etapa.
+  stages             String[] @default([])
   updatedAt          DateTime @updatedAt
 }
 

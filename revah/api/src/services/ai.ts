@@ -57,6 +57,7 @@ const ChatDecision = z.object({
     })
     .nullable()
     .describe('Preencha somente quando o cliente pediu para agendar/reagendar.'),
+  stage: z.string().nullable().optional().describe('Etapa atual do contato, exatamente como na lista de etapas da empresa, só quando ela mudou nesta conversa; senão null.'),
 })
 export type ChatDecision = z.infer<typeof ChatDecision>
 
@@ -67,6 +68,7 @@ function chatSystem(bot: BotSettings, channel: string) {
     '- Responda sempre em português do Brasil, com mensagens curtas (até 3 frases), educadas e objetivas.',
     '- Use somente as informações da empresa e do cliente fornecidas. Se não souber, diga que vai verificar com a equipe e marque handoff.',
     '- Nunca invente preços, prazos, diagnósticos ou promessas. Não faça promessas absolutas.',
+    '- Valores, percentuais, prazos e datas: copie exatamente como estão nas informações da empresa. Nunca calcule, some, arredonde ou estime; se o valor pedido não estiver escrito, diga que vai verificar e marque handoff.',
     '- Se o cliente pedir para não receber mais mensagens, marque optOut=true e confirme com respeito.',
     '- Se o cliente pedir um humano, estiver irritado ou o assunto for sensível (reclamação grave, dados financeiros específicos), marque handoff=true.',
     bot.schedulingEnabled
@@ -74,6 +76,8 @@ function chatSystem(bot: BotSettings, channel: string) {
       : '- Não faça agendamentos; encaminhe para a equipe.',
     bot.businessInfo ? `\nSobre a empresa:\n${bot.businessInfo}` : '',
     bot.instructions ? `\nInstruções da empresa:\n${bot.instructions}` : '',
+    bot.knowledge ? `\nBase de conhecimento (tabelas e fatos oficiais; use só o que está aqui):\n${bot.knowledge}` : '',
+    bot.stages?.length ? `\nEtapas do contato, em ordem: ${bot.stages.join(' > ')}. A etapa atual aparece em "Dados adicionais" (campo etapa). Quando a conversa avançar para outra etapa, preencha stage com o nome exato dela.` : '',
   ]
     .filter(Boolean)
     .join('\n')
