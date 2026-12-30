@@ -7,6 +7,7 @@ import { hashPassword } from './userService'
 import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
+import { recordSignup, signupBlock } from './signupGuardService'
 import { decryptSecret, encryptSecret } from './secretVault'
 
 // Assinatura da clinica com a WMundi (mensalidade do CompletoDonto).
@@ -230,6 +231,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
 
   const duplicateUser = await prisma.user.findFirst({ where: { email, isActive: true }, select: { id: true } })
   if (duplicateUser) throw new SubscriptionError('Este e-mail já possui acesso ao CompletoDonto. Entre com a conta existente.', 409)
+  // Antirrobô (playbook do ClubeFaz, item 13): e-mail descartável/do próprio sistema/sem MX e limite de contas por IP em 24 h
+  const blocked = await signupBlock(email, remoteIp)
+  if (blocked) throw new SubscriptionError(blocked.message, blocked.status)
 
   // Um teste gratuito por CPF/CNPJ (tentativas que falharam no cartao nao contam).
   const sameDoc = quick ? [] : await prisma.clinic.findMany({ where: { cnpj: doc }, select: { id: true } })
@@ -270,6 +274,8 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+  await recordSignup({ clinicId: created.clinicId, tenantId, ip: remoteIp, email, withCard: hasCard })
+
 
   // O banco tem um gatilho (promo_natal_novos, 10/12/2026) que troca promoCycles 12 por 3 em todo INSERT novo. O RECEPINT é exceção decidida pelo Robson:
   // regravamos o valor do cupom logo depois (o gatilho de UPDATE só mexe em 3 -> 4 quando o cartão é cadastrado).
