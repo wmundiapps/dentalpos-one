@@ -8,7 +8,7 @@ import { randomToken, sha256 } from '../lib/crypto'
 import { normalizeEmail, normalizePhone, slugify } from '../lib/normalize'
 import { requireAuth, signSession, type AuthedRequest } from '../middleware/auth'
 import { audit } from '../services/audit'
-import { assertAcceptableEmail, assertFormToken, assertIpQuota, issueFormToken } from '../lib/signupGuard'
+import { assertAcceptableEmail, assertFormToken, assertIpQuota, confirmEmailToken, issueFormToken } from '../lib/signupGuard'
 import { ssoExchange } from '../services/dentalpos'
 import { limitsFor, trialStatus } from '../services/plans'
 import { sendSystemEmail } from '../services/systemEmail'
@@ -57,6 +57,13 @@ export function sessionPayload(user: any, tenant: any, embedded = false) {
     superadmin: config.superadminEmails.includes(String(user.email).toLowerCase()),
   }
 }
+
+// Link do e-mail "Confirme seu e-mail" (antes de cadastrar o pagamento).
+r.get('/confirm-email', ah(async (req, res) => {
+  const ok = await confirmEmailToken(String(req.query.t || ''))
+  const msg = ok ? 'E-mail confirmado. Volte ao REVAH e cadastre a forma de pagamento em Assinatura.' : 'Link inválido ou expirado. Tente cadastrar o pagamento de novo para receber um novo link.'
+  res.status(ok ? 200 : 400).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REVAH</title></head><body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:0 16px"><h2>REVAH</h2><p>${msg}</p><p><a href="${config.appUrl}/assinatura">Abrir o REVAH</a></p></body></html>`)
+}))
 
 // Bilhete do formulário de cadastro (antirrobô): a tela pede ao abrir e devolve no envio.
 r.get('/form-token', (_req, res) => {

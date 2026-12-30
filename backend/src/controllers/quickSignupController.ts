@@ -7,6 +7,7 @@ import { prisma } from '../lib/prisma'
 import { SubscriptionError, startTrial } from '../services/subscriptionService'
 import { finishLogin, jwtSecret } from './authController'
 import { getDemoAccess } from '../services/demoAccessService'
+import { confirmEmailToken } from '../services/signupGuardService'
 
 // Cadastro rápido (22/12/2026): um formulário só, na landing ou em /cadastro. Cria a conta, libera o teste e já entra no sistema.
 // Travas: conferência do CRO (formato + UF + um CRO por conta), anti-robô (conta assinada pelo servidor + campo escondido + tempo mínimo) e limite por IP.
@@ -23,7 +24,7 @@ const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 
 export function captcha(_req: Request, res: Response) {
   const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8)
-  const token = jwt.sign({ k: 'cap', s: a + b, j: randomUUID() }, jwtSecret(), { expiresIn: '15m' })
+  const token = jwt.sign({ k: 'cap', s: a + b, j: randomUUID() }, jwtSecret(), { expiresIn: '2h' }) // bilhete: vale de 3 s a 2 h (antirrobô, item 13)
   return res.json({ question: `${a} + ${b}`, token })
 }
 
@@ -34,7 +35,7 @@ export function checkCaptcha(token: unknown, answer: unknown) {
     if (Date.now() / 1000 - Number(p.iat) < 3) return false // rápido demais para uma pessoa
     if (parseInt(String(answer), 10) !== p.s) return false
     usedChallenges.set(p.j, Date.now())
-    for (const [k, t] of usedChallenges) if (Date.now() - t > 20 * 60_000) usedChallenges.delete(k)
+    for (const [k, t] of usedChallenges) if (Date.now() - t > 130 * 60_000) usedChallenges.delete(k)
     return true
   } catch { return false }
 }
@@ -174,4 +175,11 @@ export async function completeSetup(req: AuthRequest, res: Response) {
     console.error('Configuração da conta:', error instanceof Error ? error.message : 'erro')
     return res.status(500).json({ error: 'Não foi possível salvar agora. Tente de novo.' })
   }
+}
+
+// Link do e-mail "Confirme seu e-mail" (antirrobô: nada vai ao Asaas antes da confirmação).
+export async function confirmEmail(req: Request, res: Response) {
+  const ok = await confirmEmailToken(String(req.query.t || ''))
+  const msg = ok ? 'E-mail confirmado. Volte ao CompletoDonto e cadastre a forma de pagamento em Configurações &gt; Minha assinatura.' : 'Link inválido ou expirado. Tente cadastrar o pagamento de novo para receber um novo link.'
+  res.status(ok ? 200 : 400).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CompletoDonto</title></head><body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:0 16px"><h2>CompletoDonto</h2><p>${msg}</p><p><a href="https://app.dentalpos.com.br/">Abrir o sistema</a></p></body></html>`)
 }

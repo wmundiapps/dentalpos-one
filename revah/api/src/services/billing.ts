@@ -4,6 +4,7 @@ import { config, LEADS_PRICE_BRL, PLAN_PRICES_BRL, TRIAL_RULES } from '../config
 import { prisma } from '../lib/prisma'
 import { badRequest, conflict, HttpError } from '../lib/errors'
 import { audit } from './audit'
+import { assertEmailConfirmed } from '../lib/signupGuard'
 
 // Cobrança recorrente mensal com 14 dias grátis:
 //  - ASAAS: clientes no Brasil (Pix, boleto, cartão). Primeira cobrança no fim do teste.
@@ -58,6 +59,7 @@ export function planForPrice(priceId: string | null | undefined): PaidPlan | nul
 
 async function ensureStripeCustomer(tenant: Tenant, user: User) {
   if (tenant.stripeCustomerId) return tenant.stripeCustomerId
+  await assertEmailConfirmed(tenant, user) // antirrobô: sem cliente no meio de pagamento antes de confirmar o e-mail
   const customer = await stripe().customers.create({
     name: tenant.name,
     email: user.email,
@@ -115,6 +117,7 @@ async function asaas<T = any>(path: string, init: { method?: string; body?: unkn
 
 async function ensureAsaasCustomer(tenant: Tenant, user: User, cpfCnpj: string) {
   if (tenant.asaasCustomerId) return tenant.asaasCustomerId
+  await assertEmailConfirmed(tenant, user) // antirrobô: sem cliente no meio de pagamento antes de confirmar o e-mail
   const c = await asaas<{ id: string }>('/customers', {
     body: { name: tenant.name, cpfCnpj, email: user.email, mobilePhone: tenant.phone || undefined, externalReference: tenant.id },
   })

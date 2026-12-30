@@ -98,8 +98,8 @@ function sign(ts: string) {
   return createHmac('sha256', formKey()).update(ts).digest('base64url')
 }
 
-export function issueFormToken() {
-  const ts = String(Date.now())
+export function issueFormToken(at = Date.now()) {
+  const ts = String(at)
   return `${ts}.${sign(ts)}`
 }
 
@@ -122,4 +122,48 @@ export async function assertIpQuota(ip: string) {
   const since = new Date(Date.now() - 24 * 60 * 60_000)
   const count = await prisma.auditLog.count({ where: { action: 'REGISTER', createdAt: { gte: since }, data: { path: ['ip'], equals: ip } } })
   if (count >= max) throw new HttpError(429, 'Muitas contas criadas a partir desta conexão hoje. Tente amanhã ou fale com info@wmundi.com.', 'SIGNUP_IP_LIMIT')
+}
+
+// ---------- confirmação do e-mail antes do meio de pagamento ----------
+// Conta nova (criada a partir de EMAIL_CONFIRM_REQUIRED_FROM) só vira cliente no Stripe ou no Asaas depois de
+// confirmar o e-mail. A confirmação fica na auditoria (EMAIL_CONFIRMED), sem coluna nova. O link sai quando a
+// pessoa tenta pagar e é reenviado no máximo a cada 10 minutos.
+const CONFIRM_FROM = () => new Date(process.env.EMAIL_CONFIRM_REQUIRED_FROM || '2026-12-30T00:00:00Z')
+const API_PUBLIC = () => (process.env.API_PUBLIC_URL || 'https://api.revah.com.br').replace(/\/$/, '')
+
+function confirmSig(payload: string) {
+  return createHmac('sha256', createHash('sha256').update(`confirm-email:${config.jwtSecret || 'revah-dev'}`).digest()).update(payload).digest('base64url')
+}
+
+export function confirmToken(tenantId: string, userId: string, email: string) {
+  const payload = Buffer.from(JSON.stringify({ t: tenantId, u: userId, e: email, x: Date.now() + 7 * 86_400_000 })).toString('base64url')
+  return `${payload}.${confirmSig(payload)}`
+}
+
+export async function assertEmailConfirmed(tenant: { id: string; createdAt: Date }, user: { id: string; email: string }) {
+  if (tenant.createdAt < CONFIRM_FROM()) return
+  if (await prisma.auditLog.findFirst({ where: { tenantId: tenant.id, userId: user.id, action: 'EMAIL_CONFIRMED' }, select: { id: true } })) return
+  const last = await prisma.auditLog.findFirst({ where: { tenantId: tenant.id, action: 'EMAIL_CONFIRM_SENT' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
+  if (!last || Date.now() - last.createdAt.getTime() > 10 * 60_000) {
+    const link = `${API_PUBLIC()}/auth/confirm-email?t=${confirmToken(tenant.id, user.id, user.email)}`
+    const { sendSystemEmail } = await import('../services/systemEmail')
+    const ok = await sendSystemEmail(user.email, 'Confirme seu e-mail no REVAH',
+      `Olá!\n\nPara cadastrar a forma de pagamento, confirme que este e-mail é seu abrindo o link abaixo:\n${link}\n\nO link vale por 7 dias. Se não foi você quem criou a conta, ignore esta mensagem.`)
+    if (ok) await prisma.auditLog.create({ data: { tenantId: tenant.id, userId: user.id, action: 'EMAIL_CONFIRM_SENT' } })
+  }
+  throw new HttpError(403, `Antes de cadastrar o pagamento, confirme seu e-mail: enviamos um link para ${user.email}. Abra o link e tente de novo.`, 'EMAIL_NOT_CONFIRMED')
+}
+
+export async function confirmEmailToken(token: string) {
+  const [payload, sig] = String(token || '').split('.')
+  if (!payload || !sig) return false
+  const expected = Buffer.from(confirmSig(payload)), given = Buffer.from(sig)
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return false
+  let p: { t?: string; u?: string; e?: string; x?: number }
+  try { p = JSON.parse(Buffer.from(payload, 'base64url').toString()) } catch { return false }
+  if (!p.t || !p.u || !p.e || !p.x || Date.now() > p.x) return false
+  const user = await prisma.user.findFirst({ where: { id: p.u, tenantId: p.t }, select: { email: true } })
+  if (!user || user.email !== p.e) return false
+  await prisma.auditLog.create({ data: { tenantId: p.t, userId: p.u, action: 'EMAIL_CONFIRMED' } })
+  return true
 }
