@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 import { brDate, brl, checkTrialCode, getCaptcha, getOffer, quickSignup, ticketLogin, type Offer } from "../services/SubscriptionApi";
+import ActionAlert, { type ActionLink } from "../components/ActionAlert";
+import { trackConversion } from "../utils/ads";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -39,6 +41,7 @@ export default function SignupTrial() {
   const [password2, setPassword2] = useState("");
   const [code, setCode] = useState("");
   const [codeInfo, setCodeInfo] = useState<{ ok: boolean; text: string; days?: number } | null>(null);
+  const [action, setAction] = useState<ActionLink | null>(null);
   const [captcha, setCaptcha] = useState<{ question: string; token: string } | null>(null);
   const [answer, setAnswer] = useState("");
 
@@ -79,17 +82,19 @@ export default function SignupTrial() {
     : "";
 
   async function submit() {
-    setError("");
+    setError(""); setAction(null);
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     if (!captcha) { setError("Não foi possível carregar a verificação anti-robô. Atualize a página."); return; }
     setBusy(true);
     try {
       const r = await quickSignup({ ...form, plano: plan, promoCode: code.trim() || undefined, captchaToken: captcha.token, captchaAnswer: answer });
+      trackConversion("cadastro");
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       if (r.ticket) { await enterWithTicket(r.ticket); return; }
       window.location.href = appRootUrl();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro.");
+      setAction((e as { action?: ActionLink }).action || null);
       loadCaptcha();
     } finally {
       setBusy(false);
@@ -118,7 +123,7 @@ export default function SignupTrial() {
             </Box>
           </Box>
         )}
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <ActionAlert message={error} action={action} sx={{ mb: 2 }} />}
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
           <TextField select label="Plano" value={plan} onChange={(e) => setPlan(e.target.value)} sx={{ gridColumn: { md: "1 / -1" } }}>
             {(offer?.plans || []).map((p) => <MenuItem key={p.key} value={p.key}>{p.name} · {offer?.promoActive ? `${brl(p.promoPrice)} (de ${brl(p.price)})` : brl(p.price)} por mês</MenuItem>)}
