@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import { dispatchRevah } from '../services/revahProviderService'
+import { SignupGuardError, guardLanding } from '../lib/signupGuard'
 
 const ADMIN_EMAIL = 'contato@dentalpos.com.br'
 const EXPERIENCE_URL = 'https://app.completodonto.com.br/'
@@ -38,6 +39,13 @@ export async function submitLead(req: Request, res: Response) {
   const lead = validateLead(req.body || {})
   if (!lead) {
     return res.status(400).json({ error: 'Informe nome, e-mail e WhatsApp.' })
+  }
+
+  try {
+    await guardLanding(req, lead.email)
+  } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ code: error.code, error: error.message })
+    throw error
   }
 
   const credentials = resendCredentials()
@@ -96,6 +104,12 @@ export async function submitEvent(req: Request, res: Response) {
   const lead = validateLead(req.body || {})
   if (!lead) {
     return res.status(400).json({ error: 'Dados incompletos.' })
+  }
+  try {
+    await guardLanding(req, lead.email)
+  } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ code: error.code, error: error.message })
+    throw error
   }
   const label = String((req.body || {}).label || 'Ação registrada')
 

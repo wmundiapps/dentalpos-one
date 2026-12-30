@@ -29,6 +29,7 @@ interface DemoConfig {
   termsVersion: string;
   temporary: boolean;
   message: string;
+  formToken?: string;
 }
 
 interface DemoRegistrationResult {
@@ -66,6 +67,9 @@ export default function DemoLanding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<DemoRegistrationResult | null>(null);
+  // Antirrobô: bilhete assinado do formulário + campo-isca "website" (escondido; quem preenche é robô)
+  const [formToken, setFormToken] = useState("");
+  const [website, setWebsite] = useState("");
   const [form, setForm] = useState({
     clinicName: "",
     firstName: "",
@@ -84,6 +88,7 @@ export default function DemoLanding() {
         const body = await response.json();
         if (!response.ok) throw new Error(body?.error || "Não foi possível consultar a demonstração.");
         setConfig(body);
+        setFormToken(body?.formToken || "");
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Não foi possível abrir o cadastro."))
       .finally(() => setLoading(false));
@@ -110,10 +115,16 @@ export default function DemoLanding() {
       const response = await fetch(`${API}/demo/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, formToken, website }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body?.error || "Não foi possível criar a demonstração.");
+      if (!response.ok) {
+        // O bilhete vale de 3 s a 2 h: pede um novo para a próxima tentativa
+        if (body?.code === "FORM_TOKEN") {
+          fetch(`${API}/demo/form-token`).then((r) => r.json()).then((b) => setFormToken(b?.formToken || "")).catch(() => undefined);
+        }
+        throw new Error(body?.error || "Não foi possível criar a demonstração.");
+      }
       setResult(body);
       localStorage.setItem("dentalpos.clinicId", body.clinicId);
     } catch (err) {
@@ -272,6 +283,13 @@ export default function DemoLanding() {
             <Divider sx={{ my: 4 }} />
 
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+              {/* Campo-isca: invisível para pessoas e leitores de tela */}
+              <Box aria-hidden sx={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+                <label>
+                  Não preencha este campo
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                </label>
+              </Box>
               <TextField
                 label="Nome da clínica"
                 value={form.clinicName}

@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto'
 import type { Request, Response } from 'express'
 import { prisma } from '../lib/prisma'
+import { SignupGuardError, clientIp, guardSignup, issueFormToken } from '../lib/signupGuard'
+import { writeAudit } from '../services/auditService'
 import { hashPassword } from '../services/userService'
 import { dispatchRevah } from '../services/revahProviderService'
 import {
@@ -52,7 +54,13 @@ export async function config(_req: Request, res: Response) {
     temporary: true,
     message:
       'A demonstração é gratuita e temporária. Após o prazo informado, a continuidade dependerá de contratação.',
+    formToken: issueFormToken(),
   })
+}
+
+// Bilhete novo do formulário (a tela pede de novo se ficou aberta por mais de 2 h)
+export async function formToken(_req: Request, res: Response) {
+  return res.json({ formToken: issueFormToken() })
 }
 
 export async function register(req: Request, res: Response) {
@@ -94,6 +102,9 @@ export async function register(req: Request, res: Response) {
         error: 'É necessário aceitar os termos da demonstração gratuita e temporária.',
       })
     }
+
+    // Antirrobô: campo-isca, bilhete do formulário, limite por IP e e-mail que recebe mensagens
+    await guardSignup(req, { email, actions: ['DEMO_REGISTER'] })
 
     const duplicate = await prisma.user.findFirst({
       where: { email, isActive: true },
@@ -233,8 +244,23 @@ export async function register(req: Request, res: Response) {
         firstName: user.firstName,
         lastName: user.lastName,
         doctorId: doctor.id,
+        userId: user.id,
       }
     })
+
+    // A auditoria com o IP é a base do limite por IP e fica como prova
+    await writeAudit({
+      clinicId: created.clinicId,
+      tenantId: created.tenantId,
+      actorId: created.userId,
+      module: 'auth',
+      action: 'DEMO_REGISTER',
+      entityType: 'Clinic',
+      entityId: created.clinicId,
+      summary: 'Cadastro de demonstração criado.',
+      ipAddress: clientIp(req),
+      userAgent: req.get('user-agent'),
+    }).catch(err => console.error('Falha ao auditar cadastro de demonstração:', err))
 
     const demo = await getDemoAccess(created.clinicId)
 
@@ -300,6 +326,9 @@ export async function register(req: Request, res: Response) {
         'Demo criada com sucesso. Guarde o ID da clínica, o e-mail e a senha escolhida.',
     })
   } catch (error) {
+    if (error instanceof SignupGuardError) {
+      return res.status(error.status).json({ code: error.code, error: error.message })
+    }
     console.error('Erro ao provisionar demonstração:', error)
     return res.status(500).json({
       error: 'Não foi possível criar a demonstração neste momento.',

@@ -9,6 +9,7 @@ import {
   hashPassword
 } from '../services/userService'
 import { writeAudit } from '../services/auditService'
+import { SignupGuardError, clientIp, guardSignup } from '../lib/signupGuard'
 import { checkNewDevice, createSession } from '../services/securityService'
 import { getDemoAccess } from '../services/demoAccessService'
 import { decryptSecret } from '../services/secretVault'
@@ -73,6 +74,8 @@ export async function register(req: Request, res: Response) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase()
+    // Antirrobô (o bilhete só é exigido se a tela enviar; a rota já nasce desligada)
+    await guardSignup(req, { email: normalizedEmail, actions: ['USER_REGISTER'], requireToken: req.body?.formToken != null })
     const exists = await getUserByEmail(clinicId, normalizedEmail)
 
     if (exists) {
@@ -99,12 +102,19 @@ export async function register(req: Request, res: Response) {
       role: user.role
     }, await createSession({ id: user.id, clinicId: user.clinicId, tenantId: user.tenantId }, req))
 
+    await writeAudit({
+      clinicId: user.clinicId, tenantId: user.tenantId, actorId: user.id, module: 'auth', action: 'USER_REGISTER',
+      entityType: 'User', entityId: user.id, summary: 'Cadastro público de usuário.',
+      ipAddress: clientIp(req), userAgent: req.get('user-agent')
+    }).catch(() => undefined)
+
     return res.status(201).json({
       message: 'Usuário criado com sucesso.',
       token,
       user: safeUser(user)
     })
   } catch (error) {
+    if (error instanceof SignupGuardError) return res.status(error.status).json({ code: error.code, error: error.message })
     console.error(error)
     return res.status(500).json({ error: 'Erro interno do servidor.' })
   }
