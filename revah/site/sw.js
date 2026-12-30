@@ -1,5 +1,5 @@
 // REVAH® Service Worker v3 — atualização segura de conteúdo
-const CACHE_NAME = 'revah-v13-protecoes';
+const CACHE_NAME = 'revah-v14-contato';
 const STATIC_ASSETS = ['/manifest.json'];
 
 self.addEventListener('install', event => {
