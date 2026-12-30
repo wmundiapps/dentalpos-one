@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'crypto'
+import { hasBadWord, hasContactData } from '../lib/contentFilter'
 import { prisma } from '../lib/prisma'
 import { dispatchRevah, type RevahChannel } from './revahProviderService'
 
@@ -52,6 +53,7 @@ export async function createLead(input: { name?: unknown; whatsapp?: unknown; ci
   const state = text(input.state).toUpperCase().slice(0, 2)
   const service = SERVICES.find(s => s === text(input.service))
   if (name.length < 3 || name.length > 80) throw new FinderError('Informe seu nome.')
+  if (hasBadWord(name) || hasContactData(name)) throw new FinderError('Informe só o seu nome, sem links, contatos ou palavras impróprias.')
   if (!whatsapp) throw new FinderError('Informe um WhatsApp válido, com DDD.')
   if (!city || city.length > 80) throw new FinderError('Informe sua cidade.')
   if (!service) throw new FinderError('Escolha o serviço que você procura.')

@@ -9,6 +9,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto'
 import { promises as dns } from 'dns'
 import { prisma } from './prisma'
+import { hasBadWord, hasContactData } from './contentFilter'
 
 export class SignupBlockedError extends Error {
   constructor(public status: number, message: string) { super(message) }
@@ -139,7 +140,7 @@ export async function signupsFromIp(ip: string, since = new Date(Date.now() - 24
 }
 
 // ---------- guarda completa ----------
-export interface GuardInput { email: string; website?: unknown; formToken?: unknown; ip: string }
+export interface GuardInput { email: string; website?: unknown; formToken?: unknown; ip: string; texts?: Record<string, unknown> }
 export interface GuardDeps { countByIp?: (ip: string) => Promise<number>; mx?: (domain: string) => Promise<boolean>; now?: number }
 
 /** Lanca SignupBlockedError se algo indicar robo. Mensagens de e-mail sao especificas (o cliente de verdade precisa saber); o resto e generico. */
@@ -152,6 +153,11 @@ export async function guardSignup(input: GuardInput, deps: GuardDeps = {}) {
   if (ticket === 'expired') throw new SignupBlockedError(400, 'O formulário ficou aberto por muito tempo. Atualize a página e preencha de novo.')
   if (isOwnDomainEmail(email)) throw new SignupBlockedError(400, 'Use o seu e-mail pessoal ou profissional para o cadastro.')
   if (isDisposableEmail(email)) throw new SignupBlockedError(400, 'E-mails temporários não são aceitos. Use um e-mail que você consulte de verdade.')
+  // Filtro de texto (item 6): nomes e clinica sem palavrao nem link/telefone (robo costuma colar propaganda).
+  for (const [label, v] of Object.entries(input.texts || {})) {
+    const s = String(v ?? '')
+    if (hasBadWord(s) || hasContactData(s)) throw new SignupBlockedError(400, `O campo "${label}" tem conteúdo que não aceitamos. Confira e escreva só o nome.`)
+  }
   const mx = deps.mx || (d => domainReceivesMail(d))
   if (!(await mx(emailDomain(email)))) throw new SignupBlockedError(400, 'Não encontramos esse domínio de e-mail. Confira se digitou certo.')
   if (!ipAllowlist().has(input.ip)) {

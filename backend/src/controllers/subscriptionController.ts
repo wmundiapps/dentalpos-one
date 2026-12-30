@@ -39,7 +39,7 @@ export async function signup(req: Request, res: Response) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
     // Antirrobo (playbook item 13): e-mail descartavel/do sistema, MX, campo-isca, bilhete do formulario e limite por IP.
-    await guardSignup({ email: String(req.body?.email || ''), website: req.body?.website, formToken: req.body?.formToken, ip })
+    await guardSignup({ email: String(req.body?.email || ''), website: req.body?.website, formToken: req.body?.formToken, ip, texts: { 'Nome da clínica': req.body?.clinicName, Nome: req.body?.firstName, Sobrenome: req.body?.lastName } })
     const result = await startTrial(req.body || {}, ip)
     countAttempt(ip)
     return res.status(201).json(result)

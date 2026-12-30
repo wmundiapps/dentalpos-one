@@ -84,7 +84,7 @@ export async function register(req: Request, res: Response) {
 
     // Antirrobo (playbook item 13).
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown'
-    await guardSignup({ email, website: req.body?.website, formToken: req.body?.formToken, ip: clientIp })
+    await guardSignup({ email, website: req.body?.website, formToken: req.body?.formToken, ip: clientIp, texts: { 'Nome da clínica': clinicName, Nome: firstName, Sobrenome: lastName } })
 
     const duplicate = await prisma.user.findFirst({
       where: { email, isActive: true },
