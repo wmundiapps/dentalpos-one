@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import type { AuthRequest } from '../middleware/auth'
+import { assertAcceptableEmail, assertFormToken, assertIpQuota, assertNoHoneypot, issueFormToken } from '../lib/signupGuard'
 import { SubscriptionError, previewTrialCode, addCardToTrial, cancelSubscription, getSubscriptionView, publicOffer, reactivateSubscription, startTrial } from '../services/subscriptionService'
 
 // Limite simples por IP para o cadastro (10 min; evita teste de cartoes roubados e criacao em massa de contas).
@@ -22,6 +23,11 @@ export async function offer(_req: Request, res: Response) {
   return res.json(publicOffer())
 }
 
+// Bilhete assinado do formulário de cadastro (antirrobô).
+export async function formToken(_req: Request, res: Response) {
+  return res.json({ token: issueFormToken() })
+}
+
 export async function trialCode(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
@@ -37,7 +43,12 @@ export async function signup(req: Request, res: Response) {
   try {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     if (isBlocked(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente de novo em 10 minutos.' })
-    const result = await startTrial(req.body || {}, ip)
+    const body = req.body || {}
+    assertNoHoneypot(body.website)
+    assertFormToken(body.formToken)
+    await assertAcceptableEmail(String(body.email || '').trim().toLowerCase())
+    await assertIpQuota(ip)
+    const result = await startTrial(body, ip)
     countAttempt(ip)
     return res.status(201).json(result)
   } catch (error) {

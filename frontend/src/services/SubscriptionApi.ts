@@ -29,6 +29,7 @@ export interface SignupPayload {
   plan: string; clinicName: string; firstName: string; lastName: string; phone: string; email: string; password: string;
   cro: string; specialty: string; cpfCnpj: string; postalCode: string; addressNumber: string; acceptTerms: boolean;
   birthDate: string; street: string; city: string; state: string; promoCode?: string;
+  formToken?: string; website?: string;
   card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
 }
 
@@ -48,6 +49,7 @@ export interface ReactivatePayload {
 }
 
 export const getOffer = () => call<Offer>("/billing/offer");
+export const getFormToken = () => call<{ token: string }>("/billing/form-token");
 export const signupTrial = (body: SignupPayload) => call<SignupResult>("/billing/signup", { method: "POST", body });
 export const getMySubscription = () => call<SubscriptionView>("/billing/subscription", { auth: true });
 export const cancelMySubscription = () => call<SubscriptionView>("/billing/subscription/cancel", { method: "POST", body: {}, auth: true });

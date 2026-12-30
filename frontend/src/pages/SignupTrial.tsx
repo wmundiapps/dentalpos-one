@@ -3,7 +3,7 @@ import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuI
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-import { brDate, brl, checkTrialCode, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
+import { brDate, brl, checkTrialCode, getFormToken, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
 
 function useCountdown(untilIso?: string) {
   const [now, setNow] = useState(Date.now());
@@ -26,9 +26,13 @@ export default function SignupTrial() {
   const [form, setForm] = useState({ clinicName: "", firstName: "", lastName: "", phone: "", email: "", password: "", cro: "", specialty: "", cpfCnpj: "", postalCode: "", addressNumber: "", birthDate: "", street: "", city: "", state: "", acceptTerms: false });
   const [password2, setPassword2] = useState("");
   const [code, setCode] = useState("");
+  const [formToken, setFormToken] = useState("");
+  const [website, setWebsite] = useState("");
+  const refreshToken = () => getFormToken().then((t) => setFormToken(t.token)).catch(() => setFormToken(""));
   const [codeInfo, setCodeInfo] = useState<{ ok: boolean; text: string; days?: number } | null>(null);
 
   useEffect(() => {
+    void refreshToken();
     getOffer().then(setOffer).catch((e) => setError(e instanceof Error ? e.message : "Não foi possível abrir o cadastro.")).finally(() => setLoading(false));
     try {
       const q = new URLSearchParams(window.location.search);
@@ -75,12 +79,13 @@ export default function SignupTrial() {
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     setBusy(true);
     try {
-      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined });
+      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined, formToken, website });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro.");
+      void refreshToken();
     } finally {
       setBusy(false);
     }
@@ -122,6 +127,9 @@ export default function SignupTrial() {
           </Box>
         )}
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <Box aria-hidden sx={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+          <label>Não preencha este campo<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+        </Box>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
           <TextField select label="Plano" value={plan} onChange={(e) => setPlan(e.target.value)} sx={{ gridColumn: { md: "1 / -1" } }}>
             {(offer?.plans || []).map((p) => <MenuItem key={p.key} value={p.key}>{p.name} · {offer?.promoActive ? `${brl(p.promoPrice)} (de ${brl(p.price)})` : brl(p.price)} por mês</MenuItem>)}

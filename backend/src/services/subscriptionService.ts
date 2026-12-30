@@ -6,6 +6,7 @@ import { createStarterClinic } from './clinicProvisionService'
 import { call, ensureCustomer } from './platformBillingService'
 import { dispatchRevah } from './revahProviderService'
 import { decryptSecret, encryptSecret } from './secretVault'
+import { writeAudit } from './auditService'
 
 // Assinatura da clinica com a WMundi (mensalidade do DentalPos).
 // Regra: 30 dias de teste com cartao cadastrado, depois cobranca mensal automatica com 50% de desconto
@@ -181,6 +182,9 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
   if (postalCode.length !== 8 || !addressNumber) throw new SubscriptionError('Informe o CEP e o número do endereço de cobrança.')
   // Cartao e opcional no cadastro: se vier preenchido, e validado e ja fica cadastrado; se nao, o sistema avisa durante o teste.
   const hasCard = Boolean(cardNumber || holderName || ccv || digits(card.expiryYear))
+  // Antirrobô: nada vai ao meio de pagamento (Asaas) no cadastro, que não confirma e-mail. O cartão é cadastrado depois,
+  // dentro do sistema (POST /billing/subscription/card). SIGNUP_ALLOW_CARD=1 reabre o cartão no cadastro.
+  if (hasCard && process.env.SIGNUP_ALLOW_CARD !== '1') throw new SubscriptionError('O cartão é cadastrado depois, dentro do sistema, em Configurações > Minha assinatura. Deixe os campos do cartão em branco.')
   if (hasCard) {
     if (!holderName || cardNumber.length < 13 || cardNumber.length > 19 || !luhn(cardNumber)) throw new SubscriptionError('Confira o número do cartão e o nome impresso nele.')
     if (!/^(0[1-9]|1[0-2])$/.test(expiryMonth) || expiryYear.length !== 4) throw new SubscriptionError('Confira a validade do cartão.')
@@ -234,6 +238,12 @@ export async function startTrial(input: TrialSignupInput, remoteIp: string) {
     })
     return starter
   })
+
+  // Registro do cadastro com o IP: base do limite de 3 contas por IP em 24 h.
+  await writeAudit({
+    clinicId: created.clinicId, tenantId, module: 'subscription', action: 'trial.signup', entityType: 'clinic', entityId: created.clinicId,
+    summary: 'Cadastro com teste grátis', ipAddress: remoteIp,
+  }).catch(error => console.error('Auditoria do cadastro:', error instanceof Error ? error.message : 'erro'))
 
   // Sem cartao: o teste ja comeca liberado. O cartao e cadastrado depois, em Configuracoes > Minha assinatura.
   if (!hasCard) {
