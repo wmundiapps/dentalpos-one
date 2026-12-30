@@ -3,7 +3,7 @@ import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuI
 import { appRootUrl, clearClientSession, writeDemoAccess, writeSessionUser } from "../services/DemoAccess";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-import { brDate, brl, checkTrialCode, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
+import { brDate, brl, checkTrialCode, getFormToken, getOffer, signupTrial, type Offer, type SignupResult } from "../services/SubscriptionApi";
 
 function useCountdown(untilIso?: string) {
   const [now, setNow] = useState(Date.now());
@@ -26,9 +26,13 @@ export default function SignupTrial() {
   const [form, setForm] = useState({ clinicName: "", firstName: "", lastName: "", phone: "", email: "", password: "", cro: "", specialty: "", cpfCnpj: "", postalCode: "", addressNumber: "", birthDate: "", street: "", city: "", state: "", acceptTerms: false });
   const [password2, setPassword2] = useState("");
   const [code, setCode] = useState("");
+  // Antirrobô: bilhete assinado (vale de 3 s a 2 h depois de abrir) e campo-isca "website", escondido, que pessoa não vê.
+  const [formToken, setFormToken] = useState("");
+  const [website, setWebsite] = useState("");
   const [codeInfo, setCodeInfo] = useState<{ ok: boolean; text: string; days?: number } | null>(null);
 
   useEffect(() => {
+    getFormToken().then((r) => setFormToken(r.token)).catch(() => undefined);
     getOffer().then(setOffer).catch((e) => setError(e instanceof Error ? e.message : "Não foi possível abrir o cadastro.")).finally(() => setLoading(false));
     try {
       const q = new URLSearchParams(window.location.search);
@@ -75,12 +79,14 @@ export default function SignupTrial() {
     if (form.password !== password2) { setError("As senhas não são iguais. Digite a mesma senha nos dois campos."); return; }
     setBusy(true);
     try {
-      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined });
+      // Se a página ficou aberta mais de 2 h, o bilhete venceu: pega um novo e pede para tentar de novo.
+      const r = await signupTrial({ ...form, plan, specialty: form.specialty || "Clínica geral", promoCode: code.trim() || undefined, formToken, website });
       localStorage.setItem("dentalpos.clinicId", r.clinicId);
       try { await enterNow(r.clinicId); return; } catch { /* se não der para entrar sozinho, mostra a tela de sucesso com o botão Entrar */ }
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro.");
+      getFormToken().then((r) => setFormToken(r.token)).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -145,6 +151,10 @@ export default function SignupTrial() {
             error={codeInfo?.ok === false} color={codeInfo?.ok ? "success" : undefined} focused={codeInfo?.ok ? true : undefined}
             helperText={codeInfo?.text || "Tem um código, como o da Black Friday? Digite aqui para ganhar mais dias grátis."} sx={{ gridColumn: { md: "1 / -1" } }}
             slotProps={{ htmlInput: { autoCapitalize: "characters", maxLength: 20 } }} />
+        </Box>
+        {/* Campo-isca: fora da tela e fora do teclado. Robô preenche; pessoa não. */}
+        <Box aria-hidden="true" sx={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+          <label>Não preencha este campo<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
         </Box>
         <FormControlLabel sx={{ mt: 2, alignItems: "flex-start" }} control={<Checkbox checked={form.acceptTerms} onChange={(e) => setForm((f) => ({ ...f, acceptTerms: e.target.checked }))} />} label={<Typography variant="body2">{terms}</Typography>} />
         <Button fullWidth size="large" variant="contained" sx={{ mt: 2 }} disabled={busy || !form.acceptTerms} onClick={submit}>
