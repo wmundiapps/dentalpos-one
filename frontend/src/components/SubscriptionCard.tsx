@@ -50,7 +50,7 @@ export default function SubscriptionCard() {
   const field = (k: keyof typeof card, label: string, ac: string) => <TextField size="small" label={label} value={card[k]} autoComplete={ac} onChange={(e) => setCard((c) => ({ ...c, [k]: e.target.value }))} />;
 
   return (
-    <Paper variant="outlined" sx={{ p: 3, borderRadius: 4, mb: 3 }}>
+    <Paper id="minha-assinatura" variant="outlined" sx={{ p: 3, borderRadius: 4, mb: 3, scrollMarginTop: 80 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
         <CreditCardIcon color="primary" />
         <Typography variant="h6" sx={{ fontWeight: 800 }}>Minha assinatura</Typography>

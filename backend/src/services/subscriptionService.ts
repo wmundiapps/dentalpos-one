@@ -639,7 +639,7 @@ export async function subscriptionBlock(clinicId: string, action: string) {
     blockCache.set(clinicId, { until: Date.now() + 60_000, blocked })
   }
   if (!blocked) return null
-  return { code: 'SUBSCRIPTION_ENDED', error: 'O período de teste ou o período pago terminou. Seus dados estão preservados e a conta está somente leitura. Cadastre o cartão em Configurações > Minha assinatura para continuar.' }
+  return { code: 'SUBSCRIPTION_ENDED', error: 'O período de teste ou o período pago terminou. Seus dados estão preservados e a conta está somente leitura. Cadastre o cartão em Configurações > Minha assinatura para continuar.', action: { to: '/configuracoes#minha-assinatura', label: 'Cadastrar cartão' } }
 }
 
 // ---------- webhook do Asaas ----------

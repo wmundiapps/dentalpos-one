@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'crypto'
+import { textProblem } from '../lib/contentFilter'
 import { prisma } from '../lib/prisma'
 import { dispatchRevah, type RevahChannel } from './revahProviderService'
 
@@ -199,6 +200,8 @@ export async function saveListing(clinicId: string, tenantId: string, input: any
   const telegramChatId = text(input.channels?.telegramChatId)
   const active = input.active === true
   if (displayName.length < 3 || displayName.length > 80) throw new FinderError('Informe o nome que aparecerá para os pacientes.')
+  const problem = textProblem({ 'Nome de exibição': displayName, 'Especialidade': text(input.specialty), 'Apresentação': text(input.about) })
+  if (problem) throw new FinderError(problem)
   if (!city || state.length !== 2) throw new FinderError('Informe cidade e estado (UF).')
   if (!services.length) throw new FinderError('Escolha ao menos um serviço.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FinderError('Informe um e-mail para receber os pacientes.')
