@@ -7,3 +7,4 @@
 2026-12-29 API: publicação pedida pelo Robson (oferta START27 por e-mail)
 2026-12-30 app e API: publicação pedida pelo Robson (agendamento automático, portal do paciente, bot, campanhas desligadas, memorando por setor)
 2026-12-30 API: publicação pedida pelo Robson (filtro de texto desfeito)
+2026-12-31 App e API: publicação pedida pelo Robson (Feliz 2027)
