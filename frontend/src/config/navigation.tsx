@@ -96,6 +96,7 @@ export const navigationGroups:NavigationGroup[] = [
       item("Avaliação do Atendimento","/avaliacoes-atendimento",<RateReviewIcon/>),
       item("Clube da clínica","/clube",<MonetizationOnIcon/>),
       item("Offsmart (descontos)","/offsmart",<MonetizationOnIcon/>),
+      item("Feliz 2027 (mensagem)","/feliz-2027",<EventIcon/>),
       item("Painel de Atendimentos","/painel-atendimentos",<GroupsIcon/>),
       item("Pacientes","/pacientes",<PeopleAltIcon/>),
       item("Jornada do Paciente","/jornada-paciente",<HubIcon/>),

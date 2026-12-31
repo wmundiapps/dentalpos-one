@@ -12,6 +12,7 @@ const StockPartners = lazy(() => import("../pages/StockPartners"));
 const DailyCash = lazy(() => import("../pages/DailyCash"));
 const Club = lazy(() => import("../pages/Club"));
 const Offsmart = lazy(() => import("../pages/Offsmart"));
+const Feliz2027 = lazy(() => import("../pages/Feliz2027"));
 const InboundBills = lazy(() => import("../pages/InboundBills"));
 const Growth = lazy(() => import("../pages/Growth"));
 const DailyRoutine = lazy(() => import("../pages/DailyRoutine"));
@@ -262,6 +263,7 @@ export default function AppRoutes() {
       <Route path="/fechamento-caixa" element={<DailyCash />} />
       <Route path="/clube" element={<Club />} />
       <Route path="/offsmart" element={<Offsmart />} />
+      <Route path="/feliz-2027" element={<Feliz2027 />} />
       <Route path="/tabela-precos" element={<PriceTable />} />
       <Route path="/mercado" element={<Market />} />
       <Route path="/rede" element={<SocialNetwork />} />

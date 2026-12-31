@@ -57,6 +57,7 @@ import * as quickSignupController from '../controllers/quickSignupController'
 import * as salesEngineController from '../controllers/salesEngineController'
 import * as pricingController from '../controllers/pricingController'
 import * as offsmartController from '../controllers/offsmartController'
+import * as greetingController from '../controllers/greetingController'
 import * as operationsController from '../controllers/operationsController'
 import * as clubController from '../controllers/clubController'
 import * as managerResetController from '../controllers/managerResetController'
@@ -355,6 +356,9 @@ router.post('/pricing/adjust', requirePermission('settings.edit'), pricingContro
 router.put('/pricing/settings', requirePermission('settings.edit'), pricingController.saveSettings)
 router.get('/pricing/history', requirePermission('settings.edit'), pricingController.history)
 router.get('/offsmart', requirePermission('agenda.view'), offsmartController.overview)
+router.get('/greeting-2027', requirePermission('settings.edit'), greetingController.overview)
+router.post('/greeting-2027/email', requirePermission('settings.edit'), greetingController.sendEmails)
+router.get('/greeting-2027/whatsapp.xlsx', requirePermission('settings.edit'), greetingController.whatsappXlsx)
 router.put('/offsmart/settings', requirePermission('settings.edit'), offsmartController.updateSettings)
 router.post('/offsmart/blast', requirePermission('settings.edit'), offsmartController.blast)
 router.get('/offsmart/vouchers', requirePermission('agenda.view'), offsmartController.vouchers)
